@@ -12,6 +12,13 @@ export default defineConfig({
             input: ['resources/js/app.ts'],
             ssr: 'resources/js/ssr.ts',
             refresh: true,
+            // Vitest builds a Vite server from this config, and the plugin deletes its
+            // hot file when that process exits. With the default path, every Vitest
+            // run deleted `composer dev`'s public/hot, and Laravel quietly fell back to
+            // the stale public/build.
+            ...(process.env.VITEST
+                ? { hotFile: 'storage/framework/vitest.hot' }
+                : {}),
         }),
         tailwindcss(),
         wayfinder({
