@@ -108,6 +108,13 @@ Each finding lists the phase that fixes it.
       `footerNavItems`). `Welcome.vue` hardcodes "© 2025". → Phase 4
 - [ ] **The guest header is cramped at phone width** (390 px): "All Posts" and
       "Log in" wrap onto two lines (`browser-check` phone screenshots of `/`). → Phase 4
+- [ ] **The CSS build depends on local cache.** `resources/css/app.css` has
+      `@source '../../storage/framework/views/*.php'`, so Tailwind scans whatever
+      compiled Blade views happen to exist, including Laravel's exception pages
+      after a test run. On 2026-11-27, two builds of the same commit differed by
+      about 12 KB and 180 selectors. Drop that line (the app's markup is Vue, and
+      the pagination views are already a direct `@source`), then confirm with a
+      clean build that no used class goes missing. → Phase 2
 
 ### Dependencies
 
