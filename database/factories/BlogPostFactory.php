@@ -2,10 +2,13 @@
 
 namespace Database\Factories;
 
+use App\Models\BlogPost;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\BlogPost>
+ * @extends Factory<BlogPost>
  */
 class BlogPostFactory extends Factory
 {
@@ -21,7 +24,7 @@ class BlogPostFactory extends Factory
 
         return [
             'title' => rtrim($title, '.'),
-            'slug' => \Illuminate\Support\Str::slug($title),
+            'slug' => Str::slug($title),
             'excerpt' => fake()->paragraph(2),
             'content' => fake()->paragraphs(8, true),
             'featured_image' => fake()->boolean(30) ? 'https://picsum.photos/800/400?random='.fake()->numberBetween(1, 1000) : null,
@@ -33,7 +36,7 @@ class BlogPostFactory extends Factory
             'is_featured' => fake()->boolean(20),
             'is_published' => $publishedAt !== null,
             'published_at' => $publishedAt,
-            'user_id' => \App\Models\User::factory(),
+            'user_id' => User::factory(),
         ];
     }
 

@@ -1,8 +1,11 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class);
+uses(TestCase::class);
 
 describe('role helper methods', function () {
     beforeEach(function () {
@@ -77,7 +80,7 @@ describe('relationship methods', function () {
         $relationship = $user->following();
 
         // Assert: Should return a BelongsToMany relationship
-        expect($relationship)->toBeInstanceOf(\Illuminate\Database\Eloquent\Relations\BelongsToMany::class);
+        expect($relationship)->toBeInstanceOf(BelongsToMany::class);
     });
 
     it('has followers relationship', function () {
@@ -88,7 +91,7 @@ describe('relationship methods', function () {
         $relationship = $user->followers();
 
         // Assert: Should return a BelongsToMany relationship
-        expect($relationship)->toBeInstanceOf(\Illuminate\Database\Eloquent\Relations\BelongsToMany::class);
+        expect($relationship)->toBeInstanceOf(BelongsToMany::class);
     });
 
     it('has blog posts relationship', function () {
@@ -99,7 +102,7 @@ describe('relationship methods', function () {
         $relationship = $user->blogPosts();
 
         // Assert: Should return a HasMany relationship
-        expect($relationship)->toBeInstanceOf(\Illuminate\Database\Eloquent\Relations\HasMany::class);
+        expect($relationship)->toBeInstanceOf(HasMany::class);
     });
 
     it('following relationship uses correct pivot table and columns', function () {

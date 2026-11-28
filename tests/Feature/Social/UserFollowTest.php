@@ -8,6 +8,7 @@
  */
 
 use App\Models\User;
+use Illuminate\Database\QueryException;
 
 describe('Following Authors', function () {
     beforeEach(function () {
@@ -204,7 +205,7 @@ describe('Follow Database Integrity', function () {
         $member->following()->attach($author->id);
 
         expect(fn () => $member->following()->attach($author->id))
-            ->toThrow(\Illuminate\Database\QueryException::class);
+            ->toThrow(QueryException::class);
     })->group('follows', 'database', 'constraints');
 
     it('creates follows with timestamps', function () {

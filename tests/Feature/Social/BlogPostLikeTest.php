@@ -9,6 +9,7 @@
 
 use App\Models\BlogPostLike;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 
 describe('Liking Blog Posts', function () {
     beforeEach(function () {
@@ -224,7 +225,7 @@ describe('Like Database Integrity', function () {
         expect(fn () => BlogPostLike::create([
             'blog_post_id' => $post->id,
             'user_id' => $user->id,
-        ]))->toThrow(\Illuminate\Database\QueryException::class);
+        ]))->toThrow(QueryException::class);
     })->group('likes', 'database', 'constraints');
 
     it('creates likes with timestamps', function () {

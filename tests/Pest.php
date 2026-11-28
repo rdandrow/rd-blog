@@ -1,5 +1,13 @@
 <?php
 
+use App\Models\BlogPost;
+use App\Models\Comment;
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Tests\TestCase;
+use Tests\Traits\DatabaseAssertions;
+use Tests\Traits\HttpTestHelpers;
+
 /*
 |--------------------------------------------------------------------------
 | Test Constants
@@ -34,10 +42,10 @@ const COMPLEX_QUERY_THRESHOLD = 25;
 |
 */
 
-pest()->extend(Tests\TestCase::class)
-    ->use(Illuminate\Foundation\Testing\LazilyRefreshDatabase::class)
-    ->use(Tests\Traits\DatabaseAssertions::class)
-    ->use(Tests\Traits\HttpTestHelpers::class)
+pest()->extend(TestCase::class)
+    ->use(LazilyRefreshDatabase::class)
+    ->use(DatabaseAssertions::class)
+    ->use(HttpTestHelpers::class)
     ->in('Feature');
 
 /*
@@ -181,7 +189,7 @@ expect()->extend('toHaveCorrectPostStructure', function () {
 expect()->extend('toBeValidUser', function () {
     $user = $this->value;
 
-    expect($user)->toBeInstanceOf(App\Models\User::class);
+    expect($user)->toBeInstanceOf(User::class);
     expect($user->id)->not->toBeNull();
     expect($user->name)->not->toBeNull();
     expect($user->email)->not->toBeNull();
@@ -233,7 +241,7 @@ expect()->extend('toHaveRelationshipsLoaded', function (array $relationships) {
 expect()->extend('toBeValidComment', function () {
     $comment = $this->value;
 
-    expect($comment)->toBeInstanceOf(App\Models\Comment::class)
+    expect($comment)->toBeInstanceOf(Comment::class)
         ->and($comment->blog_post_id)->not->toBeNull()
         ->and($comment->user_id)->not->toBeNull()
         ->and($comment->content)->not->toBeEmpty();
@@ -303,60 +311,60 @@ expect()->extend('toHaveErrorMessage', function (string $message) {
 /**
  * Create a test admin user.
  */
-function createTestAdmin(array $attributes = []): App\Models\User
+function createTestAdmin(array $attributes = []): User
 {
-    return App\Models\User::factory()->admin()->withTwoFactor()->create($attributes);
+    return User::factory()->admin()->withTwoFactor()->create($attributes);
 }
 
 /**
  * Create a test master admin user.
  */
-function createTestMasterAdmin(array $attributes = []): App\Models\User
+function createTestMasterAdmin(array $attributes = []): User
 {
-    return App\Models\User::factory()->masterAdmin()->withTwoFactor()->create($attributes);
+    return User::factory()->masterAdmin()->withTwoFactor()->create($attributes);
 }
 
 /**
  * Create a test member user.
  */
-function createTestMember(array $attributes = []): App\Models\User
+function createTestMember(array $attributes = []): User
 {
-    return App\Models\User::factory()->withTwoFactor()->create($attributes);
+    return User::factory()->withTwoFactor()->create($attributes);
 }
 
 /**
  * Create a published blog post with an admin author.
  */
-function createPublishedPost(array $attributes = []): App\Models\BlogPost
+function createPublishedPost(array $attributes = []): BlogPost
 {
     if (! isset($attributes['user_id'])) {
         $attributes['user_id'] = createTestAdmin()->id;
     }
 
-    return App\Models\BlogPost::factory()->published()->create($attributes);
+    return BlogPost::factory()->published()->create($attributes);
 }
 
 /**
  * Create a draft blog post with an admin author.
  */
-function createDraftPost(array $attributes = []): App\Models\BlogPost
+function createDraftPost(array $attributes = []): BlogPost
 {
     if (! isset($attributes['user_id'])) {
         $attributes['user_id'] = createTestAdmin()->id;
     }
 
-    return App\Models\BlogPost::factory()->draft()->create($attributes);
+    return BlogPost::factory()->draft()->create($attributes);
 }
 
 /**
  * Create a comment on a blog post.
  */
-function createComment(App\Models\BlogPost $post, ?App\Models\User $user = null, array $attributes = []): App\Models\Comment
+function createComment(BlogPost $post, ?User $user = null, array $attributes = []): Comment
 {
     $attributes['blog_post_id'] = $post->id;
     $attributes['user_id'] = $user?->id ?? createTestMember()->id;
 
-    return App\Models\Comment::factory()->create($attributes);
+    return Comment::factory()->create($attributes);
 }
 
 /*

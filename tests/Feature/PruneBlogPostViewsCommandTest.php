@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\BlogPost;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 
 function insertViewAt(int $postId, $viewedAt): void
@@ -74,7 +75,7 @@ describe('dashboard:prune-views command', function () {
         // Running any schedule command makes the console kernel define the schedule.
         $this->artisan('schedule:list')->assertSuccessful();
 
-        $scheduled = collect(app(Illuminate\Console\Scheduling\Schedule::class)->events())
+        $scheduled = collect(app(Schedule::class)->events())
             ->first(fn ($event) => str_contains($event->command, 'dashboard:prune-views'));
 
         expect($scheduled)->not->toBeNull()

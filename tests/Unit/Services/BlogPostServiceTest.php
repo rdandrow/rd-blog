@@ -4,8 +4,9 @@ use App\Models\BlogPost;
 use App\Models\User;
 use App\Services\BlogPostService;
 use Illuminate\Database\Eloquent\Builder;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class);
+uses(TestCase::class);
 
 /**
  * @group services
@@ -98,7 +99,7 @@ describe('applyFilters method', function () {
         // Expect all filter methods to be called
         $query->shouldReceive('where')
             ->once()
-            ->with(Mockery::on(fn ($arg) => $arg instanceof \Closure))
+            ->with(Mockery::on(fn ($arg) => $arg instanceof Closure))
             ->andReturnSelf();
         $query->shouldReceive('whereJsonContains')
             ->once()

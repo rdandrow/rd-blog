@@ -7,7 +7,11 @@ use App\Models\BlogPostLike;
 use App\Models\Comment;
 use App\Models\User;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
@@ -1394,7 +1398,7 @@ MARKDOWN
             BlogPost::create([
                 'user_id' => $postData['author']->id,
                 'title' => $postData['title'],
-                'slug' => \Illuminate\Support\Str::slug($postData['title']),
+                'slug' => Str::slug($postData['title']),
                 'excerpt' => $postData['excerpt'],
                 'content' => $postData['content'],
                 'featured_image' => $postData['featured_image'] ?? null,
@@ -1457,9 +1461,9 @@ MARKDOWN
             // Popular posts get more comments
             $isPopular = in_array($post->user_id, [$author1->id, $author2->id, $masterAdmin->id]);
             $commentCount = $isPopular ? fake()->numberBetween(8, 20) : fake()->numberBetween(2, 10);
-            $postPublishedAt = $post->published_at instanceof \Carbon\CarbonInterface
+            $postPublishedAt = $post->published_at instanceof CarbonInterface
                 ? $post->published_at->copy()
-                : \Carbon\Carbon::parse($post->published_at);
+                : Carbon::parse($post->published_at);
             $interactionStart = $postPublishedAt->greaterThan($trendWindowStart)
                 ? $postPublishedAt
                 : $trendWindowStart;
@@ -1482,9 +1486,9 @@ MARKDOWN
             $commentsWithReplies = $topLevelComments->random(min(fake()->numberBetween(2, 5), $topLevelComments->count()));
             foreach ($commentsWithReplies as $parentComment) {
                 $replyCount = fake()->numberBetween(1, 3);
-                $replyStart = $parentComment->created_at instanceof \Carbon\CarbonInterface
+                $replyStart = $parentComment->created_at instanceof CarbonInterface
                     ? $parentComment->created_at
-                    : \Carbon\Carbon::parse($parentComment->created_at);
+                    : Carbon::parse($parentComment->created_at);
 
                 foreach (range(1, $replyCount) as $i) {
                     $replier = $allUsers->where('id', '!=', $parentComment->user_id)->random();
@@ -1540,7 +1544,7 @@ MARKDOWN
         $this->command->info('  Blog Posts: '.BlogPost::count().' ('.$publishedPosts->count().' published)');
         $this->command->info('  Comments: '.Comment::count());
         $this->command->info('  Likes: '.BlogPostLike::count());
-        $this->command->info('  Post Views: '.\Illuminate\Support\Facades\DB::table('blog_post_views')->count());
+        $this->command->info('  Post Views: '.DB::table('blog_post_views')->count());
         $this->command->newLine();
         $this->command->info('🔑 Login credentials (all admins):');
         $this->command->info('  Master Admin: ryan@example.com / password');

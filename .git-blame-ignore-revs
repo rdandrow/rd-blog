@@ -1,3 +1,6 @@
 # Formatting-only commits, skipped by `git blame`.
 # Enable locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
 553464882edb914bffde7a694e4c61a3b5bea75c
+
+# Pint 1.32 formatting
+ced8ae0322885a3b9988038179f37f01469cbdd8

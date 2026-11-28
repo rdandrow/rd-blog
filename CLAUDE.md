@@ -77,7 +77,9 @@ too.
 - **No new infrastructure without a stated need**: indexes, caching layers,
   monitoring, batch helpers, and docs included. The roadmap's Phase 2 exists because
   this happened before. Ask first.
-- Never edit a migration that has already shipped. Add a new one.
+- Never edit a migration that has already shipped. Add a new one. That includes
+  formatter changes: when a Pint upgrade wants to touch a shipped migration, add the
+  file to `notPath` in `pint.json` instead.
 - One branch per roadmap item, merged through a PR into `develop`. Never commit to
   `develop` or `main` directly. Push and open PRs only when asked.
 - Formatting-only commits go in `.git-blame-ignore-revs`.

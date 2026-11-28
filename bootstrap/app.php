@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsureTwoFactorEnabled;
+use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\EnsureUserIsMasterAdmin;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ResetQueryMonitoring;
@@ -28,9 +31,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->alias([
-            'ensure.2fa' => \App\Http\Middleware\EnsureTwoFactorEnabled::class,
-            'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
-            'master.admin' => \App\Http\Middleware\EnsureUserIsMasterAdmin::class,
+            'ensure.2fa' => EnsureTwoFactorEnabled::class,
+            'admin' => EnsureUserIsAdmin::class,
+            'master.admin' => EnsureUserIsMasterAdmin::class,
         ]);
     })
     ->withSchedule(function (Schedule $schedule): void {

@@ -2,6 +2,7 @@
 
 namespace Tests\Traits;
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\Concerns\InteractsWithDatabase;
 
 /**
@@ -73,7 +74,7 @@ trait DatabaseAssertions
     /**
      * Assert that a model was soft deleted.
      *
-     * @param  \Illuminate\Database\Eloquent\Model  $model
+     * @param  Model  $model
      * @return $this
      */
     protected function assertModelSoftDeleted($model): static

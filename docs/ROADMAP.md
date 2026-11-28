@@ -97,7 +97,19 @@ Each finding lists the phase that fixes it.
 - [ ] 18 Postgres/performance docs in `docs/`: collapse into one short
       `docs/architecture.md`. → Phase 2
 - [ ] Infection (`infection.json5`) is configured for PHPUnit, but the suite is Pest.
-      Keep it only if it adds something over `pest --mutate`. → Phase 2
+      Keep it only if it adds something over `pest --mutate`. It can't run locally
+      either: no coverage driver (pcov or Xdebug) is installed, so the 0.35 bump is
+      unverified. → Phase 2
+- [ ] **Leftover references** (moved to `use` imports by the Pint 1.32 reformat, not
+      caused by it):
+      - `tests/Feature/System/MiddlewareTest.php` calls
+        `withoutMiddleware(App\Http\Middleware\VerifyCsrfToken::class)`, and that class
+        doesn't exist. Use `Illuminate\Foundation\Http\Middleware\ValidateCsrfToken`
+        or drop the call.
+      - The `LoginResponse` and `RegisterResponse` docblocks say `@return Response`,
+        which contradicts the native `JsonResponse|RedirectResponse`.
+
+      → Phase 1 test audit
 - [ ] Tests that exist only for the pruned code (`ExplainQueryCommandTest`,
       `PostgreSQLBatchOperationsTest`, and others) go with it. → Phase 2
 

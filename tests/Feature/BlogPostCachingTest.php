@@ -3,6 +3,8 @@
 use App\Models\BlogPost;
 use App\Models\User;
 use App\Services\BlogPostService;
+use App\Services\Concerns\CachesBlogData;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -66,7 +68,7 @@ describe('BlogPostService Caching', function () {
 
             $service = new class
             {
-                use \App\Services\Concerns\CachesBlogData;
+                use CachesBlogData;
 
                 public function rememberProxy(string $key, callable $callback, ?int $ttl = null): mixed
                 {
@@ -85,7 +87,7 @@ describe('BlogPostService Caching', function () {
                 {
                     public function remember(string $key, int $ttl, callable $callback): mixed
                     {
-                        throw new \RuntimeException('Redis unavailable');
+                        throw new RuntimeException('Redis unavailable');
                     }
                 });
 
@@ -95,7 +97,7 @@ describe('BlogPostService Caching', function () {
                     return str_contains($message, 'Blog cache read-through failed')
                         && ($context['driver'] ?? null) === 'redis'
                         && ($context['key'] ?? null) === 'blog:test-key'
-                        && ($context['exception'] ?? null) === \RuntimeException::class;
+                        && ($context['exception'] ?? null) === RuntimeException::class;
                 });
 
             $executed = 0;
@@ -119,7 +121,7 @@ describe('BlogPostService Caching', function () {
                 {
                     public function flush(): void
                     {
-                        throw new \RuntimeException('Cache unavailable during invalidation');
+                        throw new RuntimeException('Cache unavailable during invalidation');
                     }
                 });
 
@@ -127,7 +129,7 @@ describe('BlogPostService Caching', function () {
                 ->atLeast()
                 ->once()
                 ->withArgs(fn (string $message, array $context): bool => str_contains($message, 'Failed to invalidate blog cache')
-                    && ($context['exception'] ?? null) === \RuntimeException::class
+                    && ($context['exception'] ?? null) === RuntimeException::class
                 );
 
             $author = User::factory()->create();
@@ -314,7 +316,7 @@ describe('BlogPostService Caching', function () {
             $secondCallQueries = count(DB::getQueryLog());
             DB::disableQueryLog();
 
-            expect($posts1)->toBeInstanceOf(\Illuminate\Support\Collection::class)
+            expect($posts1)->toBeInstanceOf(Collection::class)
                 ->and($firstCallQueries)->toBeGreaterThan(0)
                 ->and($secondCallQueries)->toBeGreaterThan(0)
                 ->and($secondCallQueries)->toBe($firstCallQueries); // Same queries = not cached

@@ -312,7 +312,7 @@ describe('Image Upload Error Handling', function () {
 
         // Mock BlogImageService to simulate a storage failure
         $this->mock(BlogImageService::class, function ($mock) {
-            $mock->shouldReceive('upload')->andThrow(new \Exception('Storage unavailable'));
+            $mock->shouldReceive('upload')->andThrow(new Exception('Storage unavailable'));
         });
 
         $image = UploadedFile::fake()->image('test.jpg');

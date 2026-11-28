@@ -4,8 +4,9 @@ use App\Models\BlogPost;
 use App\Models\BlogPostLike;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class);
+uses(TestCase::class);
 
 /**
  * @group models

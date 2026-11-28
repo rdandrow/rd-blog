@@ -16,7 +16,7 @@ class ResetQueryMonitoring
      * - Long-running processes where state might persist
      * - Exception scenarios where cleanup might not occur
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {

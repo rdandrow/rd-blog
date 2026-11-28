@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Database\Concerns;
 
+use Illuminate\Database\Eloquent\Model;
+
 /**
  * Trait HasBatchOperations
  *
@@ -275,7 +277,7 @@ trait HasBatchOperations
      * Note: In long-running processes (Octane, queue workers), call
      * clearColumnCache() if table structure changes at runtime.
      *
-     * @param  \Illuminate\Database\Eloquent\Model  $model
+     * @param  Model  $model
      * @return array Array of valid column names
      */
     protected static function getValidColumnNames($model): array

@@ -2,6 +2,9 @@
 
 namespace Tests\Traits;
 
+use App\Models\User;
+use Illuminate\Testing\TestResponse;
+
 /**
  * Trait for common HTTP test patterns.
  *
@@ -25,7 +28,7 @@ trait HttpTestHelpers
     /**
      * Assert that a JSON response was successful and has expected structure.
      *
-     * @param  \Illuminate\Testing\TestResponse  $response
+     * @param  TestResponse  $response
      * @return $this
      */
     protected function assertJsonResponseSuccess($response, array $expectedKeys = []): static
@@ -45,7 +48,7 @@ trait HttpTestHelpers
     /**
      * Assert that response redirects with success message.
      *
-     * @param  \Illuminate\Testing\TestResponse  $response
+     * @param  TestResponse  $response
      * @return $this
      */
     protected function assertRedirectsWithSuccess($response, string $expectedMessage, ?string $expectedRoute = null): static
@@ -64,7 +67,7 @@ trait HttpTestHelpers
     /**
      * Assert that response has validation errors for specified fields.
      *
-     * @param  \Illuminate\Testing\TestResponse  $response
+     * @param  TestResponse  $response
      * @return $this
      */
     protected function assertHasValidationErrors($response, array $fields): static
@@ -77,7 +80,7 @@ trait HttpTestHelpers
     /**
      * Assert that response is unauthorized (401 or 403).
      *
-     * @param  \Illuminate\Testing\TestResponse  $response
+     * @param  TestResponse  $response
      * @return $this
      */
     protected function assertUnauthorizedResponse($response): static
@@ -90,7 +93,7 @@ trait HttpTestHelpers
     /**
      * Assert that response is a successful Inertia response with expected component.
      *
-     * @param  \Illuminate\Testing\TestResponse  $response
+     * @param  TestResponse  $response
      * @return $this
      */
     protected function assertInertiaResponse($response, string $component, array $props = []): static
@@ -114,8 +117,8 @@ trait HttpTestHelpers
     /**
      * Create an authenticated request and assert it succeeds.
      *
-     * @param  \App\Models\User  $user
-     * @return \Illuminate\Testing\TestResponse
+     * @param  User  $user
+     * @return TestResponse
      */
     protected function authenticatedRequest($user, string $method, string $uri, array $data = [])
     {
@@ -131,7 +134,7 @@ trait HttpTestHelpers
     /**
      * Assert that response has specific HTTP status code.
      *
-     * @param  \Illuminate\Testing\TestResponse  $response
+     * @param  TestResponse  $response
      * @return $this
      */
     protected function assertResponseStatus($response, int $expectedStatus): static
