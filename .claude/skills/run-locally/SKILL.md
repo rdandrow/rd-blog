@@ -103,6 +103,12 @@ Stop only what you started: stop the background task you launched (the
 `--kill-others` flag in `composer dev` takes down the whole group). Don't kill by
 port, which can hit the user's own processes.
 
+**Stop `composer dev` before `npm ci`, `composer install`, or a branch switch that
+changes the lockfiles**, then start it again afterwards. `npm ci` deletes
+`node_modules` under the running Vite server, Vite exits, and `--kill-others` stops
+the whole stack. Anything checked after that (including `browser-check`) is served
+from a stale `public/build`.
+
 ## Logging in
 
 Every account needs 2FA (`ensure.2fa`). The seeded users in

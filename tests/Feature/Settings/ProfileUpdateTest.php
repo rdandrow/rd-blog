@@ -55,6 +55,62 @@ describe('Profile Update', function () {
 
         expect($user->refresh()->email_verified_at)->not->toBeNull();
     })->group('settings', 'profile', 'validation');
+
+    it('adds https:// to a website entered without a protocol', function () {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'website' => 'example.com',
+            ])
+            ->assertSessionHasNoErrors();
+
+        expect($user->refresh()->website)->toBe('https://example.com');
+    })->group('settings', 'profile', 'validation');
+
+    it('keeps a website that already has a protocol', function () {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'website' => 'http://example.com/blog',
+            ])
+            ->assertSessionHasNoErrors();
+
+        expect($user->refresh()->website)->toBe('http://example.com/blog');
+    })->group('settings', 'profile', 'validation');
+
+    it('rejects a website that is not a URL', function () {
+        $user = User::factory()->withTwoFactor()->create(['website' => 'https://old.example']);
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'website' => 'not a url',
+            ])
+            ->assertSessionHasErrors('website');
+
+        expect($user->refresh()->website)->toBe('https://old.example');
+    })->group('settings', 'profile', 'validation');
+
+    it('clears the website when the field is emptied', function () {
+        $user = User::factory()->withTwoFactor()->create(['website' => 'https://old.example']);
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'website' => '',
+            ])
+            ->assertSessionHasNoErrors();
+
+        expect($user->refresh()->website)->toBeNull();
+    })->group('settings', 'profile', 'validation');
 });
 
 describe('Account Deletion', function () {
