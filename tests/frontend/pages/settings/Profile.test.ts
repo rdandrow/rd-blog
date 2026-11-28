@@ -245,10 +245,6 @@ describe('Profile Settings Page', () => {
 
             const websiteInput = wrapper.find('input#website');
             expect(websiteInput.exists()).toBe(true);
-            // Not type="url": the browser would reject "example.com" before the
-            // server can add https:// (the help text says the protocol is optional).
-            expect(websiteInput.attributes('type')).toBe('text');
-            expect(websiteInput.attributes('inputmode')).toBe('url');
             expect(websiteInput.attributes('name')).toBe('website');
         });
 

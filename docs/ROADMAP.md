@@ -74,6 +74,16 @@ Each finding lists the phase that fixes it.
       Make it a normal controller route; it's fixed along with the rotation bug.
       → Phase 1
 - [ ] **Dead code:** `BlogPostController::showBySlug` (no route uses it). → Phase 2
+- [ ] **Profile website edge cases** (`ProfileUpdateRequest::prepareForValidation`):
+      - `example.com@evil.com` becomes `https://example.com@evil.com`, which passes
+        the `url` rule. `AuthorProfile.vue` shows "example.com@evil.com" as the link
+        text while the link goes to evil.com.
+      - `ftp://example.com` becomes `https://ftp://example.com` and fails with a
+        confusing "must be a valid URL".
+
+      Reject URLs with user info, and only allow http(s). Both cases behaved the
+      same before the field became `type="text"` (found by the review of #93's
+      replacement branch). → Phase 1
 
 ### Over-engineering for a blog (prune)
 
