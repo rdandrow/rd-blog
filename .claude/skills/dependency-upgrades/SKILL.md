@@ -102,8 +102,9 @@ Update `CLAUDE.md`'s stack line and this skill when a major lands.
   `settings/Profile.vue` has a comment about it. When a vue-tsc bump arrives, test
   `placeholder="a//b"` inside that slot; if it type-checks, remove the comment.
 - **`@vue/test-utils` 2.6** pulls `js-beautify` 2.x, which adds a glob advisory
-  (GHSA-3g3m-2fjr-6pw4) and a Node `^22.22.2` floor (via nopt and abbrev). It's held
-  at 2.4.6. Re-check when `js-beautify` moves off glob 13.
+  (GHSA-3g3m-2fjr-6pw4) and a Node `^22.22.2` floor (via nopt and abbrev). It's
+  pinned to exactly `2.4.6` in package.json, so `npm update` can't move it. Dependabot
+  will still propose 2.6; re-check when `js-beautify` moves off glob 13.
 - **`@playwright/test` bumps** need `npx playwright install chromium` locally before
   `browser-check` will run, because each version pins its own browser build.
 - **Alerts without PRs (yet).** Security PRs arrive in batches. In 2026-11 the first

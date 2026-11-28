@@ -137,13 +137,15 @@ Noise to expect: chart animations, "Updated: <time>" stamps, and relative dates.
 (`toHaveScreenshot(name, { mask: [page.getByText(/Updated:/)] })` in a scratch check).
 
 Vite dev mode and a production build render the same CSS, but the dev server injects
-its client. For a strict comparison, serve the branch from a build as well
-(`npm run build`, stop Vite, then run with `BROWSER_ALLOW_BUILD=1`).
+its client. For a strict comparison, serve the branch from a build as well: stop
+`composer dev` (stopping only Vite takes the whole stack down via `--kill-others`), run
+`npm run build`, start `php artisan serve` on its own in the background, then run with
+`BROWSER_ALLOW_BUILD=1`.
 
-If a check fails in a way your edit should have fixed, first confirm the browser has
-your code: `public/hot` exists, and the page HTML contains `@vite/client`. A missing
-hot file silently serves a stale build. The config catches the common case, but
-`composer dev` can also die after the run starts.
+The config refuses to check :8000 unless `public/hot` exists and the Vite server it
+names answers. If a check still fails in a way your edit should have fixed, confirm the
+page HTML contains `@vite/client`. Before `vite.config.ts` gave Vitest its own hot
+file, every `npm run test:run` deleted `public/hot` while Vite kept running.
 
 ## 4. Visual evidence on a PR
 
