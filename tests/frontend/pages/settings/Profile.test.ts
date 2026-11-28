@@ -245,7 +245,10 @@ describe('Profile Settings Page', () => {
 
             const websiteInput = wrapper.find('input#website');
             expect(websiteInput.exists()).toBe(true);
-            expect(websiteInput.attributes('type')).toBe('url');
+            // Not type="url": the browser would reject "example.com" before the
+            // server can add https:// (the help text says the protocol is optional).
+            expect(websiteInput.attributes('type')).toBe('text');
+            expect(websiteInput.attributes('inputmode')).toBe('url');
             expect(websiteInput.attributes('name')).toBe('website');
         });
 
@@ -662,13 +665,16 @@ describe('Profile Settings Page', () => {
             expect(emailInput.attributes('type')).toBe('email');
         });
 
-        it('should use url type for website field', () => {
+        it('should accept a website without a protocol (text input, URL keyboard)', () => {
             const wrapper = mount(Profile, {
                 props: { mustVerifyEmail: false },
             });
 
+            // type="url" made the browser block "example.com" before the server could
+            // add https://, contradicting the field's help text.
             const websiteInput = wrapper.find('input#website');
-            expect(websiteInput.attributes('type')).toBe('url');
+            expect(websiteInput.attributes('type')).toBe('text');
+            expect(websiteInput.attributes('inputmode')).toBe('url');
         });
     });
 });

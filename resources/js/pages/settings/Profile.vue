@@ -82,16 +82,20 @@ const user = page.props.auth.user;
                         <Label for="website">Website</Label>
                         <Input
                             id="website"
-                            type="url"
+                            type="text"
+                            inputmode="url"
                             class="mt-1 block w-full"
                             name="website"
                             :default-value="user.website ?? undefined"
                             autocomplete="url"
                             placeholder="example.com"
                         />
-                        <!-- No "//" in attribute values inside this slot: vue-tsc 3.3 then
+                        <!-- type="text", not "url": the browser rejects "example.com"
+                             before the server can add https://. inputmode keeps the URL
+                             keyboard on phones.
+                             No "//" in attribute values inside this slot: vue-tsc 3.3 then
                              loses `errors`, `processing`, and `recentlySuccessful` for the
-                             rest of the template. Matches the help text anyway. -->
+                             rest of the template. -->
                         <p class="mt-1 text-xs text-muted-foreground">
                             Enter your website URL (protocol is optional,
                             https:// will be added automatically)

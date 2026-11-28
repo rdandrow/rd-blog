@@ -55,6 +55,34 @@ describe('Profile Update', function () {
 
         expect($user->refresh()->email_verified_at)->not->toBeNull();
     })->group('settings', 'profile', 'validation');
+
+    it('adds https:// to a website entered without a protocol', function () {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'website' => 'example.com',
+            ])
+            ->assertSessionHasNoErrors();
+
+        expect($user->refresh()->website)->toBe('https://example.com');
+    })->group('settings', 'profile', 'validation');
+
+    it('keeps a website that already has a protocol', function () {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'website' => 'http://example.com/blog',
+            ])
+            ->assertSessionHasNoErrors();
+
+        expect($user->refresh()->website)->toBe('http://example.com/blog');
+    })->group('settings', 'profile', 'validation');
 });
 
 describe('Account Deletion', function () {
