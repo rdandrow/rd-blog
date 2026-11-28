@@ -84,6 +84,12 @@ Each finding lists the phase that fixes it.
       Reject URLs with user info, and only allow http(s). Both cases behaved the
       same before the field became `type="text"` (found by the review of #93's
       replacement branch). → Phase 1
+- [ ] **Image uploads can overwrite each other.** `BlogImageService::upload` names files
+      `<millisecond timestamp>_<slug>.<ext>`, so two uploads with the same name in the
+      same millisecond get the same path, and the second replaces the first. It shows
+      up as an intermittent failure of `BlogPostImageUploadTest > generates unique
+      filenames` in sequential runs (seen while verifying #88; develop has it too). Use
+      a random component (`Str::ulid()`, or `$file->hashName()`). → Phase 1
 
 ### Over-engineering for a blog (prune)
 
