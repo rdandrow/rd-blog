@@ -125,6 +125,8 @@
         "resources/js/**/*.d.ts",
         "resources/js/**/*.tsx", 
         "resources/js/**/*.vue",
-        "tests/frontend/**/*.ts"
+        "tests/frontend/**/*.ts",
+        "tests/browser/**/*.ts",
+        "playwright.config.ts"
     ]
 }

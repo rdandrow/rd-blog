@@ -55,8 +55,10 @@ it deliberately and call that out in the PR. Never delete a test only to get gre
   first; never `git checkout -- <file>`, which discards uncommitted work), confirm the
   new test fails, then restore it from the copy. A test that still passes is vacuous;
   fix the test.
-- For user-visible changes, run the app (`run-locally`) and look at it, including at
-  phone width and in dark mode.
+- For user-visible changes, run the app (`run-locally`) and look at it with
+  `browser-check`: desktop and phone width, light and dark mode, and a before/after
+  diff against develop when the change shouldn't alter anything else. Read the
+  screenshots; a passing run only proves there were no errors.
 - Tick the item in `docs/ROADMAP.md`.
 
 ## 6. Review before pushing
@@ -74,6 +76,10 @@ the PR.
 - Small commits. Tests are committed with or before the code they drive. Message: an
   imperative summary line, then a body that explains why, ending with the attribution
   line from the system reminder.
+- After pushing, confirm that `quality` and `ci` actually ran (`gh pr checks <n>`).
+  "No checks reported" usually means the PR conflicts with `develop`: GitHub doesn't
+  run `pull_request` workflows when it can't build the merge. Check
+  `gh pr view <n> --json mergeable`, merge `develop` into the branch, and push again.
 - Push and open the PR only with the user's go-ahead. PR base: `develop`. Body:
 
   ```markdown
@@ -88,6 +94,11 @@ the PR.
   - [x] `npm run types`, `lint:check`, `format:check`, `pint --test`: clean
   - [x] /code-review (<level>): <N findings, how resolved>
   - [x] review-tests (if tests changed): see below
+  - [x] browser-check (if user-visible): <paths, roles, variants; what you looked at>
+
+  ## Screenshots
+  <user-visible changes only: before/after images from browser-check's
+  publish-shots.sh; omit this section otherwise>
 
   ## Changed existing tests
   <tests whose expectations changed and why; or "none">
