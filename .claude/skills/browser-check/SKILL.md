@@ -7,6 +7,16 @@ Harness: `playwright.config.ts` and `tests/browser/`. These are local checks aga
 app you started yourself, not a CI suite (that's roadmap Phase 4). Load `run-locally`
 first: Postgres running, the dev database seeded, and `composer dev` serving :8000.
 
+Browsers aren't installed by `npm ci`. Each Playwright version pins its own Chromium
+build, so on a fresh clone, and after any `@playwright/test` bump, run:
+
+```sh
+npx playwright install chromium
+```
+
+A run that fails with "Executable doesn't exist at …/ms-playwright/chromium-…" means
+that step was skipped.
+
 Look at every screenshot you cite (Read the image). A passing run only proves there
 were no errors; it doesn't prove the page looks right.
 
@@ -38,6 +48,13 @@ that matter for the change, at least one light and one dark, one desktop and one
 then logs in through the real `/login` and 2FA challenge pages. It refuses to run
 unless `APP_ENV=local`. Never use a person's account (such as `local-admin@example.com`)
 for this.
+
+These are real rows in the dev database. They show up in the admin users list,
+author lists, and dashboard counts. A `browser-check-master_admin` row also counts
+toward the "at least one master admin must remain" guard in
+`UserManagementController`. Use `admin` or `member` unless the check needs a master
+admin. Both baseline and branch runs see the same rows, so comparisons aren't
+affected.
 
 ## 2. Scripted interactions
 
@@ -89,12 +106,17 @@ change the look.
    ```sh
    W=<scratchpad>/wt-develop
    git worktree add $W develop
-   ln -s "$PWD/vendor" $W/vendor && cp .env $W/.env
-   (cd $W && npm ci && php artisan wayfinder:generate --with-form && npm run build && rm -f public/hot)
+   cp .env $W/.env
+   (cd $W && composer install -q && npm ci && php artisan wayfinder:generate --with-form \
+     && npm run build && rm -f public/hot)
    ```
+   **Never symlink `vendor/` into the worktree.** Composer's autoloader takes its
+   base directory from `vendor/`'s real path, so a symlinked `vendor/` makes the
+   "develop" server load the branch's `app/` classes. Every backend change would then
+   look identical before and after. `composer install` from the cache takes seconds.
+
    Start `php artisan serve --port=8001` from `$W` (Bash `run_in_background`), and wait
-   until `curl -sf http://127.0.0.1:8001/` succeeds. If develop's `composer.lock`
-   differs from the branch's, run `composer install` in `$W` instead of the symlink.
+   until `curl -sf http://127.0.0.1:8001/` succeeds.
    ```sh
    BROWSER_BASE_URL=http://127.0.0.1:8001 BROWSER_COMPARE=1 BROWSER_OUT=<scratchpad>/cmp \
      BROWSER_PATHS="..." npx playwright test --update-snapshots=all
@@ -136,7 +158,9 @@ the PR body under `## Screenshots`, as a table for before/after:
 | ![](…/guest-blog-phone-light-before.jpg) | ![](…/guest-blog-phone-light.jpg) |
 ```
 
-Give baseline copies a `-before` suffix before publishing, so the names don't collide.
+Give baseline copies a `-before` suffix before publishing. The script refuses two
+images with the same file name, so a before/after pair can't silently overwrite
+itself.
 `gh pr edit <n> --body-file <file>` follows the usual rule: write the body to a file,
 and check its size before editing.
 

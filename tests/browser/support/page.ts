@@ -53,11 +53,13 @@ export function watchPage(page: Page): string[] {
     page.on('pageerror', (error) =>
         problems.push(`page error: ${error.message}`),
     );
-    page.on('requestfailed', (request) =>
-        problems.push(
-            `request failed: ${request.url()} (${request.failure()?.errorText})`,
-        ),
-    );
+    page.on('requestfailed', (request) => {
+        const reason = request.failure()?.errorText ?? '';
+        // Cancelled on purpose: Inertia aborts superseded visits and prefetches, and
+        // the browser aborts loads when a page navigates. Not a failure.
+        if (reason.includes('ERR_ABORTED')) return;
+        problems.push(`request failed: ${request.url()} (${reason})`);
+    });
     page.on('response', (response) => {
         if (response.status() >= 400)
             problems.push(`HTTP ${response.status()}: ${response.url()}`);

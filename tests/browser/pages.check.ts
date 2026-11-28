@@ -35,13 +35,15 @@ for (const path of paths) {
             await applyVariant(page, variant);
 
             const response = await page.goto(path);
-            expect(response?.status(), `HTTP status for ${path}`).toBeLessThan(
+            expect(response, `no response for ${path}`).not.toBeNull();
+            expect(response!.status(), `HTTP status for ${path}`).toBeLessThan(
                 400,
             );
+            await settle(page);
+            // After settle, so a client-side (Inertia) redirect is caught too.
             expect(new URL(page.url()).pathname, `${path} redirected`).toBe(
                 new URL(path, page.url()).pathname,
             );
-            await settle(page);
 
             const name = `${ROLE}-${slug(path)}-${variant.name}.png`;
             if (compare) {

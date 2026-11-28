@@ -96,6 +96,8 @@ Update `CLAUDE.md`'s stack line and this skill when a major lands.
 
 ## Watch for
 
+- **`@playwright/test` bumps** need `npx playwright install chromium` locally before
+  `browser-check` will run, because each version pins its own browser build.
 - **Alerts without PRs (yet).** Security PRs arrive in batches. In 2026-11 the first
   batch was 8 npm PRs and none for Composer's 41 alerts; about 30 more, Composer
   included, arrived an hour later. For a large backlog, one targeted refresh is
