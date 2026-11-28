@@ -87,8 +87,11 @@ const user = page.props.auth.user;
                             name="website"
                             :default-value="user.website ?? undefined"
                             autocomplete="url"
-                            placeholder="https://example.com"
+                            placeholder="example.com"
                         />
+                        <!-- No "//" in attribute values inside this slot: vue-tsc 3.3 then
+                             loses `errors`, `processing`, and `recentlySuccessful` for the
+                             rest of the template. Matches the help text anyway. -->
                         <p class="mt-1 text-xs text-muted-foreground">
                             Enter your website URL (protocol is optional,
                             https:// will be added automatically)
