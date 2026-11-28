@@ -76,6 +76,10 @@ the PR.
 - Small commits. Tests are committed with or before the code they drive. Message: an
   imperative summary line, then a body that explains why, ending with the attribution
   line from the system reminder.
+- After pushing, confirm that `quality` and `ci` actually ran (`gh pr checks <n>`).
+  "No checks reported" usually means the PR conflicts with `develop`: GitHub doesn't
+  run `pull_request` workflows when it can't build the merge. Check
+  `gh pr view <n> --json mergeable`, merge `develop` into the branch, and push again.
 - Push and open the PR only with the user's go-ahead. PR base: `develop`. Body:
 
   ```markdown
