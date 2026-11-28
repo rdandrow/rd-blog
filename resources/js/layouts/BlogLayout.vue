@@ -243,7 +243,7 @@ const isAdmin = computed(
         </header>
 
         <!-- Main Content -->
-        <main class="flex-grow">
+        <main class="grow">
             <slot />
         </main>
 

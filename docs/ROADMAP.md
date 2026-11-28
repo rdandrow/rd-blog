@@ -98,6 +98,13 @@ Each finding lists the phase that fixes it.
 - [ ] `Admin/BlogPosts/Create.vue` (734) and `Edit.vue` (969): likely duplicates;
       extract one shared form component. → Phase 2
 - [ ] `Dashboard.vue` (775 lines): split into widgets. → Phase 2
+- [ ] **The CSS build depends on local cache.** `resources/css/app.css` has
+      `@source '../../storage/framework/views/*.php'`, so Tailwind scans whatever
+      compiled Blade views happen to exist, including Laravel's exception pages
+      after a test run. On 2026-11-27, two builds of the same commit differed by
+      about 12 KB and 180 selectors. Drop that line (the app's markup is Vue, and
+      the pagination views are already a direct `@source`), then confirm with a
+      clean build that no used class goes missing. → Phase 2
 
 ### Dependencies
 
