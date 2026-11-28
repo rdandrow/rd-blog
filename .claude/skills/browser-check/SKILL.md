@@ -38,6 +38,7 @@ failed requests, 4xx/5xx responses, or a redirect away from the path.
 | `BROWSER_FULL_PAGE=0` | First screen only. Full-page shots of long pages (a post can be 12,000 px tall) are scaled down too far to read when viewed, so use this for details and full page for layout |
 | `BROWSER_OUT` | Output directory (default `test-results/browser`, gitignored). Use the scratchpad for throwaway runs |
 | `BROWSER_BASE_URL` | App to check (default `http://127.0.0.1:8000`) |
+| `BROWSER_ALLOW_BUILD=1` | Allow checking :8000 when `public/hot` is missing. Without it, the config refuses to run, because Laravel would serve the last `npm run build` instead of your working tree |
 
 Screenshots land in `$BROWSER_OUT/shots/<role>-<path>-<variant>.png`. Read the ones
 that matter for the change, at least one light and one dark, one desktop and one phone.
@@ -136,7 +137,13 @@ Noise to expect: chart animations, "Updated: <time>" stamps, and relative dates.
 (`toHaveScreenshot(name, { mask: [page.getByText(/Updated:/)] })` in a scratch check).
 
 Vite dev mode and a production build render the same CSS, but the dev server injects
-its client. For a strict comparison, serve the branch from a build as well.
+its client. For a strict comparison, serve the branch from a build as well
+(`npm run build`, stop Vite, then run with `BROWSER_ALLOW_BUILD=1`).
+
+If a check fails in a way your edit should have fixed, first confirm the browser has
+your code: `public/hot` exists, and the page HTML contains `@vite/client`. A missing
+hot file silently serves a stale build. The config catches the common case, but
+`composer dev` can also die after the run starts.
 
 ## 4. Visual evidence on a PR
 
