@@ -7,12 +7,14 @@
  * (master_admin, admin, member) and verifies proper authorization enforcement.
  */
 
+use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Models\BlogPost;
+use App\Models\Comment;
 use App\Models\User;
 
 // Disable 2FA middleware for these tests to focus on role-based access
 beforeEach(function () {
-    $this->withoutMiddleware(\App\Http\Middleware\EnsureTwoFactorEnabled::class);
+    $this->withoutMiddleware(EnsureTwoFactorEnabled::class);
 });
 
 describe('User Role Identification', function () {
@@ -329,7 +331,7 @@ describe('Comment Permissions', function () {
         $member = createTestMember();
         $post = createPublishedPost();
 
-        $comment = \App\Models\Comment::factory()->create([
+        $comment = Comment::factory()->create([
             'blog_post_id' => $post->id,
             'user_id' => $member->id,
         ]);
@@ -348,7 +350,7 @@ describe('Comment Permissions', function () {
         $member2 = createTestMember();
         $post = createPublishedPost();
 
-        $comment = \App\Models\Comment::factory()->create([
+        $comment = Comment::factory()->create([
             'blog_post_id' => $post->id,
             'user_id' => $member2->id,
         ]);

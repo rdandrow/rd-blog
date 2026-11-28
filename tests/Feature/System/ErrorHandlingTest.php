@@ -10,7 +10,9 @@
 use App\Models\BlogPost;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
 uses(LazilyRefreshDatabase::class);
@@ -23,9 +25,9 @@ describe('Transaction Rollback', function () {
         try {
             DB::transaction(function () use ($admin) {
                 BlogPost::factory()->create(['user_id' => $admin->id]);
-                throw new \Exception('Force rollback');
+                throw new Exception('Force rollback');
             });
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // Expected
         }
 
@@ -68,8 +70,8 @@ describe('File System Errors', function () {
     })->group('error-handling', 'filesystem');
 
     it('handles mail service failures during registration', function () {
-        \Illuminate\Support\Facades\Mail::fake();
-        \Illuminate\Support\Facades\Mail::shouldReceive('send')->andThrow(new \Exception('Mail service down'));
+        Mail::fake();
+        Mail::shouldReceive('send')->andThrow(new Exception('Mail service down'));
 
         // Registration should still work even if email fails
         $response = $this->post(route('register'), [
@@ -85,20 +87,20 @@ describe('File System Errors', function () {
 
     it('handles cache service unavailability', function () {
         // Simulate cache backend outage on the non-tagged path and verify graceful fallback.
-        \Illuminate\Support\Facades\Cache::shouldReceive('supportsTags')->andReturn(false);
-        \Illuminate\Support\Facades\Cache::shouldReceive('get')->andReturn(null);
-        \Illuminate\Support\Facades\Cache::shouldReceive('put')->andReturn(false);
-        \Illuminate\Support\Facades\Cache::shouldReceive('forever')->andReturn(true);
-        \Illuminate\Support\Facades\Cache::shouldReceive('remember')->andReturnUsing(function ($key, $ttl, $callback) {
+        Cache::shouldReceive('supportsTags')->andReturn(false);
+        Cache::shouldReceive('get')->andReturn(null);
+        Cache::shouldReceive('put')->andReturn(false);
+        Cache::shouldReceive('forever')->andReturn(true);
+        Cache::shouldReceive('remember')->andReturnUsing(function ($key, $ttl, $callback) {
             // Emulate an unavailable cache backend for application blog cache keys.
             if (is_string($key) && str_contains($key, 'blog:')) {
-                throw new \RuntimeException('Cache backend unavailable');
+                throw new RuntimeException('Cache backend unavailable');
             }
 
             return $callback();
         });
-        \Illuminate\Support\Facades\Cache::shouldReceive('forget')->andReturn(true);
-        \Illuminate\Support\Facades\Cache::shouldReceive('has')->andReturn(false);
+        Cache::shouldReceive('forget')->andReturn(true);
+        Cache::shouldReceive('has')->andReturn(false);
 
         $response = $this->get(route('home'));
 

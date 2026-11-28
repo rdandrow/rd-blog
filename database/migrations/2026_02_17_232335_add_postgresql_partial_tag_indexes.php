@@ -73,14 +73,14 @@ return new class extends Migration
      * @param  string  $tag  Tag value (must pass validation)
      * @param  bool  $includeDate  Whether to create a date-ordered composite index
      *
-     * @throws \InvalidArgumentException If tag validation fails
+     * @throws InvalidArgumentException If tag validation fails
      */
     private function createPartialTagIndex(string $tag, bool $includeDate = false): void
     {
         // STRICT validation: Only alphanumeric, dots, and literal spaces (no newlines, tabs, etc.)
         // This ensures the tag value is safe for direct embedding in DDL
         if (! preg_match('/^[a-zA-Z0-9. ]+$/', $tag)) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 "Tag validation failed: '{$tag}'. Only alphanumeric characters, dots, and spaces allowed."
             );
         }

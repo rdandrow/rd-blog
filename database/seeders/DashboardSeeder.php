@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\BlogPost;
 use App\Models\User;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -204,9 +206,9 @@ class DashboardSeeder extends Seeder
                 : fake()->numberBetween(20, 80);
 
             // Views cannot predate publication
-            $postPublishedAt = $post->published_at instanceof \Carbon\CarbonInterface
+            $postPublishedAt = $post->published_at instanceof CarbonInterface
                 ? $post->published_at
-                : \Carbon\Carbon::parse($post->published_at);
+                : Carbon::parse($post->published_at);
             $viewStart = $postPublishedAt->gt($windowStart) ? $postPublishedAt : $windowStart;
 
             for ($i = 0; $i < $viewCount; $i++) {

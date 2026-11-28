@@ -28,6 +28,7 @@
  * - Request data transformation
  */
 
+use App\Http\Middleware\VerifyCsrfToken;
 use App\Models\BlogPost;
 use App\Models\User;
 
@@ -156,7 +157,7 @@ describe('Two-Factor Authentication Middleware', function () {
 
 describe('Request Transformation Middleware', function () {
     it('rejects POST requests without CSRF token', function () {
-        $response = $this->withoutMiddleware(\App\Http\Middleware\VerifyCsrfToken::class)->post(route('login'), [
+        $response = $this->withoutMiddleware(VerifyCsrfToken::class)->post(route('login'), [
             'email' => 'test@example.com',
             'password' => 'password',
         ]);

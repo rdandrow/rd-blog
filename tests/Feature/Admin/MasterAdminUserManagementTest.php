@@ -7,11 +7,13 @@
  * Covers CRUD operations for user accounts, role management, and access control.
  */
 
+use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Models\User;
+use Illuminate\Notifications\ChannelManager;
 
 // Disable 2FA middleware for these tests to focus on user management
 beforeEach(function () {
-    $this->withoutMiddleware(\App\Http\Middleware\EnsureTwoFactorEnabled::class);
+    $this->withoutMiddleware(EnsureTwoFactorEnabled::class);
 });
 
 describe('User Management Access Control', function () {
@@ -657,8 +659,8 @@ describe('Error Handling and Transactions', function () {
         // The controller commits the user to DB before sending the notification,
         // so a notification failure does NOT roll back user creation — it returns
         // a specific "email failed" error instead.
-        $this->mock(\Illuminate\Notifications\ChannelManager::class, function ($mock) {
-            $mock->shouldReceive('send')->once()->andThrow(new \Exception('Mail server unavailable'));
+        $this->mock(ChannelManager::class, function ($mock) {
+            $mock->shouldReceive('send')->once()->andThrow(new Exception('Mail server unavailable'));
         });
 
         $response = $this->actingAs($masterAdmin)->post(route('admin.users.store'), [

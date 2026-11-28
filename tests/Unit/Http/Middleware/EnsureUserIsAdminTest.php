@@ -4,8 +4,10 @@ use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class);
+uses(TestCase::class);
 
 describe('EnsureUserIsAdmin Middleware', function () {
     beforeEach(function () {
@@ -37,13 +39,13 @@ describe('EnsureUserIsAdmin Middleware', function () {
         $this->request->setUserResolver(fn () => $member);
 
         $this->middleware->handle($this->request, $this->next);
-    })->throws(\Symfony\Component\HttpKernel\Exception\HttpException::class, 'Access denied. Admin privileges required.')
+    })->throws(HttpException::class, 'Access denied. Admin privileges required.')
         ->group('middleware', 'authorization', 'admin');
 
     it('blocks unauthenticated requests with 403', function () {
         $this->request->setUserResolver(fn () => null);
 
         $this->middleware->handle($this->request, $this->next);
-    })->throws(\Symfony\Component\HttpKernel\Exception\HttpException::class, 'Access denied. Admin privileges required.')
+    })->throws(HttpException::class, 'Access denied. Admin privileges required.')
         ->group('middleware', 'authorization', 'admin');
 });

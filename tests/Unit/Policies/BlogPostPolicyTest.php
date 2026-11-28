@@ -3,8 +3,9 @@
 use App\Models\BlogPost;
 use App\Models\User;
 use App\Policies\BlogPostPolicy;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class);
+uses(TestCase::class);
 
 /**
  * @group policies

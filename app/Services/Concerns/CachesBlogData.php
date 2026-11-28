@@ -2,6 +2,10 @@
 
 namespace App\Services\Concerns;
 
+use App\Models\BlogPost;
+use App\Models\BlogPostLike;
+use App\Models\Comment;
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -49,7 +53,7 @@ trait CachesBlogData
 
             // Fallback: Use versioned cache keys for instant invalidation
             // When cache is invalidated, the version bumps and old keys become stale
-            $version = \App\Models\BlogPost::getCacheVersion();
+            $version = BlogPost::getCacheVersion();
             $versionedKey = $this->cachePrefix."v{$version}:".$key;
 
             return Cache::remember($versionedKey, $ttl, $callback);
@@ -86,7 +90,7 @@ trait CachesBlogData
             return Cache::tags(['blog_posts'])->forget($this->cachePrefix.$key);
         }
 
-        $version = \App\Models\BlogPost::getCacheVersion();
+        $version = BlogPost::getCacheVersion();
         $versionedKey = $this->cachePrefix."v{$version}:".$key;
 
         return Cache::forget($versionedKey);
@@ -123,7 +127,7 @@ trait CachesBlogData
     protected function cachePopularPosts(int $limit = 10): Collection
     {
         return $this->remember("popular_posts:{$limit}", function () use ($limit) {
-            return \App\Models\BlogPost::with('author')
+            return BlogPost::with('author')
                 ->published()
                 ->orderBy('published_at', 'desc')
                 ->take($limit)
@@ -137,7 +141,7 @@ trait CachesBlogData
     protected function cacheAvailableTags(): Collection
     {
         return $this->remember('available_tags', function () {
-            return \App\Models\BlogPost::published()
+            return BlogPost::published()
                 ->select('tags')
                 ->whereNotNull('tags')
                 ->get()
@@ -155,7 +159,7 @@ trait CachesBlogData
     protected function cacheAvailableAuthors(): Collection
     {
         return $this->remember('available_authors', function () {
-            return \App\Models\User::whereHas('blogPosts', function ($query) {
+            return User::whereHas('blogPosts', function ($query) {
                 $query->published();
             })->get(['id', 'name']);
         });
@@ -168,12 +172,12 @@ trait CachesBlogData
     {
         return $this->remember('post_stats', function () {
             return [
-                'total_posts' => \App\Models\BlogPost::published()->count(),
-                'featured_count' => \App\Models\BlogPost::published()->where('is_featured', true)->count(),
-                'total_comments' => \App\Models\Comment::whereHas('blogPost', function ($query) {
+                'total_posts' => BlogPost::published()->count(),
+                'featured_count' => BlogPost::published()->where('is_featured', true)->count(),
+                'total_comments' => Comment::whereHas('blogPost', function ($query) {
                     $query->published();
                 })->count(),
-                'total_likes' => \App\Models\BlogPostLike::whereHas('blogPost', function ($query) {
+                'total_likes' => BlogPostLike::whereHas('blogPost', function ($query) {
                     $query->published();
                 })->count(),
             ];
@@ -191,7 +195,7 @@ trait CachesBlogData
         $cacheKey = $this->getFilteredCacheKey("featured_posts:{$limit}", $filters);
 
         return $this->remember($cacheKey, function () use ($limit, $filters) {
-            $query = \App\Models\BlogPost::with('author')
+            $query = BlogPost::with('author')
                 ->published()
                 ->where('is_featured', true);
 
@@ -217,7 +221,7 @@ trait CachesBlogData
         $cacheKey = $this->getFilteredCacheKey("recent_posts:{$limit}", $filters);
 
         return $this->remember($cacheKey, function () use ($limit, $filters) {
-            $query = \App\Models\BlogPost::with('author')
+            $query = BlogPost::with('author')
                 ->published()
                 ->where('is_featured', false);
 

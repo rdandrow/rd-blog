@@ -4,8 +4,11 @@ use App\Http\Resources\BlogPostResource;
 use App\Models\BlogPost;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\MissingValue;
+use Illuminate\Routing\Route;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class);
+uses(TestCase::class);
 
 /**
  * @group resources
@@ -171,7 +174,7 @@ describe('conditional content', function () {
 
         // Assert: Content is not included (when() returns MissingValue)
         expect($array)->toHaveKey('content')
-            ->and($array['content'])->toBeInstanceOf(\Illuminate\Http\Resources\MissingValue::class);
+            ->and($array['content'])->toBeInstanceOf(MissingValue::class);
     });
 });
 
@@ -356,7 +359,7 @@ describe('additional scenarios', function () {
         $array = $resource->toArray($request);
 
         // Assert: Content is MissingValue (excluded)
-        expect($array['content'])->toBeInstanceOf(\Illuminate\Http\Resources\MissingValue::class);
+        expect($array['content'])->toBeInstanceOf(MissingValue::class);
     });
 
     test('handles multiple tags correctly', function () {
@@ -436,7 +439,7 @@ describe('Snapshot Testing', function () {
         // Simulate blog.show route
         $request = Request::create('/blog/snapshot-test-post', 'GET');
         $request->setRouteResolver(function () {
-            $route = new \Illuminate\Routing\Route('GET', '/blog/{slug}', []);
+            $route = new Route('GET', '/blog/{slug}', []);
             $route->name('blog.show');
 
             return $route;
@@ -537,7 +540,7 @@ describe('Snapshot Testing', function () {
         // Simulate blog.show route to include content
         $request = Request::create('/blog/complete-test-post', 'GET');
         $request->setRouteResolver(function () {
-            $route = new \Illuminate\Routing\Route('GET', '/blog/{slug}', []);
+            $route = new Route('GET', '/blog/{slug}', []);
             $route->name('blog.show');
 
             return $route;

@@ -4,8 +4,10 @@ use App\Http\Middleware\EnsureUserIsMasterAdmin;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\TestCase;
 
-uses(Tests\TestCase::class);
+uses(TestCase::class);
 
 describe('EnsureUserIsMasterAdmin Middleware', function () {
     beforeEach(function () {
@@ -28,7 +30,7 @@ describe('EnsureUserIsMasterAdmin Middleware', function () {
         $this->request->setUserResolver(fn () => $admin);
 
         $this->middleware->handle($this->request, $this->next);
-    })->throws(\Symfony\Component\HttpKernel\Exception\HttpException::class, 'Access denied. Master admin privileges required.')
+    })->throws(HttpException::class, 'Access denied. Master admin privileges required.')
         ->group('middleware', 'authorization', 'master-admin');
 
     it('blocks member users with 403', function () {
@@ -36,13 +38,13 @@ describe('EnsureUserIsMasterAdmin Middleware', function () {
         $this->request->setUserResolver(fn () => $member);
 
         $this->middleware->handle($this->request, $this->next);
-    })->throws(\Symfony\Component\HttpKernel\Exception\HttpException::class, 'Access denied. Master admin privileges required.')
+    })->throws(HttpException::class, 'Access denied. Master admin privileges required.')
         ->group('middleware', 'authorization', 'master-admin');
 
     it('blocks unauthenticated requests with 403', function () {
         $this->request->setUserResolver(fn () => null);
 
         $this->middleware->handle($this->request, $this->next);
-    })->throws(\Symfony\Component\HttpKernel\Exception\HttpException::class, 'Access denied. Master admin privileges required.')
+    })->throws(HttpException::class, 'Access denied. Master admin privileges required.')
         ->group('middleware', 'authorization', 'master-admin');
 });

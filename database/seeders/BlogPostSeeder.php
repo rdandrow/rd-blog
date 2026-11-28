@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\BlogPost;
 use Illuminate\Database\Seeder;
 
 class BlogPostSeeder extends Seeder
@@ -12,12 +13,12 @@ class BlogPostSeeder extends Seeder
     public function run(): void
     {
         // Create some sample published blog posts
-        \App\Models\BlogPost::factory(15)->published()->create();
+        BlogPost::factory(15)->published()->create();
 
         // Create some featured posts
-        \App\Models\BlogPost::factory(3)->featured()->published()->create();
+        BlogPost::factory(3)->featured()->published()->create();
 
         // Create some draft posts
-        \App\Models\BlogPost::factory(5)->draft()->create();
+        BlogPost::factory(5)->draft()->create();
     }
 }

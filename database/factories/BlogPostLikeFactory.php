@@ -3,11 +3,12 @@
 namespace Database\Factories;
 
 use App\Models\BlogPost;
+use App\Models\BlogPostLike;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\BlogPostLike>
+ * @extends Factory<BlogPostLike>
  */
 class BlogPostLikeFactory extends Factory
 {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Database\Concerns\HasBatchOperations;
 use App\Models\BlogPost;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /*
@@ -81,7 +82,7 @@ describe('PostgreSQL Batch Operations', function () {
             ]];
 
             expect(fn () => BlogPost::bulkInsert($records, chunkSize: 0))
-                ->toThrow(\InvalidArgumentException::class);
+                ->toThrow(InvalidArgumentException::class);
         });
 
         it('processes records across chunk boundaries', function () {
@@ -307,7 +308,7 @@ describe('PostgreSQL Batch Operations', function () {
             expect(fn () => BlogPost::bulkUpdate(
                 [$post->id => ['title' => 'X']],
                 keyColumn: 'nonexistent_key'
-            ))->toThrow(\InvalidArgumentException::class);
+            ))->toThrow(InvalidArgumentException::class);
         });
 
         it('throws a clear exception on non-PostgreSQL drivers', function () {
@@ -336,7 +337,7 @@ describe('PostgreSQL Batch Operations', function () {
 
             expect(fn () => $modelClass::bulkUpdate([
                 1 => ['title' => 'X'],
-            ]))->toThrow(\RuntimeException::class, 'requires PostgreSQL');
+            ]))->toThrow(RuntimeException::class, 'requires PostgreSQL');
         });
 
         it('generates wrapped identifiers in bulkUpdate SQL', function () {
@@ -371,7 +372,7 @@ describe('PostgreSQL Batch Operations', function () {
 
             expect(fn () => BlogPost::bulkUpdate([
                 $post->id => ['title' => 'Invalid chunk size'],
-            ], chunkSize: 0))->toThrow(\InvalidArgumentException::class);
+            ], chunkSize: 0))->toThrow(InvalidArgumentException::class);
         });
 
     });
@@ -426,7 +427,7 @@ describe('PostgreSQL Batch Operations', function () {
 
         it('throws for an invalid keyColumn', function () {
             expect(fn () => BlogPost::bulkDelete([1], 'nonexistent_key'))
-                ->toThrow(\InvalidArgumentException::class);
+                ->toThrow(InvalidArgumentException::class);
         });
 
     });
@@ -521,12 +522,12 @@ describe('PostgreSQL Batch Operations', function () {
             ]];
 
             expect(fn () => BlogPost::insertReturning($records, 'nonexistent_col'))
-                ->toThrow(\InvalidArgumentException::class);
+                ->toThrow(InvalidArgumentException::class);
         });
 
         it('throws when no valid insert columns are provided', function () {
             expect(fn () => BlogPost::insertReturning([['totally_fake' => 'val']]))
-                ->toThrow(\InvalidArgumentException::class);
+                ->toThrow(InvalidArgumentException::class);
         });
 
         it('throws a clear exception on non-PostgreSQL drivers', function () {
@@ -555,7 +556,7 @@ describe('PostgreSQL Batch Operations', function () {
 
             expect(fn () => $modelClass::insertReturning([
                 ['title' => 'X'],
-            ]))->toThrow(\RuntimeException::class, 'requires PostgreSQL');
+            ]))->toThrow(RuntimeException::class, 'requires PostgreSQL');
         });
 
     });
@@ -627,7 +628,7 @@ describe('PostgreSQL Batch Operations', function () {
 
             expect(fn () => BlogPost::bulkIncrement([
                 $post->id => 1,
-            ], 'reading_time', chunkSize: 0))->toThrow(\InvalidArgumentException::class);
+            ], 'reading_time', chunkSize: 0))->toThrow(InvalidArgumentException::class);
         });
 
         it('processes increments across chunk boundaries', function () {
@@ -651,12 +652,12 @@ describe('PostgreSQL Batch Operations', function () {
 
         it('throws for an invalid increment column', function () {
             expect(fn () => BlogPost::bulkIncrement([1 => 1], 'nonexistent_col'))
-                ->toThrow(\InvalidArgumentException::class);
+                ->toThrow(InvalidArgumentException::class);
         });
 
         it('throws for an invalid keyColumn', function () {
             expect(fn () => BlogPost::bulkIncrement([1 => 1], 'reading_time', keyColumn: 'nonexistent_key'))
-                ->toThrow(\InvalidArgumentException::class);
+                ->toThrow(InvalidArgumentException::class);
         });
 
         it('generates wrapped identifiers in bulkIncrement SQL', function () {
@@ -699,7 +700,7 @@ describe('PostgreSQL Batch Operations', function () {
 
             expect(fn () => BlogPost::processBatch(0, function () {
                 // no-op
-            }))->toThrow(\InvalidArgumentException::class);
+            }))->toThrow(InvalidArgumentException::class);
         });
 
         it('bubbles exceptions from callback and preserves rollback behavior', function () {
@@ -708,9 +709,9 @@ describe('PostgreSQL Batch Operations', function () {
 
             expect(fn () => BlogPost::processBatch(5, function ($posts) {
                 if ($posts->count() > 0) {
-                    throw new \RuntimeException('Test exception');
+                    throw new RuntimeException('Test exception');
                 }
-            }))->toThrow(\RuntimeException::class, 'Test exception');
+            }))->toThrow(RuntimeException::class, 'Test exception');
         });
 
     });
@@ -757,7 +758,7 @@ describe('PostgreSQL Batch Operations', function () {
 });
 
 // Test model to verify trait works with different models
-class TestModelWithBatchOperations extends \Illuminate\Database\Eloquent\Model
+class TestModelWithBatchOperations extends Model
 {
     use HasBatchOperations;
 
@@ -766,7 +767,7 @@ class TestModelWithBatchOperations extends \Illuminate\Database\Eloquent\Model
     protected $guarded = [];
 }
 
-class TestPgsqlModelWithBatchOperations extends \Illuminate\Database\Eloquent\Model
+class TestPgsqlModelWithBatchOperations extends Model
 {
     use HasBatchOperations;
 
@@ -807,7 +808,7 @@ describe('Column Cache', function () {
     it('clears the entire column cache', function () {
         // Populate cache with two models
         $model = new BlogPost;
-        $cacheProperty = (new \ReflectionClass(BlogPost::class))->getProperty('columnCache');
+        $cacheProperty = (new ReflectionClass(BlogPost::class))->getProperty('columnCache');
         $cacheProperty->setAccessible(true);
 
         // Trigger cache population with a non-empty call (ID -1 won't match any row)
@@ -819,7 +820,7 @@ describe('Column Cache', function () {
     });
 
     it('clears cache only for the specified connection', function () {
-        $cacheProperty = (new \ReflectionClass(BlogPost::class))->getProperty('columnCache');
+        $cacheProperty = (new ReflectionClass(BlogPost::class))->getProperty('columnCache');
         $cacheProperty->setAccessible(true);
 
         // Seed the static cache directly with two fake connection entries
@@ -855,7 +856,7 @@ describe('Column Cache', function () {
     });
 
     it('keys cache by runtime connection name when default config differs', function () {
-        $cacheProperty = (new \ReflectionClass(TestPgsqlModelWithBatchOperations::class))->getProperty('columnCache');
+        $cacheProperty = (new ReflectionClass(TestPgsqlModelWithBatchOperations::class))->getProperty('columnCache');
         $cacheProperty->setAccessible(true);
 
         TestPgsqlModelWithBatchOperations::bulkDelete([-1]);

@@ -7,6 +7,7 @@
  * password setup, and security measures.
  */
 
+use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Models\User;
 use App\Notifications\UserInvitation;
 use Illuminate\Support\Facades\Hash;
@@ -206,7 +207,7 @@ describe('Invitation Rate Limiting', function () {
 describe('Invitation Resending', function () {
     it('allows master admin to resend invitation', function () {
         Notification::fake();
-        $this->withoutMiddleware(\App\Http\Middleware\EnsureTwoFactorEnabled::class);
+        $this->withoutMiddleware(EnsureTwoFactorEnabled::class);
 
         $masterAdmin = User::factory()->masterAdmin()->create();
         $user = User::factory()->create([
@@ -231,7 +232,7 @@ describe('Invitation Resending', function () {
     })->group('invitation', 'resending', 'master-admin');
 
     it('prevents resending invitation to user who already accepted', function () {
-        $this->withoutMiddleware(\App\Http\Middleware\EnsureTwoFactorEnabled::class);
+        $this->withoutMiddleware(EnsureTwoFactorEnabled::class);
 
         $masterAdmin = User::factory()->masterAdmin()->create();
         $user = User::factory()->create([
@@ -250,7 +251,7 @@ describe('Invitation Resending', function () {
 
 describe('Invitation Security', function () {
     it('does not expose invitation token in user listing', function () {
-        $this->withoutMiddleware(\App\Http\Middleware\EnsureTwoFactorEnabled::class);
+        $this->withoutMiddleware(EnsureTwoFactorEnabled::class);
 
         $masterAdmin = User::factory()->masterAdmin()->create();
         $user = User::factory()->admin()->create([
