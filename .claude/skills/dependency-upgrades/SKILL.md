@@ -46,8 +46,10 @@ composer test && npm run test:run && npm run types && npm run lint:check \
   && npm run format:check && vendor/bin/pint --test && npm run build
 ```
 
-For tooling or framework changes, also start `composer dev` and load the home page,
-a post, login, and the admin dashboard, and check the browser console for errors.
+For tooling or framework changes, also start `composer dev` and run `browser-check`:
+the home page, a post, and `/blog` as a guest, and the admin dashboard as `admin`. Use
+its before/after comparison against develop for CSS, UI-library, or build-tool bumps,
+and read any diff it reports.
 
 Afterwards, go back to the previous branch and **reinstall its dependencies**
 (`composer install && npm ci`). Otherwise `vendor/` and `node_modules/` keep the

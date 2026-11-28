@@ -16,6 +16,10 @@ It lists every known issue and which phase fixes it.
 - `run-locally`: Postgres, the dev server, and running the app or test suites.
 - `dependency-upgrades`: Dependabot PRs and alerts, `npm audit` / `composer audit`
   fixes, and major upgrades (Phase 3).
+- `browser-check`: see and drive the running app in Chromium (screenshots in light,
+  dark, desktop, and phone; console and network errors; logged-in pages through 2FA;
+  before/after diffs against develop; screenshots as PR evidence). Use it for every
+  user-visible change.
 
 ## Commands
 
@@ -29,6 +33,7 @@ npm run format:check     # Prettier on resources/ (`npm run format` writes)
 vendor/bin/pint --test   # PHP style, check-only (`vendor/bin/pint` writes)
 npm run build            # production assets
 composer dev             # server + queue + logs + vite
+npx playwright test      # browser checks against the running app (see browser-check)
 ```
 
 CI runs all of the check-only commands (`lint.yml`) and both test suites

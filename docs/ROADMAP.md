@@ -98,6 +98,16 @@ Each finding lists the phase that fixes it.
 - [ ] `Admin/BlogPosts/Create.vue` (734) and `Edit.vue` (969): likely duplicates;
       extract one shared form component. → Phase 2
 - [ ] `Dashboard.vue` (775 lines): split into widgets. → Phase 2
+- [ ] **Dead page and layout:** `pages/Blog.vue` and `layouts/BlogLayout.vue`. No
+      controller renders `Blog` (`/blog` renders `BlogSimple`), and only
+      `tests/frontend/pages/Blog.test.ts` imports it. Delete all three, and check
+      whether `BlogSimple` should take the name. → Phase 2
+- [ ] **Starter-kit leftovers in the admin UI** (found with `browser-check`):
+      `AppLogo.vue` says "Laravel Starter Kit", and the sidebar footer links go to
+      the laravel/vue-starter-kit repo and its docs (`AppSidebar.vue`
+      `footerNavItems`). `Welcome.vue` hardcodes "© 2025". → Phase 4
+- [ ] **The guest header is cramped at phone width** (390 px): "All Posts" and
+      "Log in" wrap onto two lines (`browser-check` phone screenshots of `/`). → Phase 4
 
 ### Dependencies
 
@@ -158,9 +168,11 @@ Each finding lists the phase that fixes it.
       removes index migrations. → Phase 2
 - [ ] **Mutation testing is manual.** Add a PR check that mutates only the classes a
       PR touches. Decide between Infection and `pest --mutate` first. → Phase 2
-- [ ] **No browser tests.** Add a few Playwright smoke tests for register, 2FA
+- [ ] **No browser tests in CI.** Add a few Playwright smoke tests for register, 2FA
       setup, and login. Both deferred 2FA issues only show up in a real browser.
-      The portfolio repo's Playwright skills can be adapted. → Phase 4
+      Groundwork is in place: `playwright.config.ts`, `tests/browser/` (including a
+      2FA login helper), and the `browser-check` skill for local checks. CI still needs
+      a seeded database and a `webServer` entry. → Phase 4
 
 - [ ] **Auto-merge for Dependabot minor/patch PRs** (`dependabot/fetch-metadata`
       plus GitHub auto-merge). Only once CI can be trusted unattended: required
