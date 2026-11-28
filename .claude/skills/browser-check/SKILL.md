@@ -157,19 +157,25 @@ tests/browser/support/publish-shots.sh <pr-number> $BROWSER_OUT/shots/<file>.png
 ```
 
 The script puts the images in a **secret gist for that PR** (described as
-"Screenshots for rdandrow/rd-blog#<n>"), and prints Markdown image links. Running it
-again for the same PR adds to the same gist. A gist is its own git repo, so nothing is
-committed to rd-blog and clones don't download any images.
+"Screenshots for <owner>/<repo>#<n>", from `gh repo view`), and prints Markdown image
+links. Running it again for the same PR adds to the same gist. A gist is its own git
+repo, so nothing is committed to rd-blog and clones don't download any images.
 - **Don't** commit screenshots to this repo, on any branch. A `pr-screenshots` branch
   was tried and removed, because every clone downloaded it and its history only grew.
 - GitHub has no API for PR attachments (drag-and-drop uploads only work in the web
   editor). That's why images go to a gist.
-- PNGs are converted to JPEG. The script refuses a name that's already in the PR's
-  gist.
+- Links are pinned to the gist revision just pushed (`/raw/<sha>/<name>`), so a later
+  edit to the gist can't change what reviewers saw.
+- PNGs are converted to JPEG. Names may contain only letters, digits, `.`, `_` and `-`.
+  The script refuses a name already in the PR's gist (case-insensitively), and refuses
+  `README.md`.
+- If a run fails after creating a new gist, it deletes that gist.
 - Git operations use `gh auth git-credential` for that command only; the user's git
   config isn't changed.
-- To remove a PR's images later: `gh gist list` to find it, then `gh gist delete <id>`.
-  Its images then stop showing in the PR.
+- It assumes one person publishes per PR at a time. Concurrent runs, or a second
+  account, can create a separate gist.
+- To remove a PR's images later: `gh gist list` to find it, then
+  `gh gist delete <id> --yes`. Its images then stop showing in the PR.
 
 Put the links in the PR body under `## Screenshots`, as a table for before/after:
 
@@ -186,9 +192,10 @@ itself.
 and check its size before editing.
 
 **Secret gists are unlisted, not private**: anyone with the link can open them, and
-the PR (in a public repo) shows them. Publish only screenshots of seeded or fake data. Never publish the 2FA setup page, QR codes, secret keys, recovery codes,
-`.env` values, or real user data. Prefer first-screen shots
-(`BROWSER_FULL_PAGE=0`), plus a full-page shot only when the whole layout is the point.
+the PR (in a public repo) shows them. Publish only screenshots of seeded or fake data.
+Never publish the 2FA setup page, QR codes, secret keys, recovery codes, `.env`
+values, or real user data. Prefer first-screen shots (`BROWSER_FULL_PAGE=0`), plus a
+full-page shot only when the whole layout is the point.
 
 ## Cleanup
 
