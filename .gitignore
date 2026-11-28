@@ -27,3 +27,8 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Browser checks (playwright.config.ts)
+/test-results
+/playwright-report
+/tests/browser/_scratch-*
