@@ -4,7 +4,8 @@
       "source": {
         "source": "github",
         "repo": "rdandrow/agent-skills-kit"
-      }
+      },
+      "autoUpdate": true
     }
   },
   "enabledPlugins": {

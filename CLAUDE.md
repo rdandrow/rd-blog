@@ -41,7 +41,7 @@ npm run format:check     # Prettier on resources/ (`npm run format` writes)
 vendor/bin/pint --test   # PHP style, check-only (`vendor/bin/pint` writes)
 npm run build            # production assets
 composer dev             # server + queue + logs + vite
-npx playwright test      # browser checks against the running app (see browser-check)
+npx playwright test      # browser checks against the running app (see kit-browser:browser-check)
 ```
 
 CI runs all of the check-only commands (`lint.yml`) and both test suites

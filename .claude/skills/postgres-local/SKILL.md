@@ -42,18 +42,19 @@ for each worker.
 
 The server runs only while someone is working. Leave nothing behind.
 
-**Start (session only):**
+**Check first:** `pg_isready -h 127.0.0.1 -q && echo already-running`. Write down the
+result. If it was already running, the user started it: use it, skip Start and Stop,
+leave it running at the end, and say so.
+
+**Start (session only, and only if it wasn't running):**
 
 ```sh
 brew services run postgresql@16    # NOT `start`: that also launches it at every login
 for i in $(seq 60); do pg_isready -h 127.0.0.1 -q && break; sleep 0.5; done; pg_isready -h 127.0.0.1
 ```
 
-If it was already running when you arrived, the user started it. Leave it running at
-the end, and say so.
-
-**Stop, when the work session ends** (not between commands; tests need it all
-session). Drop the worker databases first (below), then:
+**Stop, when the work session ends, and only if you started it** (not between
+commands; tests need it all session). Drop the worker databases first (below), then:
 
 ```sh
 brew services stop postgresql@16

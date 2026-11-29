@@ -8,7 +8,7 @@ metrics) and green CI. The problems are in guardrails and process rather than
 structure. Tests were written after the code, so a passing suite proves less than it
 looks like it does. Phase 1 deals with that.
 
-Work each item on its own branch, test-first, with the `work-step` skill. Tick items
+Work each item on its own branch, test-first, with the `kit-dev:work-step` skill. Tick items
 off in the PR that completes them.
 
 ## Audit findings
@@ -26,7 +26,7 @@ Each finding lists the phase that fixes it.
       allowlist, so every session started cold. → Phase 0
 - [x] **Backend tests can't run locally.** `phpunit.xml` uses Postgres, and this
       machine had no Postgres. Now Postgres 16 runs session-only, and its lifecycle
-      and cleanup are in the `run-locally` skill. → Phase 0
+      and cleanup are in the `postgres-local` skill. → Phase 0
 - [ ] **Frontend types still don't match the shared payload.** `HandleInertiaRequests`
       sends `auth.user` as `null` for guests and never sends `email_verified_at`,
       `created_at`, `updated_at`, or `avatar`, but `Auth`/`User` claim all of them.

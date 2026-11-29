@@ -20,7 +20,7 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   and runs `php artisan serve` :8000 + queue + pail + Vite :5173 via `concurrently
   --kill-others`.
 - **Ready check:** `curl -sf http://127.0.0.1:8000/`
-- **Port:** app 8000, Vite 5173. Check `lsof -nP -iTCP:8000 -iTCP:5173 -sTCP:LISTEN`
+- **Port:** app 8000, Vite 5173, Postgres 5432. Check `lsof -nP -iTCP:8000 -iTCP:5173 -iTCP:5432 -sTCP:LISTEN`
   first. If 8000 is busy, `php artisan serve` picks the next free port; read the log
   for the URL. The before/after baseline in `browser-check` uses 8001.
 - **Status / stop:** stop the background task you launched; `--kill-others` takes the
@@ -65,8 +65,8 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   `assertForbidden`) in `tests/Feature`; policies, services, and model logic in
   `tests/Unit`; Vitest in `tests/frontend`, mirroring the `resources/js` path; Pest
   snapshots in `tests/.pest/snapshots` (never update them blindly); browser checks in
-  `tests/browser`. Feature tests use factory users with `two_factor_confirmed_at` set.
-- **Flakiness causes seen here:** `now()` without `travelTo`, cache state leaking
+  `tests/browser`. Feature tests use factory users with `two_factor_confirmed_at` set. Flakiness causes
+  seen here: `now()` without `travelTo`, cache state leaking
   (`CACHE_STORE=array` is per process and `--parallel` splits processes), DB queries
   without `orderBy`, and seeded Faker data.
 
@@ -132,16 +132,16 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   and the Vite server it names answers; `BROWSER_ALLOW_BUILD=1` opts into checking a
   build. If a check still fails in a way your edit should have fixed, confirm the page
   HTML contains `@vite/client`.
-- **Before/after baseline:** a worktree of `develop` in the scratchpad with
-  `cp .env $W/.env`, then
-  `(cd $W && composer install -q && npm ci && php artisan wayfinder:generate --with-form && npm run build && rm -f public/hot)`,
-  served with `php artisan serve --port=8001` from `$W`. It shares the dev database, so
-  the data matches. **Never symlink `vendor/`** into it (Composer's autoloader would
-  load the branch's `app/`). Noise: chart animations, "Updated: <time>" stamps, relative
-  dates.
 - **PR screenshots:** the kit's `publish-shots.sh` (secret gist per PR). Only seeded or
   fake data; never the 2FA setup page, QR codes, or recovery codes.
 - **Tool quirks:**
+  - Before/after baseline (`kit-browser:browser-check` section 3): a worktree of `develop` in the scratchpad with
+    `cp .env $W/.env`, then
+    `(cd $W && composer install -q && npm ci && php artisan wayfinder:generate --with-form && npm run build && rm -f public/hot)`,
+    served with `php artisan serve --port=8001` from `$W`. It shares the dev database, so
+    the data matches. **Never symlink `vendor/`** into it (Composer's autoloader would
+    load the branch's `app/`). Noise: chart animations, "Updated: <time>" stamps, relative
+    dates.
   - Guests get no hamburger menu at phone width, and the search panel isn't a `dialog`.
     Read real names from `error-context.md` under `$BROWSER_OUT/results/`.
   - Before `vite.config.ts` gave Vitest its own hot file, every `npm run test:run`
@@ -194,6 +194,10 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     `pint.json`.
   - Worktree baselines need `.env` copied and Wayfinder generated (see **Test →
     Generated code**).
+  - **Never symlink `vendor/` into a worktree**, including `kit-testing:review-tests`'
+    coverage step, which suggests it. Composer resolves `App\` and `Tests\` from
+    `vendor/`'s real path, so the worktree would load the branch's classes. Run
+    `composer install` there instead (seconds from cache).
 
 ## Kit candidates
 
@@ -201,4 +205,5 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 Format: - YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <commit/PR/what happened>
 -->
 
-none yet
+- 2026-11-29 (kit-testing:review-tests): its coverage step symlinks `vendor/` into the base worktree, which kit-browser:browser-check forbids (Composer autoloads from the real path, so the base run loads the branch's classes). Say "install for real; symlink only node_modules-style dirs that don't resolve paths". Evidence: adoption PR code review.
+- 2026-11-29 (kit-dev:project-profile template): no slot for what a throwaway worktree needs before it runs (copy `.env`, generate code, remove a dev-server marker). browser-check, dependency-upgrades and review-tests all build worktrees. Evidence: adoption PR code review.
