@@ -9,22 +9,30 @@ It lists every known issue and which phase fixes it.
 
 ## Skills: load before acting
 
-- `work-step`: any roadmap item, bug fix, or feature. Covers branch → baseline →
-  test-first → verify → review → PR.
-- `review-tests`: before trusting, rewriting, or deleting existing tests, and after
-  `/code-review` on any branch that changes tests.
-- `run-locally`: Postgres, the dev server, and running the app or test suites.
-- `dependency-upgrades`: Dependabot PRs and alerts, `npm audit` / `composer audit`
-  fixes, and major upgrades (Phase 3).
-- `browser-check`: see and drive the running app in Chromium (screenshots in light,
-  dark, desktop, and phone; console and network errors; logged-in pages through 2FA;
-  before/after diffs against develop; screenshots as PR evidence). Use it for every
-  user-visible change.
+The shared workflows come from the
+[agent-skills-kit](https://github.com/rdandrow/agent-skills-kit) plugins enabled in
+`.claude/settings.json`. This repo's facts (commands, ports, harness variables, held
+packages) are in `.claude/project-profile.md`, which every kit skill reads first.
+
+- `kit-dev:work-step`: any roadmap item, bug fix, or feature. Covers branch →
+  baseline → test-first → verify → review → PR.
+- `kit-testing:review-tests`: before trusting, rewriting, or deleting existing tests,
+  and after `/code-review` on any branch that changes tests.
+- `kit-dev:run-locally`: the dev server and running the app, with the local
+  `postgres-local` skill for PostgreSQL (setup, start/stop, stale test databases).
+- `kit-ci:dependency-upgrades`: Dependabot PRs and alerts, `npm audit` /
+  `composer audit` fixes, and major upgrades (Phase 3).
+- `kit-browser:browser-check`: see and drive the running app in Chromium through the
+  `tests/browser` harness (screenshots in light, dark, desktop, and phone; console and
+  network errors; logged-in pages through 2FA; before/after diffs against develop;
+  screenshots as PR evidence). Use it for every user-visible change.
+- `kit-dev:wrap-up`: at the end of a session. General lessons go in the profile's
+  **Kit candidates**.
 
 ## Commands
 
 ```sh
-composer test            # Pest, parallel (needs local Postgres; see run-locally)
+composer test            # Pest, parallel (needs local Postgres; see postgres-local)
 composer test:sequential # Pest without --parallel, for debugging
 npm run test:run         # Vitest (tests/frontend), once
 npm run types            # vue-tsc --noEmit; `vite build` does NOT type-check
@@ -85,6 +93,6 @@ too.
 - Formatting-only commits go in `.git-blame-ignore-revs`.
 - **Leave no running state behind.** When you finish, stop any Postgres server, dev
   server, or Vite process you started, and drop the parallel test databases. See
-  `run-locally`. Never use `brew services start`, which launches the server at login.
+  `kit-dev:run-locally` and `postgres-local`. Never use `brew services start`, which launches the server at login.
 - Versions here are newer than most training data. Check the official Laravel,
   Inertia, Fortify, Pest, and Vitest docs rather than relying on memory.
