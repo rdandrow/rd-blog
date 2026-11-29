@@ -177,10 +177,13 @@ Each finding lists the phase that fixes it.
 
 ### CI enhancements
 
-- [ ] **No branch protection on `develop` or `main`**, so every check is advisory
+- [x] **No branch protection on `develop` or `main`**, so every check is advisory
       and a red PR can still be merged. Add a ruleset that requires the `quality`
       and `ci` checks and blocks direct pushes. This is a repo setting change, so
-      confirm with the owner first. → Phase 0 follow-up, do first
+      confirm with the owner first. → done: ruleset "develop: require CI" (PR,
+      both checks, up to date, no force-push or deletion, no bypass). The release
+      branch is actually `master`, which is dormant and not covered; the workflows'
+      `main` filter matches nothing.
 - [ ] **CI runs only on PRs into `develop` or `main`.** Stacked PRs get no checks.
       Retargeting a stacked PR after its parent merges doesn't trigger a run either
       (#38 sat with no checks), so it needs a push or a close and reopen. Drop the
@@ -232,7 +235,7 @@ suite locally.
 - [x] Local Postgres 16 and a green `composer test` (975 passed, parallel and
       sequential), plus dev migrate and seed
 - [ ] Extend Prettier to `tests/frontend`, in its own formatting commit
-- [ ] CI follow-ups (see "CI enhancements"): require checks with a ruleset, run CI on
+- [ ] CI follow-ups (see "CI enhancements"): require checks with a ruleset (done), run CI on
       all PRs, use or drop coverage
 
 ### Phase 1: make the tests trustworthy, then fix bugs

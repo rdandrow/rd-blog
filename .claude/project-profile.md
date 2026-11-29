@@ -84,8 +84,9 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 
 ## Branching
 
-- **Base branch:** `develop` (`main` is the release branch; never commit to either
-  directly).
+- **Base branch:** `develop` (the default branch). `master` is a dormant release
+  branch, last updated 2025-11 and far behind `develop`. CI doesn't run for it (the
+  workflows list `main`, which doesn't exist). Never commit to either directly.
 - **Branch names:** `fix/<name>` for bugs, `feature/<name>` for features, `chore/<name>`
   for tooling, pruning, and upgrades (`chore/upgrade-<pkg>-<version>` for majors).
 - **Merge method:** merge commit (GitHub "Create a merge commit").
@@ -152,10 +153,14 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 - **Workflows:** `.github/workflows/lint.yml` (job `quality`: Pint, Prettier, ESLint,
   Wayfinder generate, type check) and `.github/workflows/tests.yml` (job `ci`: Postgres
   16 service, migrations, FTS language check, build, Pest, Vitest).
-- **Required checks:** `quality` and `ci`, by convention. Not enforced yet: `develop`
-  has no ruleset or branch protection. After pushing, confirm both actually ran
-  (`gh pr checks <n>`). "No checks reported" usually means the PR conflicts with
-  `develop`: check `gh pr view <n> --json mergeable`, merge `develop` in, and push again.
+- **Required checks:** `quality` and `ci`, enforced on `develop` by the ruleset
+  "develop: require CI": PR required, both checks green **and the branch up to date**
+  with `develop`, no force-push or deletion, no bypass (the owner too). A stale
+  Dependabot PR needs `@dependabot rebase`, not "Update branch". After pushing,
+  confirm both actually ran (`gh pr checks <n>`). "No checks reported" usually means
+  the PR conflicts with `develop`: check `gh pr view <n> --json mergeable`, merge
+  `develop` in, and push again. PRs into other branches (stacked PRs) get no checks
+  yet (ROADMAP CI enhancements).
 - **Lighthouse / perf budgets:** n/a
 
 ## Dependencies
