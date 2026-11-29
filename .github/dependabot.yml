@@ -3,7 +3,7 @@
 # limit is 10 so they can't crowd out minor/patch PRs. Majors are
 # deliberately NOT ignored here: ignore rules can also suppress security updates.
 # Security updates (enabled in repo settings) aren't tied to this schedule or to
-# these groups. See the dependency-upgrades skill for how to review and merge.
+# these groups. See kit-ci:dependency-upgrades (agent-skills-kit) for how to review and merge.
 version: 2
 updates:
   - package-ecosystem: "composer"

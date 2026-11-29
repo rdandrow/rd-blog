@@ -2,9 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// Browser checks for local verification (the `browser-check` skill). They are not a CI
+// Browser checks for local verification (`kit-browser:browser-check`). They are not a CI
 // suite yet: they run against an app you've already started with `composer dev` (see
-// `run-locally`) and its seeded dev database, so there's no `webServer` here.
+// `kit-dev:run-locally`) and its seeded dev database, so there's no `webServer` here.
 //
 // BROWSER_BASE_URL     app to check (default http://127.0.0.1:8000)
 // BROWSER_OUT          where screenshots and baselines go (default test-results/browser)
@@ -23,7 +23,7 @@ const isThisCheckout =
 if (isThisCheckout && process.env.BROWSER_ALLOW_BUILD !== '1') {
     const hotFile = join(import.meta.dirname, 'public', 'hot');
     const fix =
-        'Restart `composer dev` and wait for public/hot (see run-locally), or set ' +
+        'Restart `composer dev` and wait for public/hot (see kit-dev:run-locally), or set ' +
         'BROWSER_ALLOW_BUILD=1 if you built on purpose.';
     if (!existsSync(hotFile)) {
         throw new Error(
