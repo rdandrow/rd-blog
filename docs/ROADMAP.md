@@ -180,10 +180,14 @@ Each finding lists the phase that fixes it.
 - [x] **No branch protection on `develop` or `main`**, so every check is advisory
       and a red PR can still be merged. Add a ruleset that requires the `quality`
       and `ci` checks and blocks direct pushes. This is a repo setting change, so
-      confirm with the owner first. → done: ruleset "develop: require CI" (PR,
-      both checks, up to date, no force-push or deletion, no bypass). The release
-      branch is actually `master`, which is dormant and not covered; the workflows'
-      `main` filter matches nothing.
+      confirm with the owner first. → done for both branches:
+      - `develop`: ruleset "develop: require CI" (PR, both checks, up to date, no
+        force-push or deletion, no bypass).
+      - `main`: ruleset "main: release via PR" (PR with merge commits, both checks,
+        no force-push or deletion, no bypass). The release branch had been a
+        dormant `master` with no commits `develop` lacked; it was renamed to
+        `main` and fast-forwarded to `develop`, so the workflows' `main` filter now
+        matches a real branch.
 - [ ] **CI runs only on PRs into `develop` or `main`.** Stacked PRs get no checks.
       Retargeting a stacked PR after its parent merges doesn't trigger a run either
       (#38 sat with no checks), so it needs a push or a close and reopen. Drop the

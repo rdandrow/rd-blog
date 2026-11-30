@@ -326,7 +326,7 @@ npm run test -- pages/Admin/
 
 ## Continuous Integration
 
-The project uses GitHub Actions for automated testing on pull requests and pushes to `main`.
+The project uses GitHub Actions for automated testing on pull requests into, and pushes to, `develop` (where all work merges) and `main` (the release branch).
 
 ### Secrets (Optional)
 
