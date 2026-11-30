@@ -95,9 +95,11 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 
 ## Branching
 
-- **Base branch:** `develop` (the default branch). `master` is a dormant release
-  branch, last updated 2025-11 and far behind `develop`. CI doesn't run for it (the
-  workflows list `main`, which doesn't exist). Never commit to either directly.
+- **Base branch:** `develop` (the default branch) for all work. `main` is the release
+  branch: a release is a PR from `develop` into `main`, merged with a merge commit.
+  Nothing deploys from it yet. (It was `master` until 2026-11-30, renamed and
+  fast-forwarded to `develop`; `master` held no commits `develop` lacked.) Never
+  commit to either directly.
 - **Branch names:** `fix/<name>` for bugs, `feature/<name>` for features, `chore/<name>`
   for tooling, pruning, and upgrades (`chore/upgrade-<pkg>-<version>` for majors).
 - **Merge method:** merge commit (GitHub "Create a merge commit").
@@ -169,7 +171,10 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   confirm both actually ran (`gh pr checks <n>`). "No checks reported" usually means
   the PR conflicts with `develop`: check `gh pr view <n> --json mergeable`, merge
   `develop` in, and push again. PRs into other branches (stacked PRs) get no checks
-  yet (ROADMAP CI enhancements).
+  yet (ROADMAP CI enhancements). `main` has its own ruleset, "main: release via PR":
+  PR required (merge commits only), both checks green, no force-push or deletion, no
+  bypass. It doesn't require the branch to be up to date, because each release's
+  merge commit exists only on `main`, so `develop` is always one commit "behind".
 - **Lighthouse / perf budgets:** n/a
 
 ## Dependencies
