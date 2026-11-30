@@ -89,7 +89,8 @@ too.
   formatter changes: when a Pint upgrade wants to touch a shipped migration, add the
   file to `notPath` in `pint.json` instead.
 - One branch per roadmap item, merged through a PR into `develop`. Never commit to
-  `develop` or `main` directly. Releases are a PR from `develop` into `main`. Push and open PRs only when asked.
+  `develop` or `main` directly. Releases are a PR from `develop` into `main`. Push
+  and open PRs only when asked.
 - Formatting-only commits go in `.git-blame-ignore-revs`.
 - **Leave no running state behind.** When you finish, stop any Postgres server, dev
   server, or Vite process you started, and drop the parallel test databases. See
