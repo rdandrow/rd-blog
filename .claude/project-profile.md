@@ -1,7 +1,7 @@
 # Project profile
 
 <!--
-Read by agent-skills-kit skills (kit-dev, kit-testing, kit-browser, kit-ci).
+Read by agent-skills-kit skills (kit-dev, kit-testing, kit-browser, kit-ci, kit-agents).
 Facts about THIS repo only. The workflows live in the kit; the Postgres procedure lives
 in the local `postgres-local` skill; the rules live in CLAUDE.md.
 -->

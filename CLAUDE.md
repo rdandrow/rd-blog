@@ -28,6 +28,11 @@ packages) are in `.claude/project-profile.md`, which every kit skill reads first
   screenshots as PR evidence). Use it for every user-visible change.
 - `kit-dev:wrap-up`: at the end of a session. General lessons go in the profile's
   **Kit candidates**.
+- `kit-agents:delegate`: when answering means reading across many files or docs (an
+  audit, mapping tests to requirements, checking official docs before an upgrade).
+  Load it first: it picks the read-only sub-agent and must be followed to verify
+  every finding before acting. Always call those agents by their full `kit-agents:`
+  names.
 
 ## Commands
 
