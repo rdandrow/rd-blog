@@ -58,8 +58,17 @@ commands; tests need it all session). Drop the worker databases first (below), t
 
 ```sh
 brew services stop postgresql@16
-ls ~/Library/LaunchAgents | grep -c postgres   # must print 0: nothing auto-starts
+brew services info postgresql@16 --json | grep -q '"registered": *true' \
+  && echo "REGISTERED: starts at login" || echo "not registered"   # must say not registered
 ```
+
+`registered` is Homebrew's own record, so it covers `~/Library/LaunchAgents` and a
+`sudo` start in `/Library/LaunchDaemons`, and ignores other Postgres versions. Don't
+grep `~/Library/LaunchAgents`: that matches other versions' files and misses `sudo`
+starts. If it says `REGISTERED` and you didn't register it this session, it's the
+user's: report it, don't change it. (Running `stop` unregisters it but also stops
+the server, and `brew services start` on a server already running from `run` does
+nothing, so check from a stopped state.)
 
 ## Stale state, and how to clear it
 
