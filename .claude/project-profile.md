@@ -58,6 +58,7 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   One test: `vendor/bin/pest --filter "<name>"` (add `tests/Feature/X.php` for one
   file). Vitest: `npm run test:run`; one file `npx vitest run tests/frontend/<path>`,
   by name `-t "<name>"`. List tests: `vendor/bin/pest --list-tests`, `npx vitest list`.
+- **Scoped runs:** n/a (single application, not a monorepo).
 - **E2E:** n/a in CI yet (roadmap Phase 4). Local browser checks: see **Browser**.
 - **Types / lint / format:** `npm run types` (vue-tsc), `npm run lint:check` (ESLint;
   `npm run lint` fixes), `npm run format:check` (Prettier on `resources/`;
