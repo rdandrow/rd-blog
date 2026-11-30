@@ -42,14 +42,25 @@ for each worker.
 
 The server runs only while someone is working. Leave nothing behind.
 
-**Check first:** `pg_isready -h 127.0.0.1 -q && echo already-running`. Write down the
-result. If it was already running, the user started it: use it, skip Start and Stop,
-leave it running at the end, and say so.
+**Check first, and write both results down:**
+
+```sh
+pg_isready -h 127.0.0.1 -q && echo already-running
+brew services info postgresql@16 --json | jq -e '.[0].registered' # true, false, or an error
+```
+
+- **Already running:** the user started it. Use it, skip Start and Stop, leave it
+  running at the end, and say so.
+- **`registered: true`:** the user set it to launch at login (or at boot, if
+  registered with `sudo`). That's their choice: never change it, and end the session
+  with `kill`, not `stop` (below).
+- **An error** (formula missing, or no `registered` field in an older Homebrew):
+  don't guess. Ask the user before starting anything.
 
 **Start (session only, and only if it wasn't running):**
 
 ```sh
-brew services run postgresql@16    # NOT `start`: that also launches it at every login
+brew services run postgresql@16    # NOT `start`: that also registers it to launch at login
 for i in $(seq 60); do pg_isready -h 127.0.0.1 -q && break; sleep 0.5; done; pg_isready -h 127.0.0.1
 ```
 
@@ -57,18 +68,22 @@ for i in $(seq 60); do pg_isready -h 127.0.0.1 -q && break; sleep 0.5; done; pg_
 commands; tests need it all session). Drop the worker databases first (below), then:
 
 ```sh
+# It wasn't registered when you checked: stop it, then confirm nothing launches at login.
 brew services stop postgresql@16
-brew services info postgresql@16 --json | grep -q '"registered": *true' \
-  && echo "REGISTERED: starts at login" || echo "not registered"   # must say not registered
+brew services info postgresql@16 --json | jq -e '.[0].registered == false' >/dev/null \
+  && echo "not registered" || echo "CHECK FAILED: registered, or brew/jq error"
+
+# It WAS registered when you checked: stop it but keep the user's registration.
+brew services kill postgresql@16
 ```
 
-`registered` is Homebrew's own record, so it covers `~/Library/LaunchAgents` and a
-`sudo` start in `/Library/LaunchDaemons`, and ignores other Postgres versions. Don't
-grep `~/Library/LaunchAgents`: that matches other versions' files and misses `sudo`
-starts. If it says `REGISTERED` and you didn't register it this session, it's the
-user's: report it, don't change it. (Running `stop` unregisters it but also stops
-the server, and `brew services start` on a server already running from `run` does
-nothing, so check from a stopped state.)
+**`stop` also unregisters:** it deletes the login (or boot) registration, so running
+it on a service the user registered silently removes their setting. That's why a
+registered service ends with `kill`. The check uses `jq -e`, so a Homebrew error or a
+missing field fails it instead of reading as "not registered". `registered` is
+Homebrew's own record for this formula, so it also covers `sudo` registrations in
+`/Library/LaunchDaemons` and ignores other Postgres versions (don't grep
+`~/Library/LaunchAgents`: that matches other versions' files and misses those).
 
 ## Stale state, and how to clear it
 
