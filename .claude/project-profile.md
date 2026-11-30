@@ -30,11 +30,16 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   local **`postgres-local`** skill. Load it whenever Postgres is involved.
 - **Production build:** `npm run build` → `public/build`. `vite build` does **not**
   type-check, so also run `npm run types`.
-- **Worktree setup:** before install, `cp .env $W/.env`. Install for real with
-  `composer install -q && npm ci`: **never symlink `vendor/`** in, because Composer
-  autoloads `App\` and `Tests\` from `vendor/`'s real path, so the worktree would run
-  the branch's classes. After install, `php artisan wayfinder:generate --with-form`. To
-  serve it as a built baseline, also `npm run build && rm -f public/hot`.
+- **Worktree setup** (`<wt>` is the worktree's path):
+  1. From the main checkout: `cp .env <wt>/.env` (`.env` is gitignored, so the worktree
+     has none).
+  2. Inside the worktree: the **Dependencies** install command. **Never symlink
+     `vendor/`** in instead: Composer autoloads `App\` and `Tests\` from `vendor/`'s
+     real path, so the worktree would run the branch's classes. A real install from
+     the cache takes seconds.
+  3. Inside the worktree: `php artisan wayfinder:generate --with-form`.
+  4. Only for a served baseline (`kit-browser:browser-check` section 3):
+     `npm run build && rm -f public/hot`. Other skills run their own build step.
 - **Quirks:**
   - **Stop `composer dev` before `npm ci`, `composer install`, or a branch switch that
     changes the lockfiles**, then start it again. `npm ci` deletes `node_modules` under
@@ -58,8 +63,9 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   `npm run lint` fixes), `npm run format:check` (Prettier on `resources/`;
   `npm run format` writes), `vendor/bin/pint --test` (`vendor/bin/pint` writes).
 - **Generated code:** Wayfinder writes `resources/js/{actions,routes,wayfinder}`
-  (gitignored) during Vite runs. On a fresh clone, a fresh worktree, or in CI, run
-  `php artisan wayfinder:generate --with-form` before `npm run types`. If the
+  (gitignored) during Vite runs. On a fresh clone or in CI, run
+  `php artisan wayfinder:generate --with-form` before `npm run types` (worktrees: see
+  **Run → Worktree setup**). If the
   `wayfinder()` options in `vite.config.ts` change, update that flag in `lint.yml` too.
 - **Mutation testing:** Pest 4's built-in `vendor/bin/pest --mutate --class='App\Policies' --parallel`
   (or `--covered-only`), scoped to one namespace. Infection is also installed
@@ -143,7 +149,7 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 - **Tool quirks:**
   - Before/after baseline (`kit-browser:browser-check` section 3): a worktree of
     `develop` in the scratchpad, set up per **Run → Worktree setup** (including the
-    build step), served with `php artisan serve --port=8001` from `$W`. It shares the
+    step 4 build), served with `php artisan serve --port=8001` from `$W`. It shares the
     dev database, so the data matches. Noise: chart animations, "Updated: <time>"
     stamps, relative dates.
   - Guests get no hamburger menu at phone width, and the search panel isn't a `dialog`.
@@ -201,7 +207,8 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   - A Pint upgrade that wants to reformat a shipped migration: add it to `notPath` in
     `pint.json`.
   - Any worktree (dependency PRs, review-tests' base listing, before/after
-    baselines) follows **Run → Worktree setup**.
+    baselines) follows **Run → Worktree setup**: copy `.env` from the main checkout,
+    install for real (never symlink `vendor/`), then generate Wayfinder.
 
 ## Kit candidates
 
