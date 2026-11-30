@@ -30,6 +30,11 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   local **`postgres-local`** skill. Load it whenever Postgres is involved.
 - **Production build:** `npm run build` → `public/build`. `vite build` does **not**
   type-check, so also run `npm run types`.
+- **Worktree setup:** before install, `cp .env $W/.env`. Install for real with
+  `composer install -q && npm ci`: **never symlink `vendor/`** in, because Composer
+  autoloads `App\` and `Tests\` from `vendor/`'s real path, so the worktree would run
+  the branch's classes. After install, `php artisan wayfinder:generate --with-form`. To
+  serve it as a built baseline, also `npm run build && rm -f public/hot`.
 - **Quirks:**
   - **Stop `composer dev` before `npm ci`, `composer install`, or a branch switch that
     changes the lockfiles**, then start it again. `npm ci` deletes `node_modules` under
@@ -136,13 +141,11 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 - **PR screenshots:** the kit's `publish-shots.sh` (secret gist per PR). Only seeded or
   fake data; never the 2FA setup page, QR codes, or recovery codes.
 - **Tool quirks:**
-  - Before/after baseline (`kit-browser:browser-check` section 3): a worktree of `develop` in the scratchpad with
-    `cp .env $W/.env`, then
-    `(cd $W && composer install -q && npm ci && php artisan wayfinder:generate --with-form && npm run build && rm -f public/hot)`,
-    served with `php artisan serve --port=8001` from `$W`. It shares the dev database, so
-    the data matches. **Never symlink `vendor/`** into it (Composer's autoloader would
-    load the branch's `app/`). Noise: chart animations, "Updated: <time>" stamps, relative
-    dates.
+  - Before/after baseline (`kit-browser:browser-check` section 3): a worktree of
+    `develop` in the scratchpad, set up per **Run → Worktree setup** (including the
+    build step), served with `php artisan serve --port=8001` from `$W`. It shares the
+    dev database, so the data matches. Noise: chart animations, "Updated: <time>"
+    stamps, relative dates.
   - Guests get no hamburger menu at phone width, and the search panel isn't a `dialog`.
     Read real names from `error-context.md` under `$BROWSER_OUT/results/`.
   - Before `vite.config.ts` gave Vitest its own hot file, every `npm run test:run`
@@ -197,12 +200,8 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     Update them in the same PR if a tooling bump breaks CI with a missing binding.
   - A Pint upgrade that wants to reformat a shipped migration: add it to `notPath` in
     `pint.json`.
-  - Worktree baselines need `.env` copied and Wayfinder generated (see **Test →
-    Generated code**).
-  - **Never symlink `vendor/` into a worktree**, including `kit-testing:review-tests`'
-    coverage step, which suggests it. Composer resolves `App\` and `Tests\` from
-    `vendor/`'s real path, so the worktree would load the branch's classes. Run
-    `composer install` there instead (seconds from cache).
+  - Any worktree (dependency PRs, review-tests' base listing, before/after
+    baselines) follows **Run → Worktree setup**.
 
 ## Kit candidates
 
@@ -210,5 +209,4 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 Format: - YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <commit/PR/what happened>
 -->
 
-- 2026-11-29 (kit-testing:review-tests): its coverage step symlinks `vendor/` into the base worktree, which kit-browser:browser-check forbids (Composer autoloads from the real path, so the base run loads the branch's classes). Say "install for real; symlink only node_modules-style dirs that don't resolve paths". Evidence: adoption PR code review.
-- 2026-11-29 (kit-dev:project-profile template): no slot for what a throwaway worktree needs before it runs (copy `.env`, generate code, remove a dev-server marker). browser-check, dependency-upgrades and review-tests all build worktrees. Evidence: adoption PR code review.
+none yet
