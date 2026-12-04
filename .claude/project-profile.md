@@ -70,7 +70,15 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   **Run → Worktree setup**). If the
   `wayfinder()` options in `vite.config.ts` change, update that flag in `lint.yml` too.
 - **Mutation testing:** Pest 4's built-in `vendor/bin/pest --mutate --class='App\Policies' --parallel`
-  (or `--covered-only`), scoped to one namespace. Infection is also installed
+  (or `--covered-only`), scoped to one namespace. Run `php artisan config:clear`
+  first, as the composer scripts do. It needs a coverage driver ("Mutation testing
+  requires code coverage to be enabled"): PCOV 1.0.12 is installed in the local
+  Homebrew PHP, loaded from php.ini (`extension="pcov.so"`), with no measurable
+  slowdown of `composer test`. Check with `php -m | grep pcov`. If it's missing
+  (for example after a PHP minor upgrade, which changes the extension directory),
+  reinstall with `CPPFLAGS="-I$(brew --prefix pcre2)/include" pecl install pcov`;
+  without that flag the build fails on `pcre2.h`. Local PHP is 8.5 while CI uses
+  8.4. CI has no driver (`coverage: none`). Infection is also installed
   (`infection.json5`: Unit suite only, `minMsi` 70) but configured with
   `testFramework: phpunit` while the tests are Pest. Confirm it runs before relying on
   it; whether to keep it is a roadmap Phase 2 item.
@@ -255,6 +263,10 @@ Format: - YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <commit/PR/wha
   requirement; telling equivalent mutants from missing tests; a CI check on changed
   files. `review-tests`' `mutate.sh` only covers hand-picked single-line mutations.
   Evidence: ROADMAP Phase 1 step 1 and the Phase 2 CI item; no local coverage driver.
+- 2026-12-04 (kit-dev:run-locally or new mutation-testing skill): `pecl install` of a
+  C extension (PCOV) on Homebrew PHP fails with "'pcre2.h' file not found"; set
+  `CPPFLAGS="-I$(brew --prefix pcre2)/include"`. Record the reinstall step, since a
+  PHP minor upgrade drops PECL extensions. Evidence: PCOV install, 2026-12-04.
 - 2026-12-04 (new: kit-ci:static-analysis): adopting PHPStan/Larastan, `tsc --strict`,
   or mypy: a starting level, a baseline that may only shrink, and raising the level
   one PR at a time. Evidence: ROADMAP Phase 1 Larastan item.

@@ -50,7 +50,7 @@ jobs:
           php-version: 8.4
           extensions: pdo, pdo_pgsql, pgsql
           tools: composer:v2
-          # Nothing reads coverage, and a driver slows every run.
+          # Nothing reads coverage, and Xdebug slowed every run.
           coverage: none
 
       - name: Setup Node
