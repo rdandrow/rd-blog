@@ -35,6 +35,10 @@ class RegisterController extends Controller
      *             visit, so a refresh doesn't invalidate a half-scanned code.
      * - recovery: only on the load right after confirmation, to show the recovery
      *             codes once. Settings shows them again behind a password check.
+     *
+     * Inertia keeps each page's props in browser history, where Back would show them
+     * without asking the server. So the steps with a secret encrypt their history
+     * entries, and the visit after the recovery step clears the key.
      */
     public function showTwoFactorSetup(Request $request): Response|RedirectResponse
     {
@@ -42,11 +46,17 @@ class RegisterController extends Controller
 
         if ($user->hasEnabledTwoFactorAuthentication()) {
             if ($request->session()->get(self::JUST_CONFIRMED)) {
-                return Inertia::render('auth/SetupTwoFactor', [
+                Inertia::encryptHistory();
+                $response = Inertia::render('auth/SetupTwoFactor', [
                     'step' => 'recovery',
                     'recoveryCodes' => $user->recoveryCodes(),
                     'continueUrl' => $request->session()->get(self::CONTINUE_URL, $this->homeFor($user)),
                 ]);
+
+                // Set after rendering, so it applies to the next page, not this one.
+                Inertia::clearHistory();
+
+                return $response;
             }
 
             return redirect()->intended($this->homeFor($user));
@@ -55,6 +65,8 @@ class RegisterController extends Controller
         if (! $this->hasUsablePendingSecret($user)) {
             return Inertia::render('auth/SetupTwoFactor', ['step' => 'begin']);
         }
+
+        Inertia::encryptHistory();
 
         return Inertia::render('auth/SetupTwoFactor', [
             'step' => 'scan',
@@ -109,8 +121,7 @@ class RegisterController extends Controller
 
         return redirect()->route('register.setup-two-factor')
             ->with(self::JUST_CONFIRMED, true)
-            ->with(self::CONTINUE_URL, $request->session()->pull('url.intended', $this->homeFor($user)))
-            ->with('status', 'Two-factor authentication has been enabled successfully!');
+            ->with(self::CONTINUE_URL, $request->session()->pull('url.intended', $this->homeFor($user)));
     }
 
     /**

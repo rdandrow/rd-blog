@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AuthLayout from '@/layouts/AuthLayout.vue';
+import { home } from '@/routes';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -50,9 +51,7 @@ const confirmTwoFactor = () => {
 };
 
 const proceedAfterRecovery = () => {
-    if (props.continueUrl) {
-        router.visit(props.continueUrl);
-    }
+    router.visit(props.continueUrl ?? home().url);
 };
 </script>
 

@@ -267,6 +267,26 @@ describe('2FA setup confirmation', function () {
         $this->actingAs($user)->get(route('register.setup-two-factor'))->assertRedirect(route('home'));
     });
 
+    it('keeps the secret and recovery codes out of readable browser history', function () {
+        // Inertia stores each page's props in history.state; Back would show them
+        // again without asking the server. Encrypt those entries, and clear the key
+        // on the visit after the recovery step so they can't be decrypted later.
+        $user = userWithPendingTwoFactor();
+        $code = (new Google2FA)->getCurrentOtp(decrypt($user->two_factor_secret));
+
+        $scan = $this->actingAs($user)->get(route('register.setup-two-factor'));
+        expect($scan->viewData('page')['encryptHistory'])->toBeTrue();
+
+        $this->actingAs($user)->post('/two-factor-challenge/confirm', ['code' => $code]);
+        $recovery = $this->actingAs($user)->get(route('register.setup-two-factor'));
+        expect($recovery->viewData('page'))
+            ->encryptHistory->toBeTrue()
+            ->clearHistory->toBeFalse();
+
+        $next = $this->actingAs($user)->get(route('profile.edit'));
+        expect($next->viewData('page')['clearHistory'])->toBeTrue();
+    });
+
     it('continues an admin to the dashboard after the recovery codes', function () {
         $user = userWithPendingTwoFactor(['role' => 'admin']);
         $code = (new Google2FA)->getCurrentOtp(decrypt($user->two_factor_secret));

@@ -129,5 +129,18 @@ describe('SetupTwoFactor', () => {
                 'http://localhost/settings/profile',
             );
         });
+
+        it('falls back to home if the server sent no continue URL', async () => {
+            const wrapper = mount(SetupTwoFactor, {
+                props: { step: 'recovery', recoveryCodes: ['aaaa-bbbb'] },
+            });
+
+            await wrapper
+                .findAll('button')
+                .find((b) => b.text().includes("I've Saved My Recovery Codes"))!
+                .trigger('click');
+
+            expect(visit).toHaveBeenCalledWith('/');
+        });
     });
 });

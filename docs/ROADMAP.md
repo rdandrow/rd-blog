@@ -85,12 +85,24 @@ Each finding lists the phase that fixes it.
       setup" step that POSTs (through Fortify's `EnableTwoFactorAuthentication`), and
       make the GET read-only. → done: the page is read-only with `begin`, `scan`,
       and `recovery` steps, and `POST /register/setup-two-factor` creates the
-      secret, never replacing a usable pending one.
+      secret, never replacing a usable pending one, so a second tab can't
+      invalidate a scanned QR code. Two POSTs that arrive at the same instant can
+      still both write (no lock); the cost is a failed confirm and a refresh, so
+      it isn't worth a lock. History entries with the secret or the codes are
+      encrypted, and cleared after the recovery step.
 - [x] **New users never saw their recovery codes.** `SetupTwoFactor.vue` has a
       "Save Recovery Codes" step that nothing ever reaches: confirming redirects on
       the server. Show the codes after confirmation (same PR as above). → done:
       confirming shows them once, then continues to the page the user was going
       to. Settings shows them again behind a password check.
+- [ ] **Unrelated routes share one rate-limit counter per user.** An unnamed
+      `throttle:N,M` keys on the user ID alone, so the comment/like/follow group
+      (`throttle:10,1`), the admin user routes (`throttle:20,1`), and the password
+      update (`routes/settings.php`, `throttle:6,1`) all count against each other:
+      six likes in a minute and the next password change gets a 429. Give each
+      group its own prefix (`throttle:10,1,social`) or a named limiter, with a
+      test that one group's use doesn't block another. The 2FA routes already
+      have prefixes. → Phase 1
 - [ ] **Role-based home redirect is copied in three places** (`LoginResponse`,
       `RegisterResponse`, `RegisterController::homeFor`). Extract it once. → Phase 2
 - [ ] **`DashboardSeeder` writes plain-text 2FA secrets** (`Str::random(32)`), which
