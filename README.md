@@ -684,6 +684,12 @@ BlogPost::published()
 
 See [docs/PARTIAL_TAG_INDEXES_GUIDE.md](docs/PARTIAL_TAG_INDEXES_GUIDE.md) for hot tag selection, verification, and maintenance.
 
+## Development Workflow
+
+Current work follows the cleanup plan in [docs/ROADMAP.md](docs/ROADMAP.md): one branch and PR per item, test-first, merged into `develop`. The project's rules and commands are in [CLAUDE.md](CLAUDE.md), which applies to people and AI coding agents alike.
+
+Agent workflows (work steps, test reviews, browser checks, dependency upgrades, CI) come from the [agent-skills-kit](https://github.com/rdandrow/agent-skills-kit) plugins, a separate repo enabled in [.claude/settings.json](.claude/settings.json). The kit skills read this repo's facts (commands, ports, branches) from [.claude/project-profile.md](.claude/project-profile.md); repo-specific skills, such as `postgres-local`, live in `.claude/skills/`.
+
 ## Framework Documentation
 
 - [Laravel 12 Docs](https://laravel.com/docs/12.x)
