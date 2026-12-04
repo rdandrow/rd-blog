@@ -63,8 +63,9 @@ Each finding lists the phase that fixes it.
           `email_verified_at` in the shared payload so the banner works.
       → Phase 1
 - [ ] **Dead `/dashboard` links.** The route is `/admin/dashboard`, but breadcrumbs
-      in five `Admin/BlogPosts/*` pages, and `SetupTwoFactor.vue`'s post-setup button,
-      point to `/dashboard` (404). Use the Wayfinder `dashboard()` route. → Phase 1
+      in five `Admin/BlogPosts/*` pages point to `/dashboard` (404). Use the
+      Wayfinder `dashboard()` route. (`SetupTwoFactor.vue`'s post-setup button was
+      fixed with the 2FA setup PR: it now goes where the server says.) → Phase 1
 - [x] **`tests/frontend` wasn't covered by Prettier** (62 files unformatted).
       `format:check` now covers `tests/frontend` and `tests/browser`, and the
       reformat is in `.git-blame-ignore-revs`. → done
@@ -77,15 +78,19 @@ Each finding lists the phase that fixes it.
       `two_factor_confirmed_at` stays set, so the user's authenticator stops working
       and they're locked out. The route is a GET guarded only by `auth`, so a
       cross-site `<img>` can trigger it. **Highest priority.** → Phase 1
-- [ ] **The 2FA setup GET still creates a secret when none is usable.** The rotation
+- [x] **The 2FA setup GET still created a secret when none was usable.** The rotation
       lockout is fixed, but a first visit still writes, against the "no
       state-changing GETs" rule. That leaves a cross-site request able to create a
       pending secret, and two tabs able to race to create one. Fix: render a "Begin
       setup" step that POSTs (through Fortify's `EnableTwoFactorAuthentication`), and
-      make the GET read-only. → Phase 1, next 2FA PR
-- [ ] **New users never see their recovery codes.** `SetupTwoFactor.vue` has a
+      make the GET read-only. → done: the page is read-only with `begin`, `scan`,
+      and `recovery` steps, and `POST /register/setup-two-factor` creates the
+      secret, never replacing a usable pending one.
+- [x] **New users never saw their recovery codes.** `SetupTwoFactor.vue` has a
       "Save Recovery Codes" step that nothing ever reaches: confirming redirects on
-      the server. Show the codes after confirmation (same PR as above). → Phase 1
+      the server. Show the codes after confirmation (same PR as above). → done:
+      confirming shows them once, then continues to the page the user was going
+      to. Settings shows them again behind a password check.
 - [ ] **Role-based home redirect is copied in three places** (`LoginResponse`,
       `RegisterResponse`, `RegisterController::homeFor`). Extract it once. → Phase 2
 - [ ] **`DashboardSeeder` writes plain-text 2FA secrets** (`Str::random(32)`), which

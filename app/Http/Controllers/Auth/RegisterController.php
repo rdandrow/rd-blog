@@ -21,16 +21,55 @@ use Laravel\Fortify\Fortify;
 class RegisterController extends Controller
 {
     /**
-     * Show the 2FA setup page.
-     *
-     * This is a GET, so it must be safe to repeat: it never replaces a usable secret.
-     * Users who already confirmed 2FA are sent on, and a pending secret is shown again
-     * unchanged, so a refresh doesn't invalidate a half-scanned QR code.
-     *
-     * It still creates a secret when none is usable. Moving that to a POST is a
-     * tracked follow-up (docs/ROADMAP.md).
+     * Session flash keys set by a successful confirmation, read on the next page load.
      */
-    public function showTwoFactorSetup(Request $request, EnableTwoFactorAuthentication $enable): Response|RedirectResponse
+    private const JUST_CONFIRMED = 'two_factor_just_confirmed';
+
+    private const CONTINUE_URL = 'two_factor_continue_url';
+
+    /**
+     * Show the 2FA setup page. Read-only: a GET can be triggered cross-site.
+     *
+     * - begin:    no usable secret yet; the page offers a button that POSTs to start().
+     * - scan:     a pending secret; the QR code and key are shown unchanged on every
+     *             visit, so a refresh doesn't invalidate a half-scanned code.
+     * - recovery: only on the load right after confirmation, to show the recovery
+     *             codes once. Settings shows them again behind a password check.
+     */
+    public function showTwoFactorSetup(Request $request): Response|RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->hasEnabledTwoFactorAuthentication()) {
+            if ($request->session()->get(self::JUST_CONFIRMED)) {
+                return Inertia::render('auth/SetupTwoFactor', [
+                    'step' => 'recovery',
+                    'recoveryCodes' => $user->recoveryCodes(),
+                    'continueUrl' => $request->session()->get(self::CONTINUE_URL, $this->homeFor($user)),
+                ]);
+            }
+
+            return redirect()->intended($this->homeFor($user));
+        }
+
+        if (! $this->hasUsablePendingSecret($user)) {
+            return Inertia::render('auth/SetupTwoFactor', ['step' => 'begin']);
+        }
+
+        return Inertia::render('auth/SetupTwoFactor', [
+            'step' => 'scan',
+            'qrCode' => $user->twoFactorQrCodeSvg(),
+            'secretKey' => Fortify::currentEncrypter()->decrypt($user->two_factor_secret),
+        ]);
+    }
+
+    /**
+     * Create the pending secret and recovery codes, then show them on the setup page.
+     *
+     * Never replaces a usable pending secret, so a second tab can't invalidate a QR
+     * code the user already scanned, and never touches a confirmed user's secret.
+     */
+    public function startTwoFactorSetup(Request $request, EnableTwoFactorAuthentication $enable): RedirectResponse
     {
         $user = $request->user();
 
@@ -45,15 +84,12 @@ class RegisterController extends Controller
             $user->forceFill(['two_factor_confirmed_at' => null])->save();
         }
 
-        return Inertia::render('auth/SetupTwoFactor', [
-            'qrCode' => $user->twoFactorQrCodeSvg(),
-            'recoveryCodes' => $user->recoveryCodes(),
-            'secretKey' => Fortify::currentEncrypter()->decrypt($user->two_factor_secret),
-        ]);
+        return redirect()->route('register.setup-two-factor');
     }
 
     /**
-     * Confirm the pending 2FA secret with a code from the user's authenticator app.
+     * Confirm the pending 2FA secret with a code from the user's authenticator app,
+     * then show the recovery codes once before continuing where the user was going.
      *
      * Validation errors use Fortify's `confirmTwoFactorAuthentication` error bag.
      */
@@ -71,7 +107,9 @@ class RegisterController extends Controller
 
         $confirm($user, $request->input('code'));
 
-        return redirect()->intended($this->homeFor($user))
+        return redirect()->route('register.setup-two-factor')
+            ->with(self::JUST_CONFIRMED, true)
+            ->with(self::CONTINUE_URL, $request->session()->pull('url.intended', $this->homeFor($user)))
             ->with('status', 'Two-factor authentication has been enabled successfully!');
     }
 
