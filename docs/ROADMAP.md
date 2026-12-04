@@ -102,7 +102,11 @@ Each finding lists the phase that fixes it.
       queries use (check with `EXPLAIN`). Removing one needs a new down-migration;
       never edit a migration that has already run. → Phase 2
 - [ ] 18 Postgres/performance docs in `docs/`: collapse into one short
-      `docs/architecture.md`. → Phase 2
+      `docs/architecture.md`. In the same pass, remove the hard-coded test counts
+      from `README.md` (lines 9 and 242-243) and `tests/docs/FRONTEND_TESTING.md`
+      (lines 13-15). They're all stale (912 and 1,785 when the suites are at 994
+      and 1,792), and CI and each PR's test plan already record the real numbers.
+      → Phase 2
 - [ ] Infection (`infection.json5`) is configured for PHPUnit, but the suite is Pest.
       Keep it only if it adds something over `pest --mutate`. It can't run locally
       either: no coverage driver (pcov or Xdebug) is installed, so the 0.35 bump is
