@@ -1,6 +1,6 @@
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { ref, computed, nextTick } from 'vue';
 import { useAutoSave } from '@/composables/useAutoSave';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { computed, nextTick, ref } from 'vue';
 
 describe('useAutoSave', () => {
     beforeEach(() => {
@@ -100,7 +100,7 @@ describe('useAutoSave', () => {
         });
 
         it('should return null and remove expired draft', () => {
-            const eightDaysAgo = Date.now() - (8 * 24 * 60 * 60 * 1000);
+            const eightDaysAgo = Date.now() - 8 * 24 * 60 * 60 * 1000;
             const draftData = {
                 timestamp: eightDaysAgo,
                 data: { title: 'Expired' },
@@ -118,7 +118,7 @@ describe('useAutoSave', () => {
         });
 
         it('should return draft at expiration boundary (7 days)', () => {
-            const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000) + 1000; // 1 second within
+            const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000 + 1000; // 1 second within
             const draftData = {
                 timestamp: sevenDaysAgo,
                 data: { title: 'Valid' },
@@ -198,7 +198,10 @@ describe('useAutoSave', () => {
             localStorage.setItem('test-key', JSON.stringify(draftData));
 
             const formData = ref({ title: '' });
-            const { restoreDraft, hasDraft } = useAutoSave('test-key', formData);
+            const { restoreDraft, hasDraft } = useAutoSave(
+                'test-key',
+                formData,
+            );
 
             expect(hasDraft.value).toBe(false);
 
@@ -236,7 +239,10 @@ describe('useAutoSave', () => {
 
         it('should reset hasDraft to false', () => {
             const formData = ref({ title: 'Test' });
-            const { saveDraft, clearDraft, hasDraft } = useAutoSave('test-key', formData);
+            const { saveDraft, clearDraft, hasDraft } = useAutoSave(
+                'test-key',
+                formData,
+            );
 
             saveDraft();
             expect(hasDraft.value).toBe(true);
@@ -247,7 +253,10 @@ describe('useAutoSave', () => {
 
         it('should reset lastSaved to null', () => {
             const formData = ref({ title: 'Test' });
-            const { saveDraft, clearDraft, lastSaved } = useAutoSave('test-key', formData);
+            const { saveDraft, clearDraft, lastSaved } = useAutoSave(
+                'test-key',
+                formData,
+            );
 
             saveDraft();
             expect(lastSaved.value).not.toBeNull();
@@ -317,7 +326,11 @@ describe('useAutoSave', () => {
 
         it('should not save if data has not changed', () => {
             const formData = ref({ title: 'Test' });
-            const { startAutoSave, saveDraft } = useAutoSave('test-key', formData, 10000);
+            const { startAutoSave, saveDraft } = useAutoSave(
+                'test-key',
+                formData,
+                10000,
+            );
 
             // Manual save first
             saveDraft();
@@ -378,7 +391,11 @@ describe('useAutoSave', () => {
     describe('stopAutoSave', () => {
         it('should stop auto-save interval', () => {
             const formData = ref({ title: 'Test', content: 'Content' });
-            const { startAutoSave, stopAutoSave } = useAutoSave('test-key', formData, 10000);
+            const { startAutoSave, stopAutoSave } = useAutoSave(
+                'test-key',
+                formData,
+                10000,
+            );
 
             startAutoSave();
             stopAutoSave();
@@ -391,7 +408,10 @@ describe('useAutoSave', () => {
 
         it('should be safe to call multiple times', () => {
             const formData = ref({ title: 'Test' });
-            const { startAutoSave, stopAutoSave } = useAutoSave('test-key', formData);
+            const { startAutoSave, stopAutoSave } = useAutoSave(
+                'test-key',
+                formData,
+            );
 
             startAutoSave();
             stopAutoSave();
@@ -413,7 +433,10 @@ describe('useAutoSave', () => {
 
         it('should return "just now" for recent save', () => {
             const formData = ref({ title: 'Test' });
-            const { saveDraft, getLastSavedText } = useAutoSave('test-key', formData);
+            const { saveDraft, getLastSavedText } = useAutoSave(
+                'test-key',
+                formData,
+            );
 
             saveDraft();
 
@@ -424,7 +447,10 @@ describe('useAutoSave', () => {
 
         it('should return "1 minute ago" for save 1 minute ago', () => {
             const formData = ref({ title: 'Test' });
-            const { saveDraft, getLastSavedText } = useAutoSave('test-key', formData);
+            const { saveDraft, getLastSavedText } = useAutoSave(
+                'test-key',
+                formData,
+            );
 
             saveDraft();
 
@@ -435,7 +461,10 @@ describe('useAutoSave', () => {
 
         it('should return "{n} minutes ago" for save multiple minutes ago', () => {
             const formData = ref({ title: 'Test' });
-            const { saveDraft, getLastSavedText } = useAutoSave('test-key', formData);
+            const { saveDraft, getLastSavedText } = useAutoSave(
+                'test-key',
+                formData,
+            );
 
             saveDraft();
 
@@ -446,7 +475,10 @@ describe('useAutoSave', () => {
 
         it('should return time for saves over an hour ago', () => {
             const formData = ref({ title: 'Test' });
-            const { saveDraft, getLastSavedText } = useAutoSave('test-key', formData);
+            const { saveDraft, getLastSavedText } = useAutoSave(
+                'test-key',
+                formData,
+            );
 
             saveDraft();
 
@@ -527,7 +559,7 @@ describe('useAutoSave', () => {
     describe('custom expiration', () => {
         it('should respect custom expiration time', () => {
             const oneDayMs = 24 * 60 * 60 * 1000;
-            const twoDaysAgo = Date.now() - (2 * oneDayMs);
+            const twoDaysAgo = Date.now() - 2 * oneDayMs;
 
             const draftData = {
                 timestamp: twoDaysAgo,
@@ -538,7 +570,12 @@ describe('useAutoSave', () => {
 
             const formData = ref({ title: '' });
             // Set expiration to 1 day
-            const { checkForDraft } = useAutoSave('test-key', formData, 30000, oneDayMs);
+            const { checkForDraft } = useAutoSave(
+                'test-key',
+                formData,
+                30000,
+                oneDayMs,
+            );
 
             const draft = checkForDraft();
 
@@ -548,7 +585,7 @@ describe('useAutoSave', () => {
 
         it('should keep draft within custom expiration', () => {
             const threeDaysMs = 3 * 24 * 60 * 60 * 1000;
-            const twoDaysAgo = Date.now() - (2 * 24 * 60 * 60 * 1000);
+            const twoDaysAgo = Date.now() - 2 * 24 * 60 * 60 * 1000;
 
             const draftData = {
                 timestamp: twoDaysAgo,
@@ -559,7 +596,12 @@ describe('useAutoSave', () => {
 
             const formData = ref({ title: '' });
             // Set expiration to 3 days
-            const { checkForDraft } = useAutoSave('test-key', formData, 30000, threeDaysMs);
+            const { checkForDraft } = useAutoSave(
+                'test-key',
+                formData,
+                30000,
+                threeDaysMs,
+            );
 
             const draft = checkForDraft();
 
@@ -590,7 +632,11 @@ describe('useAutoSave', () => {
 
         it('should handle errors during auto-save interval', () => {
             const formData = ref({ title: 'Test', content: 'Content' });
-            const { startAutoSave, error } = useAutoSave('test-key', formData, 5000);
+            const { startAutoSave, error } = useAutoSave(
+                'test-key',
+                formData,
+                5000,
+            );
 
             // Mock localStorage to throw error
             const originalSetItem = localStorage.setItem;
@@ -640,8 +686,10 @@ describe('useAutoSave', () => {
 
     describe('edge cases and error scenarios', () => {
         it('should handle errors gracefully in clearDraft', () => {
-            const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-            
+            const consoleErrorSpy = vi
+                .spyOn(console, 'error')
+                .mockImplementation(() => {});
+
             // Create an object that will throw when removeItem is called
             const throwingStorage = {
                 ...localStorage,
@@ -649,7 +697,7 @@ describe('useAutoSave', () => {
                     throw new Error('Storage quota exceeded');
                 }),
             };
-            
+
             // Temporarily replace localStorage
             const originalLocalStorage = global.localStorage;
             Object.defineProperty(global, 'localStorage', {
@@ -683,7 +731,7 @@ describe('useAutoSave', () => {
 
             const stored = localStorage.getItem('test-key');
             expect(stored).not.toBeNull();
-            
+
             const parsed = JSON.parse(stored!);
             expect(parsed.data.title).toBeUndefined();
         });
@@ -694,7 +742,10 @@ describe('useAutoSave', () => {
             vi.setSystemTime(baseTime);
 
             const formData = ref({ title: 'Test' });
-            const { saveDraft, getLastSavedText } = useAutoSave('test-key', formData);
+            const { saveDraft, getLastSavedText } = useAutoSave(
+                'test-key',
+                formData,
+            );
 
             saveDraft();
 
@@ -713,7 +764,10 @@ describe('useAutoSave', () => {
             vi.setSystemTime(baseTime);
 
             const formData = ref({ title: 'Test' });
-            const { saveDraft, getLastSavedText } = useAutoSave('test-key', formData);
+            const { saveDraft, getLastSavedText } = useAutoSave(
+                'test-key',
+                formData,
+            );
 
             saveDraft();
 
@@ -732,7 +786,10 @@ describe('useAutoSave', () => {
             vi.setSystemTime(baseTime);
 
             const formData = ref({ title: 'Test' });
-            const { saveDraft, getLastSavedText } = useAutoSave('test-key', formData);
+            const { saveDraft, getLastSavedText } = useAutoSave(
+                'test-key',
+                formData,
+            );
 
             saveDraft();
 
@@ -755,12 +812,12 @@ describe('useAutoSave', () => {
             };
 
             const { saveDraft } = useAutoSave('plain-key', plainObject);
-            
+
             saveDraft();
-            
+
             const stored = localStorage.getItem('plain-key');
             expect(stored).toBeDefined();
-            
+
             const parsed = JSON.parse(stored!);
             expect(parsed.data.title).toBe('Plain Title');
             expect(parsed.data.content).toBe('Plain Content');
@@ -772,26 +829,30 @@ describe('useAutoSave', () => {
                 tags: [] as string[],
             });
 
-            const { startAutoSave, stopAutoSave } = useAutoSave('array-key', formData, 100);
-            
+            const { startAutoSave, stopAutoSave } = useAutoSave(
+                'array-key',
+                formData,
+                100,
+            );
+
             startAutoSave();
-            
+
             // Modify data after starting
             formData.value.tags = ['tag1', 'tag2', 'tag3'];
-            
+
             // Wait for reactivity
             await nextTick();
-            
+
             // Fast-forward past the interval
             vi.advanceTimersByTime(150);
-            
+
             // Should have saved because tags array has content
             const stored = localStorage.getItem('array-key');
             expect(stored).toBeDefined();
-            
+
             const parsed = JSON.parse(stored!);
             expect(parsed.data.tags).toEqual(['tag1', 'tag2', 'tag3']);
-            
+
             stopAutoSave();
         });
 
@@ -801,17 +862,21 @@ describe('useAutoSave', () => {
                 tags: [],
             });
 
-            const { startAutoSave, stopAutoSave } = useAutoSave('empty-array-key', formData, 100);
-            
+            const { startAutoSave, stopAutoSave } = useAutoSave(
+                'empty-array-key',
+                formData,
+                100,
+            );
+
             startAutoSave();
-            
+
             // Fast-forward past the interval
             vi.advanceTimersByTime(150);
-            
+
             // Should not save because all content is empty
             const stored = localStorage.getItem('empty-array-key');
             expect(stored).toBeNull();
-            
+
             stopAutoSave();
         });
     });

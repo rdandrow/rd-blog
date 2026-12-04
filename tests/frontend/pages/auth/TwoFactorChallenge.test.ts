@@ -1,14 +1,15 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { mount } from '@vue/test-utils';
-import { nextTick } from 'vue';
 import TwoFactorChallenge from '@/pages/auth/TwoFactorChallenge.vue';
+import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
     Head: { name: 'Head', template: '<head><slot /></head>' },
     Form: {
         name: 'Form',
-        template: '<form><slot v-bind="{ errors: {}, processing: false, clearErrors: () => {} }" /></form>',
+        template:
+            '<form><slot v-bind="{ errors: {}, processing: false, clearErrors: () => {} }" /></form>',
         props: {
             resetOnError: Boolean,
         },
@@ -19,7 +20,8 @@ vi.mock('@inertiajs/vue3', () => ({
 vi.mock('@/layouts/AuthLayout.vue', () => ({
     default: {
         name: 'AuthLayout',
-        template: '<div class="auth-layout"><h1>{{ title }}</h1><p>{{ description }}</p><slot /></div>',
+        template:
+            '<div class="auth-layout"><h1>{{ title }}</h1><p>{{ description }}</p><slot /></div>',
         props: ['title', 'description'],
     },
 }));
@@ -43,7 +45,8 @@ vi.mock('@/components/ui/button', () => ({
 vi.mock('@/components/ui/input', () => ({
     Input: {
         name: 'Input',
-        template: '<input :type="type" :name="name" :placeholder="placeholder" :autofocus="autofocus" :required="required" />',
+        template:
+            '<input :type="type" :name="name" :placeholder="placeholder" :autofocus="autofocus" :required="required" />',
         props: {
             type: String,
             name: String,
@@ -105,7 +108,9 @@ describe('Auth TwoFactorChallenge Page', () => {
             const wrapper = mount(TwoFactorChallenge);
 
             expect(wrapper.text()).toContain('Authentication Code');
-            expect(wrapper.text()).toContain('Enter the authentication code provided by your authenticator application.');
+            expect(wrapper.text()).toContain(
+                'Enter the authentication code provided by your authenticator application.',
+            );
         });
 
         it('should render PIN input for authentication code', () => {
@@ -118,7 +123,9 @@ describe('Auth TwoFactorChallenge Page', () => {
         it('should render 6 PIN input slots', () => {
             const wrapper = mount(TwoFactorChallenge);
 
-            const pinSlots = wrapper.findAllComponents({ name: 'PinInputSlot' });
+            const pinSlots = wrapper.findAllComponents({
+                name: 'PinInputSlot',
+            });
             expect(pinSlots.length).toBe(6);
         });
 
@@ -156,7 +163,9 @@ describe('Auth TwoFactorChallenge Page', () => {
             await nextTick();
 
             expect(wrapper.text()).toContain('Recovery Code');
-            expect(wrapper.text()).toContain('Please confirm access to your account by entering one of your emergency recovery codes.');
+            expect(wrapper.text()).toContain(
+                'Please confirm access to your account by entering one of your emergency recovery codes.',
+            );
         });
 
         it('should render text input for recovery code', async () => {
@@ -190,7 +199,9 @@ describe('Auth TwoFactorChallenge Page', () => {
             await toggleButton.trigger('click');
             await nextTick();
 
-            expect(wrapper.text()).toContain('login using an authentication code');
+            expect(wrapper.text()).toContain(
+                'login using an authentication code',
+            );
         });
     });
 
@@ -242,7 +253,9 @@ describe('Auth TwoFactorChallenge Page', () => {
         it('should have hidden input for code value in auth mode', () => {
             const wrapper = mount(TwoFactorChallenge);
 
-            const hiddenInput = wrapper.find('input[type="hidden"][name="code"]');
+            const hiddenInput = wrapper.find(
+                'input[type="hidden"][name="code"]',
+            );
             expect(hiddenInput.exists()).toBe(true);
         });
 
@@ -267,13 +280,17 @@ describe('Auth TwoFactorChallenge Page', () => {
 
             const authLayout = wrapper.findComponent({ name: 'AuthLayout' });
             expect(authLayout.props('title')).toBe('Authentication Code');
-            expect(authLayout.props('description')).toContain('authentication code provided by your authenticator application');
+            expect(authLayout.props('description')).toContain(
+                'authentication code provided by your authenticator application',
+            );
         });
 
         it('should have autofocus on first PIN slot', () => {
             const wrapper = mount(TwoFactorChallenge);
 
-            const pinSlots = wrapper.findAllComponents({ name: 'PinInputSlot' });
+            const pinSlots = wrapper.findAllComponents({
+                name: 'PinInputSlot',
+            });
             expect(pinSlots[0].props('autofocus')).toBe(true);
         });
 
@@ -296,7 +313,9 @@ describe('Auth TwoFactorChallenge Page', () => {
             await nextTick();
 
             const recoveryInput = wrapper.findComponent({ name: 'Input' });
-            expect(recoveryInput.props('placeholder')).toBe('Enter recovery code');
+            expect(recoveryInput.props('placeholder')).toBe(
+                'Enter recovery code',
+            );
         });
     });
 
@@ -304,7 +323,9 @@ describe('Auth TwoFactorChallenge Page', () => {
         it('should have InputError component for code errors', () => {
             const wrapper = mount(TwoFactorChallenge);
 
-            const inputErrors = wrapper.findAllComponents({ name: 'InputError' });
+            const inputErrors = wrapper.findAllComponents({
+                name: 'InputError',
+            });
             expect(inputErrors.length).toBeGreaterThan(0);
         });
 
@@ -315,7 +336,9 @@ describe('Auth TwoFactorChallenge Page', () => {
             await toggleButton.trigger('click');
             await nextTick();
 
-            const inputErrors = wrapper.findAllComponents({ name: 'InputError' });
+            const inputErrors = wrapper.findAllComponents({
+                name: 'InputError',
+            });
             expect(inputErrors.length).toBeGreaterThan(0);
         });
     });
@@ -324,7 +347,9 @@ describe('Auth TwoFactorChallenge Page', () => {
         it('should provide clear instructions for authentication code', () => {
             const wrapper = mount(TwoFactorChallenge);
 
-            expect(wrapper.text()).toContain('Enter the authentication code provided by your authenticator application');
+            expect(wrapper.text()).toContain(
+                'Enter the authentication code provided by your authenticator application',
+            );
         });
 
         it('should provide clear instructions for recovery code', async () => {
@@ -334,7 +359,9 @@ describe('Auth TwoFactorChallenge Page', () => {
             await toggleButton.trigger('click');
             await nextTick();
 
-            expect(wrapper.text()).toContain('Please confirm access to your account by entering one of your emergency recovery codes');
+            expect(wrapper.text()).toContain(
+                'Please confirm access to your account by entering one of your emergency recovery codes',
+            );
         });
 
         it('should have toggle button with underlined text', () => {
@@ -379,7 +406,9 @@ describe('Auth TwoFactorChallenge Page', () => {
             const wrapper = mount(TwoFactorChallenge);
 
             expect(wrapper.exists()).toBe(true);
-            const hiddenInput = wrapper.find('input[type="hidden"][name="code"]');
+            const hiddenInput = wrapper.find(
+                'input[type="hidden"][name="code"]',
+            );
             expect(hiddenInput.attributes('value')).toBe('');
         });
 
@@ -394,7 +423,7 @@ describe('Auth TwoFactorChallenge Page', () => {
             const wrapper = mount(TwoFactorChallenge);
 
             const toggleButton = wrapper.find('button[type="button"]');
-            
+
             // Toggle multiple times
             for (let i = 0; i < 5; i++) {
                 await toggleButton.trigger('click');
@@ -446,13 +475,17 @@ describe('Auth TwoFactorChallenge Page', () => {
             const wrapper = mount(TwoFactorChallenge);
 
             const authLayout = wrapper.findComponent({ name: 'AuthLayout' });
-            expect(authLayout.props('description')).toContain('authentication code provided by your authenticator application');
+            expect(authLayout.props('description')).toContain(
+                'authentication code provided by your authenticator application',
+            );
 
             const toggleButton = wrapper.find('button[type="button"]');
             await toggleButton.trigger('click');
             await nextTick();
 
-            expect(authLayout.props('description')).toContain('emergency recovery codes');
+            expect(authLayout.props('description')).toContain(
+                'emergency recovery codes',
+            );
         });
 
         it('should update toggle text based on mode', async () => {
@@ -464,7 +497,9 @@ describe('Auth TwoFactorChallenge Page', () => {
             await toggleButton.trigger('click');
             await nextTick();
 
-            expect(wrapper.text()).toContain('login using an authentication code');
+            expect(wrapper.text()).toContain(
+                'login using an authentication code',
+            );
         });
     });
 });

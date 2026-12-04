@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { mount } from '@vue/test-utils';
 import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 
 describe('PlaceholderPattern', () => {
     describe('rendering', () => {
@@ -83,7 +83,7 @@ describe('PlaceholderPattern', () => {
 
             const pattern = wrapper.find('pattern');
             const path = pattern.find('path');
-            
+
             expect(path.exists()).toBe(true);
             expect(path.attributes('d')).toBe('M-1 5L5 -1M3 9L8.5 3.5');
         });
@@ -108,7 +108,7 @@ describe('PlaceholderPattern', () => {
 
             const rect = wrapper.find('rect');
             const fillAttr = rect.attributes('fill');
-            
+
             expect(fillAttr).toContain('url(#pattern-');
         });
 

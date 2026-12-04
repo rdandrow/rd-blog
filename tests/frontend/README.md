@@ -82,9 +82,9 @@ describe('YourComponent', () => {
 
     it('should emit events', async () => {
         const wrapper = mount(YourComponent);
-        
+
         await wrapper.find('button').trigger('click');
-        
+
         expect(wrapper.emitted('eventName')).toBeTruthy();
     });
 });

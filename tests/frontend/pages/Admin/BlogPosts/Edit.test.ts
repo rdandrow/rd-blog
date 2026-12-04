@@ -1,8 +1,8 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
-import { nextTick } from 'vue';
 import Edit from '@/pages/Admin/BlogPosts/Edit.vue';
 import { router, useForm } from '@inertiajs/vue3';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
@@ -26,7 +26,8 @@ vi.mock('@/layouts/AppLayout.vue', () => ({
 vi.mock('@/components/ErrorDisplay.vue', () => ({
     default: {
         name: 'ErrorDisplay',
-        template: '<div class="error-display" :data-type="type">{{ error }}</div>',
+        template:
+            '<div class="error-display" :data-type="type">{{ error }}</div>',
         props: ['error', 'type', 'class', 'dismissible'],
         emits: ['dismiss'],
     },
@@ -35,7 +36,8 @@ vi.mock('@/components/ErrorDisplay.vue', () => ({
 vi.mock('@/components/ExpandableMarkdownEditor.vue', () => ({
     default: {
         name: 'ExpandableMarkdownEditor',
-        template: '<textarea :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)"></textarea>',
+        template:
+            '<textarea :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)"></textarea>',
         props: ['modelValue', 'label', 'placeholder', 'rows'],
         emits: ['update:modelValue'],
     },
@@ -145,7 +147,9 @@ describe('Admin BlogPosts Edit', () => {
         it('should render page title and description', () => {
             const wrapper = mount(Edit, { props: { post: mockPost } });
             expect(wrapper.text()).toContain('Edit Blog Post');
-            expect(wrapper.text()).toContain('Update your blog post content and settings');
+            expect(wrapper.text()).toContain(
+                'Update your blog post content and settings',
+            );
         });
 
         it('should pre-populate form with post data', () => {
@@ -154,8 +158,12 @@ describe('Admin BlogPosts Edit', () => {
             const titleInput = wrapper.find('#title');
             const excerptInput = wrapper.find('#excerpt');
 
-            expect((titleInput.element as HTMLInputElement).value).toBe(mockPost.title);
-            expect((excerptInput.element as HTMLTextAreaElement).value).toBe(mockPost.excerpt);
+            expect((titleInput.element as HTMLInputElement).value).toBe(
+                mockPost.title,
+            );
+            expect((excerptInput.element as HTMLTextAreaElement).value).toBe(
+                mockPost.excerpt,
+            );
         });
 
         it('should display existing tags', () => {
@@ -209,9 +217,14 @@ describe('Admin BlogPosts Edit', () => {
 
         it('should update content via ExpandableMarkdownEditor', async () => {
             const wrapper = mount(Edit, { props: { post: mockPost } });
-            const contentEditor = wrapper.findComponent({ name: 'ExpandableMarkdownEditor' });
+            const contentEditor = wrapper.findComponent({
+                name: 'ExpandableMarkdownEditor',
+            });
 
-            await contentEditor.vm.$emit('update:modelValue', 'Updated content');
+            await contentEditor.vm.$emit(
+                'update:modelValue',
+                'Updated content',
+            );
             await nextTick();
             expect(mockForm.content).toBe('Updated content');
         });
@@ -237,9 +250,9 @@ describe('Admin BlogPosts Edit', () => {
         it('should remove current image when clicking Remove Current Image', async () => {
             const wrapper = mount(Edit, { props: { post: mockPost } });
 
-            const removeButton = wrapper.findAll('button').find(btn =>
-                btn.text() === 'Remove Current Image'
-            );
+            const removeButton = wrapper
+                .findAll('button')
+                .find((btn) => btn.text() === 'Remove Current Image');
 
             if (removeButton) {
                 await removeButton.trigger('click');
@@ -263,7 +276,9 @@ describe('Admin BlogPosts Edit', () => {
             const urlInput = wrapper.find('#featured_image_url');
 
             await urlInput.setValue('https://example.com/new-image.jpg');
-            expect(mockForm.featured_image).toBe('https://example.com/new-image.jpg');
+            expect(mockForm.featured_image).toBe(
+                'https://example.com/new-image.jpg',
+            );
         });
 
         it('should handle new file upload', async () => {
@@ -302,9 +317,9 @@ describe('Admin BlogPosts Edit', () => {
             const tagInput = wrapper.find('#tags');
 
             await tagInput.setValue('javascript');
-            const addButton = wrapper.findAll('button[type="button"]').find(btn =>
-                btn.text() === 'Add'
-            );
+            const addButton = wrapper
+                .findAll('button[type="button"]')
+                .find((btn) => btn.text() === 'Add');
 
             if (addButton) {
                 await addButton.trigger('click');
@@ -315,9 +330,9 @@ describe('Admin BlogPosts Edit', () => {
         it('should remove existing tag', async () => {
             const wrapper = mount(Edit, { props: { post: mockPost } });
 
-            const removeButtons = wrapper.findAll('button[type="button"]').filter(btn =>
-                btn.html().includes('M6 18L18 6M6 6l12 12')
-            );
+            const removeButtons = wrapper
+                .findAll('button[type="button"]')
+                .filter((btn) => btn.html().includes('M6 18L18 6M6 6l12 12'));
 
             const initialLength = mockForm.tags.length;
             if (removeButtons.length > 0) {
@@ -362,7 +377,9 @@ describe('Admin BlogPosts Edit', () => {
             const wrapper = mount(Edit, { props: { post: mockPost } });
             const dateInput = wrapper.find('#published_at');
 
-            expect((dateInput.element as HTMLInputElement).value).toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
+            expect((dateInput.element as HTMLInputElement).value).toMatch(
+                /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/,
+            );
         });
     });
 
@@ -384,12 +401,14 @@ describe('Admin BlogPosts Edit', () => {
 
             expect(mockForm.put).toHaveBeenCalledWith(
                 `/admin/blog-posts/${mockPost.id}`,
-                expect.any(Object)
+                expect.any(Object),
             );
         });
 
         it('should use router.post with FormData when file is uploaded', async () => {
-            mockForm.featured_image_file = new File([''], 'test.jpg', { type: 'image/jpeg' });
+            mockForm.featured_image_file = new File([''], 'test.jpg', {
+                type: 'image/jpeg',
+            });
             const wrapper = mount(Edit, { props: { post: mockPost } });
 
             const fileRadio = wrapper.findAll('input[type="radio"]')[1];
@@ -403,7 +422,7 @@ describe('Admin BlogPosts Edit', () => {
             expect(router.post).toHaveBeenCalledWith(
                 `/admin/blog-posts/${mockPost.id}`,
                 expect.any(FormData),
-                expect.any(Object)
+                expect.any(Object),
             );
         });
 
@@ -412,7 +431,9 @@ describe('Admin BlogPosts Edit', () => {
             const wrapper = mount(Edit, { props: { post: mockPost } });
 
             const submitButton = wrapper.find('button[type="submit"]');
-            expect((submitButton.element as HTMLButtonElement).disabled).toBe(true);
+            expect((submitButton.element as HTMLButtonElement).disabled).toBe(
+                true,
+            );
         });
 
         it('should show updating state in button text', () => {
@@ -458,7 +479,9 @@ describe('Admin BlogPosts Edit', () => {
     describe('navigation', () => {
         it('should have cancel button that navigates to post show page', () => {
             const wrapper = mount(Edit, { props: { post: mockPost } });
-            const cancelButton = wrapper.findAll('button').find(btn => btn.text() === 'Cancel');
+            const cancelButton = wrapper
+                .findAll('button')
+                .find((btn) => btn.text() === 'Cancel');
 
             expect(cancelButton).toBeDefined();
             expect(cancelButton?.exists()).toBe(true);
@@ -473,8 +496,14 @@ describe('Admin BlogPosts Edit', () => {
             expect(appLayout.props('breadcrumbs')).toEqual([
                 { title: 'Dashboard', href: '/dashboard' },
                 { title: 'Blog Posts', href: '/admin/blog-posts' },
-                { title: mockPost.title, href: `/admin/blog-posts/${mockPost.id}` },
-                { title: 'Edit', href: `/admin/blog-posts/${mockPost.id}/edit` },
+                {
+                    title: mockPost.title,
+                    href: `/admin/blog-posts/${mockPost.id}`,
+                },
+                {
+                    title: 'Edit',
+                    href: `/admin/blog-posts/${mockPost.id}/edit`,
+                },
             ]);
         });
     });
@@ -499,7 +528,9 @@ describe('Admin BlogPosts Edit', () => {
             const wrapper = mount(Edit, { props: { post: mockPost } });
 
             expect(wrapper.find('#title').attributes('required')).toBeDefined();
-            expect(wrapper.find('#excerpt').attributes('required')).toBeDefined();
+            expect(
+                wrapper.find('#excerpt').attributes('required'),
+            ).toBeDefined();
         });
     });
 
@@ -508,7 +539,9 @@ describe('Admin BlogPosts Edit', () => {
             mockPost.featured_image = null;
             const wrapper = mount(Edit, { props: { post: mockPost } });
 
-            expect(wrapper.find('img[alt="Current featured image"]').exists()).toBe(false);
+            expect(
+                wrapper.find('img[alt="Current featured image"]').exists(),
+            ).toBe(false);
         });
 
         it('should handle post with no tags', () => {
@@ -539,7 +572,9 @@ describe('Admin BlogPosts Edit', () => {
             const wrapper = mount(Edit, { props: { post: mockPost } });
 
             const titleInput = wrapper.find('#title');
-            expect((titleInput.element as HTMLInputElement).value.length).toBe(500);
+            expect((titleInput.element as HTMLInputElement).value.length).toBe(
+                500,
+            );
         });
 
         it('should handle empty excerpt', () => {
@@ -548,7 +583,9 @@ describe('Admin BlogPosts Edit', () => {
             const wrapper = mount(Edit, { props: { post: mockPost } });
 
             const excerptInput = wrapper.find('#excerpt');
-            expect((excerptInput.element as HTMLTextAreaElement).value).toBe('');
+            expect((excerptInput.element as HTMLTextAreaElement).value).toBe(
+                '',
+            );
         });
     });
 
@@ -564,7 +601,9 @@ describe('Admin BlogPosts Edit', () => {
             mockPost.featured_image = null;
             const wrapper = mount(Edit, { props: { post: mockPost } });
 
-            expect(wrapper.find('img[alt="Current featured image"]').exists()).toBe(false);
+            expect(
+                wrapper.find('img[alt="Current featured image"]').exists(),
+            ).toBe(false);
         });
     });
 

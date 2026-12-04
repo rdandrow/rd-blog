@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { mount } from '@vue/test-utils';
 import AlertError from '@/components/AlertError.vue';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 
 describe('AlertError', () => {
     describe('rendering', () => {
@@ -82,14 +82,20 @@ describe('AlertError', () => {
         it('should remove duplicate error messages', () => {
             const wrapper = mount(AlertError, {
                 props: {
-                    errors: ['Error 1', 'Error 2', 'Error 1', 'Error 2', 'Error 3'],
+                    errors: [
+                        'Error 1',
+                        'Error 2',
+                        'Error 1',
+                        'Error 2',
+                        'Error 3',
+                    ],
                 },
             });
 
             const listItems = wrapper.findAll('li');
             expect(listItems).toHaveLength(3);
-            
-            const texts = listItems.map(li => li.text());
+
+            const texts = listItems.map((li) => li.text());
             expect(texts).toEqual(['Error 1', 'Error 2', 'Error 3']);
         });
 
@@ -113,7 +119,7 @@ describe('AlertError', () => {
             });
 
             const listItems = wrapper.findAll('li');
-            const texts = listItems.map(li => li.text());
+            const texts = listItems.map((li) => li.text());
             expect(texts).toEqual(['Third', 'First', 'Second']);
         });
 
@@ -140,7 +146,9 @@ describe('AlertError', () => {
 
             expect(wrapper.findAll('li')).toHaveLength(1);
 
-            await wrapper.setProps({ errors: ['Error 1', 'Error 2', 'Error 3'] });
+            await wrapper.setProps({
+                errors: ['Error 1', 'Error 2', 'Error 3'],
+            });
 
             expect(wrapper.findAll('li')).toHaveLength(3);
         });
@@ -170,7 +178,9 @@ describe('AlertError', () => {
 
             expect(wrapper.findAll('li')).toHaveLength(2);
 
-            await wrapper.setProps({ errors: ['Error 1', 'Error 1', 'Error 2', 'Error 2'] });
+            await wrapper.setProps({
+                errors: ['Error 1', 'Error 1', 'Error 2', 'Error 2'],
+            });
 
             expect(wrapper.findAll('li')).toHaveLength(2);
         });
@@ -211,7 +221,10 @@ describe('AlertError', () => {
         });
 
         it('should handle many errors', () => {
-            const manyErrors = Array.from({ length: 50 }, (_, i) => `Error ${i + 1}`);
+            const manyErrors = Array.from(
+                { length: 50 },
+                (_, i) => `Error ${i + 1}`,
+            );
             const wrapper = mount(AlertError, {
                 props: {
                     errors: manyErrors,

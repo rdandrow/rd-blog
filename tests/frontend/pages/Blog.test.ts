@@ -1,12 +1,12 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { mount } from '@vue/test-utils';
 import Blog from '@/pages/Blog.vue';
 import { usePage } from '@inertiajs/vue3';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
-    Head: { 
-        name: 'Head', 
+    Head: {
+        name: 'Head',
         template: '<head><title>{{ title }}</title></head>',
         props: ['title'],
     },
@@ -28,7 +28,8 @@ vi.mock('@/layouts/BlogLayout.vue', () => ({
 vi.mock('@/components/blog/BlogHero.vue', () => ({
     default: {
         name: 'BlogHero',
-        template: '<div class="blog-hero"><h1>{{ title }}</h1><p>{{ subtitle }}</p><p>{{ description }}</p></div>',
+        template:
+            '<div class="blog-hero"><h1>{{ title }}</h1><p>{{ subtitle }}</p><p>{{ description }}</p></div>',
         props: ['title', 'subtitle', 'description'],
     },
 }));
@@ -36,7 +37,8 @@ vi.mock('@/components/blog/BlogHero.vue', () => ({
 vi.mock('@/components/blog/BlogGrid.vue', () => ({
     default: {
         name: 'BlogGrid',
-        template: '<div class="blog-grid" :data-posts-count="posts.length"></div>',
+        template:
+            '<div class="blog-grid" :data-posts-count="posts.length"></div>',
         props: ['posts', 'loading'],
         emits: ['load-more'],
     },
@@ -45,13 +47,18 @@ vi.mock('@/components/blog/BlogGrid.vue', () => ({
 vi.mock('@/components/blog/BlogFeatured.vue', () => ({
     default: {
         name: 'BlogFeatured',
-        template: '<div class="blog-featured" :data-posts-count="posts.length"></div>',
+        template:
+            '<div class="blog-featured" :data-posts-count="posts.length"></div>',
         props: ['posts'],
     },
 }));
 
 // Helper function to create mount options with proper $page mock
-const createMountOptions = (authUser: any = null, posts: any[] = [], featured_posts: any[] = []) => {
+const createMountOptions = (
+    authUser: any = null,
+    posts: any[] = [],
+    featured_posts: any[] = [],
+) => {
     const pageData = {
         props: {
             auth: {
@@ -61,10 +68,10 @@ const createMountOptions = (authUser: any = null, posts: any[] = [], featured_po
             featured_posts,
         },
     };
-    
+
     // Update usePage mock to return the current test data
     (usePage as any).mockReturnValue(pageData);
-    
+
     return {
         global: {
             mocks: {
@@ -83,8 +90,12 @@ describe('Blog Page', () => {
         it('should render blog layout with hero section', () => {
             const wrapper = mount(Blog, createMountOptions());
 
-            expect(wrapper.findComponent({ name: 'BlogLayout' }).exists()).toBe(true);
-            expect(wrapper.findComponent({ name: 'BlogHero' }).exists()).toBe(true);
+            expect(wrapper.findComponent({ name: 'BlogLayout' }).exists()).toBe(
+                true,
+            );
+            expect(wrapper.findComponent({ name: 'BlogHero' }).exists()).toBe(
+                true,
+            );
         });
 
         it('should render hero with correct props', () => {
@@ -92,7 +103,9 @@ describe('Blog Page', () => {
             const hero = wrapper.findComponent({ name: 'BlogHero' });
 
             expect(hero.props('title')).toBe('Welcome to Our Blog');
-            expect(hero.props('subtitle')).toBe('Discover insights, tutorials, and stories that matter');
+            expect(hero.props('subtitle')).toBe(
+                'Discover insights, tutorials, and stories that matter',
+            );
             expect(hero.props('description')).toContain('latest articles');
         });
 
@@ -101,7 +114,9 @@ describe('Blog Page', () => {
             const head = wrapper.findComponent({ name: 'Head' });
 
             expect(head.exists()).toBe(true);
-            expect(head.props('title')).toBe('Blog - Latest Articles & Insights');
+            expect(head.props('title')).toBe(
+                'Blog - Latest Articles & Insights',
+            );
         });
 
         it('should render newsletter signup section', () => {
@@ -128,17 +143,24 @@ describe('Blog Page', () => {
                     tags: ['vue'],
                 },
             ];
-            const wrapper = mount(Blog, createMountOptions(null, [], featuredPosts));
+            const wrapper = mount(
+                Blog,
+                createMountOptions(null, [], featuredPosts),
+            );
 
             expect(wrapper.text()).toContain('Featured Articles');
-            expect(wrapper.findComponent({ name: 'BlogFeatured' }).exists()).toBe(true);
+            expect(
+                wrapper.findComponent({ name: 'BlogFeatured' }).exists(),
+            ).toBe(true);
         });
 
         it('should not render featured section when no featured posts', () => {
             const wrapper = mount(Blog, createMountOptions());
 
             expect(wrapper.text()).not.toContain('Featured Articles');
-            expect(wrapper.findComponent({ name: 'BlogFeatured' }).exists()).toBe(false);
+            expect(
+                wrapper.findComponent({ name: 'BlogFeatured' }).exists(),
+            ).toBe(false);
         });
 
         it('should pass featured posts to BlogFeatured component', () => {
@@ -166,7 +188,10 @@ describe('Blog Page', () => {
                     tags: ['react'],
                 },
             ];
-            const wrapper = mount(Blog, createMountOptions(null, [], featuredPosts));
+            const wrapper = mount(
+                Blog,
+                createMountOptions(null, [], featuredPosts),
+            );
             const featured = wrapper.findComponent({ name: 'BlogFeatured' });
 
             expect(featured.props('posts')).toEqual(featuredPosts);
@@ -186,11 +211,18 @@ describe('Blog Page', () => {
                     tags: [],
                 },
             ];
-            const wrapper = mount(Blog, createMountOptions(null, [], featuredPosts));
-            const section = wrapper.find('section[aria-labelledby="featured-heading"]');
+            const wrapper = mount(
+                Blog,
+                createMountOptions(null, [], featuredPosts),
+            );
+            const section = wrapper.find(
+                'section[aria-labelledby="featured-heading"]',
+            );
 
             expect(section.exists()).toBe(true);
-            expect(wrapper.find('#featured-heading').text()).toBe('Featured Articles');
+            expect(wrapper.find('#featured-heading').text()).toBe(
+                'Featured Articles',
+            );
         });
     });
 
@@ -199,7 +231,9 @@ describe('Blog Page', () => {
             const wrapper = mount(Blog, createMountOptions());
 
             expect(wrapper.text()).toContain('Latest Articles');
-            expect(wrapper.findComponent({ name: 'BlogGrid' }).exists()).toBe(true);
+            expect(wrapper.findComponent({ name: 'BlogGrid' }).exists()).toBe(
+                true,
+            );
         });
 
         it('should filter out featured posts from regular posts', () => {
@@ -244,10 +278,14 @@ describe('Blog Page', () => {
 
         it('should have correct aria-labelledby for latest section', () => {
             const wrapper = mount(Blog, createMountOptions());
-            const section = wrapper.find('section[aria-labelledby="latest-heading"]');
+            const section = wrapper.find(
+                'section[aria-labelledby="latest-heading"]',
+            );
 
             expect(section.exists()).toBe(true);
-            expect(wrapper.find('#latest-heading').text()).toBe('Latest Articles');
+            expect(wrapper.find('#latest-heading').text()).toBe(
+                'Latest Articles',
+            );
         });
     });
 
@@ -256,7 +294,9 @@ describe('Blog Page', () => {
             const wrapper = mount(Blog, createMountOptions());
 
             expect(wrapper.find('#email-newsletter').exists()).toBe(true);
-            expect(wrapper.find('button[type="submit"]').text()).toContain('Subscribe');
+            expect(wrapper.find('button[type="submit"]').text()).toContain(
+                'Subscribe',
+            );
         });
 
         it('should have email input with correct attributes', () => {
@@ -278,10 +318,14 @@ describe('Blog Page', () => {
 
         it('should have newsletter heading with correct aria-labelledby', () => {
             const wrapper = mount(Blog, createMountOptions());
-            const section = wrapper.find('section[aria-labelledby="newsletter-heading"]');
+            const section = wrapper.find(
+                'section[aria-labelledby="newsletter-heading"]',
+            );
 
             expect(section.exists()).toBe(true);
-            expect(wrapper.find('#newsletter-heading').text()).toBe('Stay in the Loop');
+            expect(wrapper.find('#newsletter-heading').text()).toBe(
+                'Stay in the Loop',
+            );
         });
 
         it('should prevent form default submission', async () => {
@@ -310,12 +354,19 @@ describe('Blog Page', () => {
                     tags: [],
                 },
             ];
-            const wrapper = mount(Blog, createMountOptions(null, [], featuredPosts));
+            const wrapper = mount(
+                Blog,
+                createMountOptions(null, [], featuredPosts),
+            );
 
             // Should have h2 headings for sections
-            expect(wrapper.find('#featured-heading').element.tagName).toBe('H2');
+            expect(wrapper.find('#featured-heading').element.tagName).toBe(
+                'H2',
+            );
             expect(wrapper.find('#latest-heading').element.tagName).toBe('H2');
-            expect(wrapper.find('#newsletter-heading').element.tagName).toBe('H2');
+            expect(wrapper.find('#newsletter-heading').element.tagName).toBe(
+                'H2',
+            );
         });
 
         it('should have semantic section elements with labels', () => {
@@ -362,7 +413,9 @@ describe('Blog Page', () => {
             const wrapper = mount(Blog, createMountOptions());
             const head = wrapper.findComponent({ name: 'Head' });
 
-            expect(head.props('title')).toBe('Blog - Latest Articles & Insights');
+            expect(head.props('title')).toBe(
+                'Blog - Latest Articles & Insights',
+            );
         });
     });
 
@@ -371,7 +424,9 @@ describe('Blog Page', () => {
             const wrapper = mount(Blog, createMountOptions());
 
             expect(wrapper.exists()).toBe(true);
-            expect(wrapper.findComponent({ name: 'BlogGrid' }).exists()).toBe(true);
+            expect(wrapper.findComponent({ name: 'BlogGrid' }).exists()).toBe(
+                true,
+            );
         });
 
         it('should handle all posts being featured', () => {
@@ -447,7 +502,10 @@ describe('Blog Page', () => {
                     tags: [],
                 },
             ];
-            const wrapper = mount(Blog, createMountOptions(null, [], featuredPosts));
+            const wrapper = mount(
+                Blog,
+                createMountOptions(null, [], featuredPosts),
+            );
             const html = wrapper.html();
 
             const heroIndex = html.indexOf('blog-hero');

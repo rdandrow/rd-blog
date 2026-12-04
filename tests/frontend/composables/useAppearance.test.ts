@@ -1,7 +1,11 @@
-import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
-import { nextTick } from 'vue';
+import {
+    initializeTheme,
+    updateTheme,
+    useAppearance,
+} from '@/composables/useAppearance';
 import { mount } from '@vue/test-utils';
-import { useAppearance, updateTheme, initializeTheme } from '@/composables/useAppearance';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 
 describe('useAppearance', () => {
     beforeEach(() => {
@@ -23,16 +27,20 @@ describe('useAppearance', () => {
     describe('updateTheme', () => {
         it('should add dark class when theme is dark', () => {
             updateTheme('dark');
-            
-            expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                true,
+            );
         });
 
         it('should remove dark class when theme is light', () => {
             document.documentElement.classList.add('dark');
-            
+
             updateTheme('light');
-            
-            expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                false,
+            );
         });
 
         it('should use system preference when theme is system (dark)', () => {
@@ -49,8 +57,10 @@ describe('useAppearance', () => {
             }));
 
             updateTheme('system');
-            
-            expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                true,
+            );
         });
 
         it('should use system preference when theme is system (light)', () => {
@@ -67,8 +77,10 @@ describe('useAppearance', () => {
             }));
 
             updateTheme('system');
-            
-            expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                false,
+            );
         });
 
         it('should handle undefined window gracefully', () => {
@@ -80,10 +92,12 @@ describe('useAppearance', () => {
     describe('initializeTheme', () => {
         it('should initialize with saved preference', () => {
             localStorage.setItem('appearance', 'dark');
-            
+
             initializeTheme();
-            
-            expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                true,
+            );
         });
 
         it('should initialize with system preference when no saved preference', () => {
@@ -99,13 +113,15 @@ describe('useAppearance', () => {
             }));
 
             initializeTheme();
-            
-            expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                true,
+            );
         });
 
         it('should set up system theme change listener', () => {
             const addEventListenerSpy = vi.fn();
-            
+
             window.matchMedia = vi.fn().mockImplementation(() => ({
                 matches: false,
                 media: '',
@@ -118,68 +134,77 @@ describe('useAppearance', () => {
             }));
 
             initializeTheme();
-            
-            expect(addEventListenerSpy).toHaveBeenCalledWith('change', expect.any(Function));
+
+            expect(addEventListenerSpy).toHaveBeenCalledWith(
+                'change',
+                expect.any(Function),
+            );
         });
 
         it('should handle light preference', () => {
             localStorage.setItem('appearance', 'light');
-            
+
             initializeTheme();
-            
-            expect(document.documentElement.classList.contains('dark')).toBe(false);
+
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                false,
+            );
         });
     });
 
     describe('useAppearance composable', () => {
         it('should initialize with default system appearance', async () => {
             const { appearance } = useAppearance();
-            
+
             await nextTick();
-            
+
             // Before mount, defaults to system
             expect(appearance.value).toBe('system');
         });
 
         it('should load saved appearance from localStorage on mount', async () => {
             localStorage.setItem('appearance', 'dark');
-            
+
             useAppearance();
-            
+
             // Simulate mount
             await nextTick();
-            
+
             // Note: onMounted doesn't actually run in this test environment
             // but we can test the updateAppearance function
         });
 
         it('should update appearance and save to localStorage', async () => {
             const { appearance, updateAppearance } = useAppearance();
-            
+
             updateAppearance('dark');
-            
+
             await nextTick();
-            
+
             expect(appearance.value).toBe('dark');
             expect(localStorage.getItem('appearance')).toBe('dark');
-            expect(document.documentElement.classList.contains('dark')).toBe(true);
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                true,
+            );
         });
 
         it('should update appearance to light', async () => {
             const { appearance, updateAppearance } = useAppearance();
-            
+
             // Set to dark first
             updateAppearance('dark');
             expect(appearance.value).toBe('dark');
-            
+
             // Change to light
             updateAppearance('light');
-            
+
             await nextTick();
-            
+
             expect(appearance.value).toBe('light');
             expect(localStorage.getItem('appearance')).toBe('light');
-            expect(document.documentElement.classList.contains('dark')).toBe(false);
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                false,
+            );
         });
 
         it('should update appearance to system', async () => {
@@ -195,57 +220,63 @@ describe('useAppearance', () => {
             }));
 
             const { appearance, updateAppearance } = useAppearance();
-            
+
             updateAppearance('system');
-            
+
             await nextTick();
-            
+
             expect(appearance.value).toBe('system');
             expect(localStorage.getItem('appearance')).toBe('system');
         });
 
         it('should set cookie when updating appearance', async () => {
             const { updateAppearance } = useAppearance();
-            
+
             updateAppearance('dark');
-            
+
             await nextTick();
-            
+
             // Check that cookie was set (contains appearance=dark)
             expect(document.cookie).toContain('appearance=dark');
         });
 
         it('should handle multiple appearance changes', async () => {
             const { appearance, updateAppearance } = useAppearance();
-            
+
             updateAppearance('dark');
             expect(appearance.value).toBe('dark');
-            expect(document.documentElement.classList.contains('dark')).toBe(true);
-            
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                true,
+            );
+
             updateAppearance('light');
             expect(appearance.value).toBe('light');
-            expect(document.documentElement.classList.contains('dark')).toBe(false);
-            
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                false,
+            );
+
             updateAppearance('dark');
             expect(appearance.value).toBe('dark');
-            expect(document.documentElement.classList.contains('dark')).toBe(true);
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                true,
+            );
         });
 
         it('should be reactive', async () => {
             const { appearance, updateAppearance } = useAppearance();
-            
+
             const values: string[] = [];
-            
+
             // Track initial value (may vary based on setup)
             const initialValue = appearance.value;
             values.push(initialValue);
-            
+
             updateAppearance('dark');
             values.push(appearance.value);
-            
+
             updateAppearance('light');
             values.push(appearance.value);
-            
+
             // Check that values changed correctly from whatever the initial was
             expect(values[1]).toBe('dark');
             expect(values[2]).toBe('light');
@@ -254,25 +285,29 @@ describe('useAppearance', () => {
 
         it('should persist across page refreshes via localStorage', () => {
             const { updateAppearance } = useAppearance();
-            
+
             updateAppearance('dark');
-            
+
             // Simulate page refresh by creating new instance
             useAppearance();
-            
+
             // After mount, it would load from localStorage
             expect(localStorage.getItem('appearance')).toBe('dark');
         });
 
         it('should update theme when switching between all modes', async () => {
             const { updateAppearance } = useAppearance();
-            
+
             updateAppearance('light');
-            expect(document.documentElement.classList.contains('dark')).toBe(false);
-            
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                false,
+            );
+
             updateAppearance('dark');
-            expect(document.documentElement.classList.contains('dark')).toBe(true);
-            
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                true,
+            );
+
             window.matchMedia = vi.fn().mockImplementation(() => ({
                 matches: false,
                 media: '',
@@ -283,18 +318,20 @@ describe('useAppearance', () => {
                 removeEventListener: vi.fn(),
                 dispatchEvent: vi.fn(),
             }));
-            
+
             updateAppearance('system');
-            expect(document.documentElement.classList.contains('dark')).toBe(false);
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                false,
+            );
         });
     });
 
     describe('cookie handling', () => {
         it('should set cookie with correct appearance value', () => {
             const { updateAppearance } = useAppearance();
-            
+
             updateAppearance('dark');
-            
+
             const cookie = document.cookie;
             expect(cookie).toContain('appearance=dark');
             // Note: In happy-dom, cookie paths may not be fully simulated
@@ -302,10 +339,10 @@ describe('useAppearance', () => {
 
         it('should update cookie when appearance changes', () => {
             const { updateAppearance } = useAppearance();
-            
+
             updateAppearance('dark');
             expect(document.cookie).toContain('appearance=dark');
-            
+
             updateAppearance('light');
             expect(document.cookie).toContain('appearance=light');
         });
@@ -314,26 +351,26 @@ describe('useAppearance', () => {
     describe('edge cases', () => {
         it('should handle rapid appearance changes', async () => {
             const { appearance, updateAppearance } = useAppearance();
-            
+
             updateAppearance('dark');
             updateAppearance('light');
             updateAppearance('dark');
             updateAppearance('system');
             updateAppearance('light');
-            
+
             await nextTick();
-            
+
             expect(appearance.value).toBe('light');
             expect(localStorage.getItem('appearance')).toBe('light');
         });
 
         it('should handle same value updates', () => {
             const { appearance, updateAppearance } = useAppearance();
-            
+
             updateAppearance('dark');
             updateAppearance('dark');
             updateAppearance('dark');
-            
+
             expect(appearance.value).toBe('dark');
             expect(localStorage.getItem('appearance')).toBe('dark');
         });
@@ -379,7 +416,7 @@ describe('useAppearance', () => {
     describe('system theme change listener', () => {
         it('should set up listener during initializeTheme', () => {
             const addEventListenerSpy = vi.fn();
-            
+
             // Mock matchMedia with addEventListener
             window.matchMedia = vi.fn().mockImplementation((query) => ({
                 matches: query === '(prefers-color-scheme: dark)',
@@ -396,7 +433,10 @@ describe('useAppearance', () => {
             initializeTheme();
 
             // Verify addEventListener was called
-            expect(addEventListenerSpy).toHaveBeenCalledWith('change', expect.any(Function));
+            expect(addEventListenerSpy).toHaveBeenCalledWith(
+                'change',
+                expect.any(Function),
+            );
         });
 
         it('should handle system preference in updateTheme', () => {
@@ -415,7 +455,9 @@ describe('useAppearance', () => {
             updateTheme('system');
 
             // Should apply dark class based on system preference
-            expect(document.documentElement.classList.contains('dark')).toBe(true);
+            expect(document.documentElement.classList.contains('dark')).toBe(
+                true,
+            );
         });
     });
 
@@ -433,7 +475,7 @@ describe('useAppearance', () => {
             };
 
             const wrapper = mount(TestComponent);
-            
+
             // Wait for onMounted to execute
             await nextTick();
 
@@ -456,10 +498,12 @@ describe('useAppearance', () => {
             const wrapper = mount(TestComponent);
             await nextTick();
 
-            // The appearance value will be whatever was set by previous tests  
+            // The appearance value will be whatever was set by previous tests
             // since the composable state is shared, but it should be defined
             expect(wrapper.vm.appearance).toBeDefined();
-            expect(['system', 'dark', 'light']).toContain(wrapper.vm.appearance);
+            expect(['system', 'dark', 'light']).toContain(
+                wrapper.vm.appearance,
+            );
             wrapper.unmount();
         });
 

@@ -1,11 +1,15 @@
 import AdminUsers from '@/pages/Admin/Users/AdminUsers.vue';
+import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { router } from '@inertiajs/vue3';
 
 // Mock Inertia
 vi.mock('@inertiajs/vue3', () => ({
-    Head: { name: 'Head', template: '<div data-testid="head">{{ title }}</div>', props: ['title'] },
+    Head: {
+        name: 'Head',
+        template: '<div data-testid="head">{{ title }}</div>',
+        props: ['title'],
+    },
     router: {
         post: vi.fn(),
         patch: vi.fn(),
@@ -25,7 +29,8 @@ vi.mock('@/layouts/AppLayout.vue', () => ({
 vi.mock('@/components/ui/button', () => ({
     Button: {
         name: 'Button',
-        template: '<button :variant="variant" :size="size" @click="$emit(\'click\')"><slot /></button>',
+        template:
+            '<button :variant="variant" :size="size" @click="$emit(\'click\')"><slot /></button>',
         props: ['variant', 'size'],
         emits: ['click'],
     },
@@ -39,7 +44,10 @@ vi.mock('@/components/ui/dialog', () => ({
         emits: ['update:open'],
     },
     DialogContent: { name: 'DialogContent', template: '<div><slot /></div>' },
-    DialogDescription: { name: 'DialogDescription', template: '<p><slot /></p>' },
+    DialogDescription: {
+        name: 'DialogDescription',
+        template: '<p><slot /></p>',
+    },
     DialogFooter: { name: 'DialogFooter', template: '<div><slot /></div>' },
     DialogHeader: { name: 'DialogHeader', template: '<div><slot /></div>' },
     DialogTitle: { name: 'DialogTitle', template: '<h2><slot /></h2>' },
@@ -48,7 +56,8 @@ vi.mock('@/components/ui/dialog', () => ({
 vi.mock('@/components/ui/input', () => ({
     Input: {
         name: 'Input',
-        template: '<input :id="id" :type="type" :placeholder="placeholder" :modelValue="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+        template:
+            '<input :id="id" :type="type" :placeholder="placeholder" :modelValue="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
         props: ['id', 'type', 'placeholder', 'modelValue'],
         emits: ['update:modelValue'],
     },
@@ -128,7 +137,9 @@ describe('AdminUsers Page', () => {
                 props: { admins: mockAdmins },
             });
 
-            expect(wrapper.text()).toContain('Manage admin and master admin users');
+            expect(wrapper.text()).toContain(
+                'Manage admin and master admin users',
+            );
         });
 
         it('should render invite button', () => {
@@ -137,7 +148,9 @@ describe('AdminUsers Page', () => {
             });
 
             const buttons = wrapper.findAllComponents({ name: 'Button' });
-            const inviteButton = buttons.find(b => b.text().includes('Invite Admin User'));
+            const inviteButton = buttons.find((b) =>
+                b.text().includes('Invite Admin User'),
+            );
             expect(inviteButton).toBeTruthy();
         });
     });
@@ -282,7 +295,9 @@ describe('AdminUsers Page', () => {
             });
 
             const buttons = wrapper.findAllComponents({ name: 'Button' });
-            const inviteButton = buttons.find(b => b.text().includes('Invite Admin User'));
+            const inviteButton = buttons.find((b) =>
+                b.text().includes('Invite Admin User'),
+            );
             await inviteButton?.trigger('click');
 
             const vm = wrapper.vm as any;
@@ -312,7 +327,7 @@ describe('AdminUsers Page', () => {
             await wrapper.vm.$nextTick();
 
             const inputs = wrapper.findAllComponents({ name: 'Input' });
-            const nameInput = inputs.find(i => i.props('id') === 'name');
+            const nameInput = inputs.find((i) => i.props('id') === 'name');
             expect(nameInput?.props('placeholder')).toBe('Full name');
         });
 
@@ -326,7 +341,7 @@ describe('AdminUsers Page', () => {
             await wrapper.vm.$nextTick();
 
             const inputs = wrapper.findAllComponents({ name: 'Input' });
-            const emailInput = inputs.find(i => i.props('id') === 'email');
+            const emailInput = inputs.find((i) => i.props('id') === 'email');
             expect(emailInput?.props('type')).toBe('email');
         });
 
@@ -406,13 +421,17 @@ describe('AdminUsers Page', () => {
             });
 
             const vm = wrapper.vm as any;
-            vm.createForm = { name: 'Test', email: 'test@example.com', role: 'admin' };
+            vm.createForm = {
+                name: 'Test',
+                email: 'test@example.com',
+                role: 'admin',
+            };
             vm.createUser();
 
             expect(router.post).toHaveBeenCalledWith(
                 '/admin/users',
                 { name: 'Test', email: 'test@example.com', role: 'admin' },
-                expect.any(Object)
+                expect.any(Object),
             );
         });
 
@@ -430,7 +449,7 @@ describe('AdminUsers Page', () => {
             expect(router.patch).toHaveBeenCalledWith(
                 '/admin/users/1/role',
                 { role: 'master_admin' },
-                expect.any(Object)
+                expect.any(Object),
             );
         });
 
@@ -446,7 +465,7 @@ describe('AdminUsers Page', () => {
 
             expect(router.delete).toHaveBeenCalledWith(
                 '/admin/users/1',
-                expect.any(Object)
+                expect.any(Object),
             );
         });
 
@@ -462,7 +481,7 @@ describe('AdminUsers Page', () => {
             expect(router.post).toHaveBeenCalledWith(
                 '/admin/users/2/resend-invitation',
                 {},
-                expect.any(Object)
+                expect.any(Object),
             );
         });
     });

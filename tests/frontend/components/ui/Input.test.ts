@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { mount } from '@vue/test-utils';
 import Input from '@/components/ui/input/Input.vue';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 
 describe('Input', () => {
     describe('rendering', () => {
@@ -53,7 +53,9 @@ describe('Input', () => {
             });
 
             const input = wrapper.find('input');
-            expect((input.element as HTMLInputElement).value).toBe('test value');
+            expect((input.element as HTMLInputElement).value).toBe(
+                'test value',
+            );
         });
 
         it('should emit update:modelValue on input', async () => {
@@ -66,7 +68,9 @@ describe('Input', () => {
             const input = wrapper.find('input');
             await input.setValue('new value');
 
-            expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['new value']);
+            expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([
+                'new value',
+            ]);
         });
 
         it('should update value reactively', async () => {
@@ -92,7 +96,9 @@ describe('Input', () => {
             });
 
             const input = wrapper.find('input');
-            expect((input.element as HTMLInputElement).value).toBe('default text');
+            expect((input.element as HTMLInputElement).value).toBe(
+                'default text',
+            );
         });
 
         it('should prefer modelValue over defaultValue', () => {
@@ -104,7 +110,9 @@ describe('Input', () => {
             });
 
             const input = wrapper.find('input');
-            expect((input.element as HTMLInputElement).value).toBe('model value');
+            expect((input.element as HTMLInputElement).value).toBe(
+                'model value',
+            );
         });
     });
 
@@ -219,7 +227,9 @@ describe('Input', () => {
         it('should have focus-visible styles', () => {
             const wrapper = mount(Input);
             const input = wrapper.find('input');
-            expect(input.classes().join(' ')).toContain('focus-visible:ring-ring');
+            expect(input.classes().join(' ')).toContain(
+                'focus-visible:ring-ring',
+            );
         });
     });
 
@@ -227,7 +237,9 @@ describe('Input', () => {
         it('should have aria-invalid styles', () => {
             const wrapper = mount(Input);
             const input = wrapper.find('input');
-            expect(input.classes().join(' ')).toContain('aria-invalid:border-destructive');
+            expect(input.classes().join(' ')).toContain(
+                'aria-invalid:border-destructive',
+            );
         });
 
         it('should apply aria-invalid attribute', () => {
@@ -299,7 +311,9 @@ describe('Input', () => {
             });
 
             const input = wrapper.find('input');
-            expect((input.element as HTMLInputElement).value).toBe('<script>alert("xss")</script>');
+            expect((input.element as HTMLInputElement).value).toBe(
+                '<script>alert("xss")</script>',
+            );
         });
 
         it('should handle unicode characters', async () => {
@@ -310,7 +324,9 @@ describe('Input', () => {
             });
 
             const input = wrapper.find('input');
-            expect((input.element as HTMLInputElement).value).toBe('你好 世界 🎉');
+            expect((input.element as HTMLInputElement).value).toBe(
+                '你好 世界 🎉',
+            );
         });
 
         it('should handle very long text', async () => {

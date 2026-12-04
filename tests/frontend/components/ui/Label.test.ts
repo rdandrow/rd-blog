@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
 import Label from '@/components/ui/label/Label.vue';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 
 // Mock reka-ui Label component
 vi.mock('reka-ui', () => ({
@@ -20,7 +20,9 @@ describe('Label', () => {
 
         it('should have correct data-slot attribute', () => {
             const wrapper = mount(Label);
-            expect(wrapper.find('[data-slot="label"]').attributes('data-slot')).toBe('label');
+            expect(
+                wrapper.find('[data-slot="label"]').attributes('data-slot'),
+            ).toBe('label');
         });
 
         it('should render slot content', () => {
@@ -81,7 +83,9 @@ describe('Label', () => {
                 },
             });
 
-            expect(wrapper.find('[data-slot="label"]').classes()).toContain('custom-label');
+            expect(wrapper.find('[data-slot="label"]').classes()).toContain(
+                'custom-label',
+            );
         });
 
         it('should merge custom classes with default classes', () => {
@@ -103,7 +107,9 @@ describe('Label', () => {
             const wrapper = mount(Label);
             const label = wrapper.find('[data-slot="label"]');
             const classes = label.classes().join(' ');
-            expect(classes).toContain('group-data-[disabled=true]:pointer-events-none');
+            expect(classes).toContain(
+                'group-data-[disabled=true]:pointer-events-none',
+            );
             expect(classes).toContain('group-data-[disabled=true]:opacity-50');
         });
 
@@ -154,7 +160,8 @@ describe('Label', () => {
         it('should render with icon', () => {
             const wrapper = mount(Label, {
                 slots: {
-                    default: '<svg class="icon">icon</svg><span>Label with icon</span>',
+                    default:
+                        '<svg class="icon">icon</svg><span>Label with icon</span>',
                 },
             });
 
@@ -223,11 +230,15 @@ describe('Label', () => {
                 },
             });
 
-            expect(wrapper.find('[data-slot="label"]').classes()).toContain('initial-class');
+            expect(wrapper.find('[data-slot="label"]').classes()).toContain(
+                'initial-class',
+            );
 
             await wrapper.setProps({ class: 'updated-class' });
 
-            expect(wrapper.find('[data-slot="label"]').classes()).toContain('updated-class');
+            expect(wrapper.find('[data-slot="label"]').classes()).toContain(
+                'updated-class',
+            );
         });
     });
 

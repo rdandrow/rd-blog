@@ -20,7 +20,8 @@ vi.mock('@/components/ui/sidebar/utils', () => ({
 vi.mock('@/components/ui/button', () => ({
     Button: {
         name: 'Button',
-        template: '<button :variant="variant" :size="size" :class="classValue" @click="$emit(\'click\')"><slot /></button>',
+        template:
+            '<button :variant="variant" :size="size" :class="classValue" @click="$emit(\'click\')"><slot /></button>',
         props: ['variant', 'size', 'class'],
         emits: ['click'],
         computed: {

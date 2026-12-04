@@ -4,7 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 // Mock Inertia
 vi.mock('@inertiajs/vue3', () => ({
-    Head: { name: 'Head', template: '<div data-testid="head">{{ title }}</div>', props: ['title'] },
+    Head: {
+        name: 'Head',
+        template: '<div data-testid="head">{{ title }}</div>',
+        props: ['title'],
+    },
     Link: {
         name: 'Link',
         template: '<a :href="href" :class="classValue"><slot /></a>',
@@ -170,7 +174,9 @@ describe('Show Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const editLink = links.find(l => l.props('href') === '/admin/blog-posts/1/edit');
+            const editLink = links.find(
+                (l) => l.props('href') === '/admin/blog-posts/1/edit',
+            );
             expect(editLink).toBeTruthy();
             expect(editLink?.text()).toContain('Edit');
         });
@@ -181,7 +187,9 @@ describe('Show Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const backLink = links.find(l => l.props('href') === '/admin/blog-posts');
+            const backLink = links.find(
+                (l) => l.props('href') === '/admin/blog-posts',
+            );
             expect(backLink).toBeTruthy();
             expect(backLink?.text()).toContain('Back to Posts');
         });
@@ -213,7 +221,9 @@ describe('Show Page', () => {
                 props: { post: postWithoutTags },
             });
 
-            const tags = wrapper.findAll('.bg-muted.text-muted-foreground.rounded-full');
+            const tags = wrapper.findAll(
+                '.bg-muted.text-muted-foreground.rounded-full',
+            );
             expect(tags.length).toBe(0);
         });
     });
@@ -248,7 +258,9 @@ describe('Show Page', () => {
             });
 
             expect(wrapper.text()).toContain('Excerpt');
-            expect(wrapper.text()).toContain('This is a test excerpt for the blog post.');
+            expect(wrapper.text()).toContain(
+                'This is a test excerpt for the blog post.',
+            );
         });
 
         it('should render content section', () => {
@@ -257,7 +269,9 @@ describe('Show Page', () => {
             });
 
             expect(wrapper.text()).toContain('Content');
-            const markdownRender = wrapper.findComponent({ name: 'MarkdownRender' });
+            const markdownRender = wrapper.findComponent({
+                name: 'MarkdownRender',
+            });
             expect(markdownRender.exists()).toBe(true);
             expect(markdownRender.props('content')).toBe(mockPost.content);
         });
@@ -356,7 +370,9 @@ describe('Show Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const liveLink = links.find(l => l.props('href') === '/blog/test-blog-post');
+            const liveLink = links.find(
+                (l) => l.props('href') === '/blog/test-blog-post',
+            );
             expect(liveLink).toBeTruthy();
             expect(liveLink?.text()).toContain('View Live Post');
         });
@@ -367,7 +383,9 @@ describe('Show Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const liveLink = links.find(l => l.props('href')?.includes('/blog/'));
+            const liveLink = links.find((l) =>
+                l.props('href')?.includes('/blog/'),
+            );
             expect(liveLink).toBeFalsy();
         });
     });

@@ -71,7 +71,13 @@ const createPersonalMetrics = () => ({
     anonymous_view_share_percentage: null,
     total_followers: 3,
     comments_per_blog_post: [
-        { id: 1, title: 'My Post', slug: 'my-post', comments_count: 2, likes_count: 1 },
+        {
+            id: 1,
+            title: 'My Post',
+            slug: 'my-post',
+            comments_count: 2,
+            likes_count: 1,
+        },
     ],
     views_30d: [],
     anonymous_views_30d: [],
@@ -108,7 +114,13 @@ const createGlobalMetrics = () => ({
     anonymous_view_share_percentage: null,
     total_followers: 10,
     comments_per_blog_post: [
-        { id: 2, title: 'Global Post', slug: 'global-post', comments_count: 5, likes_count: 8 },
+        {
+            id: 2,
+            title: 'Global Post',
+            slug: 'global-post',
+            comments_count: 5,
+            likes_count: 8,
+        },
     ],
     views_30d: [],
     anonymous_views_30d: [],
@@ -185,7 +197,9 @@ describe('Dashboard Page', () => {
         expect(wrapper.text()).toContain('30-Day Follower Growth (You)');
         expect(wrapper.text()).toContain('Top Performers');
         expect(wrapper.text()).toContain('Top Posts by Engagement');
-        expect(wrapper.text()).toContain('Top Authors (Platform, Last 30 Days)');
+        expect(wrapper.text()).toContain(
+            'Top Authors (Platform, Last 30 Days)',
+        );
         expect(wrapper.text()).not.toContain('View Metrics');
         expect(wrapper.text()).not.toContain('Not available yet');
         expect(wrapper.text()).toContain('3');
@@ -234,7 +248,9 @@ describe('Dashboard Page', () => {
         expect(wrapper.text()).not.toContain('User Trends');
         expect(wrapper.text()).not.toContain('Invitation Funnel');
 
-        const globalButton = wrapper.findAll('button').find((b) => b.text() === 'Global');
+        const globalButton = wrapper
+            .findAll('button')
+            .find((b) => b.text() === 'Global');
         expect(globalButton).toBeTruthy();
         await globalButton!.trigger('click');
 
@@ -289,7 +305,9 @@ describe('Dashboard Page', () => {
                         average_views_per_blog_post: 7,
                         anonymous_view_share_percentage: 66.7,
                         views_30d: createBackfilledTrend({ [TODAY_UTC]: 5 }),
-                        anonymous_views_30d: createBackfilledTrend({ [TODAY_UTC]: 3 }),
+                        anonymous_views_30d: createBackfilledTrend({
+                            [TODAY_UTC]: 3,
+                        }),
                     },
                 },
                 meta: {
@@ -313,7 +331,9 @@ describe('Dashboard Page', () => {
         expect(wrapper.text()).toContain('1 day(s) with activity');
         expect(wrapper.text()).toContain('Total 30d views:');
         expect(wrapper.text()).toContain('Anonymous 30d views:');
-        expect(wrapper.text()).not.toContain('View tracking is not enabled yet.');
+        expect(wrapper.text()).not.toContain(
+            'View tracking is not enabled yet.',
+        );
     });
 
     it('shows a dash instead of a peak day when every view count in the window is zero', () => {
@@ -343,7 +363,9 @@ describe('Dashboard Page', () => {
 
         expect(text).toContain('Peak day: —');
         expect(text).not.toMatch(/Peak day: [^—]*\(0\)/);
-        expect(text).toContain('No view counts recorded yet in this 30-day window.');
+        expect(text).toContain(
+            'No view counts recorded yet in this 30-day window.',
+        );
     });
 
     it('reports the busiest day as the peak day when views exist', () => {
@@ -357,7 +379,9 @@ describe('Dashboard Page', () => {
                         average_views_per_blog_post: 5,
                         anonymous_view_share_percentage: 60,
                         views_30d: createBackfilledTrend({ [TODAY_UTC]: 5 }),
-                        anonymous_views_30d: createBackfilledTrend({ [TODAY_UTC]: 3 }),
+                        anonymous_views_30d: createBackfilledTrend({
+                            [TODAY_UTC]: 3,
+                        }),
                     },
                 },
                 meta: {
@@ -372,6 +396,8 @@ describe('Dashboard Page', () => {
         const text = wrapper.text().replace(/\s+/g, ' ');
 
         expect(text).toMatch(/Peak day: .+ \(5\)/);
-        expect(text).not.toContain('No view counts recorded yet in this 30-day window.');
+        expect(text).not.toContain(
+            'No view counts recorded yet in this 30-day window.',
+        );
     });
 });

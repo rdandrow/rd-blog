@@ -1,5 +1,5 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { useMarkdown } from '@/composables/useMarkdown';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('useMarkdown', () => {
     let markdown: ReturnType<typeof useMarkdown>;
@@ -37,7 +37,9 @@ describe('useMarkdown', () => {
 
         it('should auto-linkify URLs', () => {
             const result = markdown.render('Visit https://example.com');
-            expect(result).toContain('<a href="https://example.com">https://example.com</a>');
+            expect(result).toContain(
+                '<a href="https://example.com">https://example.com</a>',
+            );
         });
 
         it('should render lists', () => {
@@ -215,7 +217,8 @@ describe('useMarkdown', () => {
             });
 
             it('should highlight HTML code', () => {
-                const code = '```html\n<div class="container">Content</div>\n```';
+                const code =
+                    '```html\n<div class="container">Content</div>\n```';
                 const result = markdown.render(code);
                 expect(result).toContain('<pre class="hljs">');
                 // Check that HTML is escaped and highlighted
@@ -224,7 +227,8 @@ describe('useMarkdown', () => {
             });
 
             it('should highlight Vue template code', () => {
-                const code = '```vue\n<template>\n  <div>{{ message }}</div>\n</template>\n```';
+                const code =
+                    '```vue\n<template>\n  <div>{{ message }}</div>\n</template>\n```';
                 const result = markdown.render(code);
                 expect(result).toContain('<pre class="hljs">');
                 // Check that Vue template is escaped and highlighted
@@ -290,84 +294,94 @@ describe('useMarkdown', () => {
         describe('error handling', () => {
             it('should handle render errors gracefully', () => {
                 // Mock markdown instance to throw error
-                const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-                
+                const spy = vi
+                    .spyOn(console, 'error')
+                    .mockImplementation(() => {});
+
                 // Create a scenario that might cause an error
                 const markdown = useMarkdown();
                 const instance = markdown.getInstance();
-                
+
                 // Mock the render method to throw
                 vi.spyOn(instance, 'render').mockImplementation(() => {
                     throw new Error('Test render error');
                 });
-                
+
                 const result = markdown.render('test content');
-                
+
                 expect(result).toContain('Markdown Preview Error');
                 expect(result).toContain('Test render error');
-                expect(result).toContain('The content will still be saved correctly');
+                expect(result).toContain(
+                    'The content will still be saved correctly',
+                );
                 expect(spy).toHaveBeenCalled();
-                
+
                 spy.mockRestore();
             });
 
             it('should handle unexpected markdown syntax errors', () => {
-                const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-                
+                const spy = vi
+                    .spyOn(console, 'error')
+                    .mockImplementation(() => {});
+
                 const markdown = useMarkdown();
                 const instance = markdown.getInstance();
-                
+
                 // Mock the render method to throw error with 'unexpected' in message
                 vi.spyOn(instance, 'render').mockImplementation(() => {
                     throw new Error('unexpected token at position 5');
                 });
-                
+
                 const result = markdown.render('test content');
-                
+
                 expect(result).toContain('Markdown Preview Error');
                 expect(result).toContain('Invalid markdown syntax detected');
                 expect(spy).toHaveBeenCalled();
-                
+
                 spy.mockRestore();
             });
 
             it('should handle memory/stack overflow errors', () => {
-                const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-                
+                const spy = vi
+                    .spyOn(console, 'error')
+                    .mockImplementation(() => {});
+
                 const markdown = useMarkdown();
                 const instance = markdown.getInstance();
-                
+
                 // Mock the render method to throw memory error
                 vi.spyOn(instance, 'render').mockImplementation(() => {
                     throw new Error('memory limit exceeded');
                 });
-                
+
                 const result = markdown.render('test content');
-                
+
                 expect(result).toContain('Markdown Preview Error');
                 expect(result).toContain('Content too complex to render');
                 expect(spy).toHaveBeenCalled();
-                
+
                 spy.mockRestore();
             });
 
             it('should handle stack overflow errors', () => {
-                const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-                
+                const spy = vi
+                    .spyOn(console, 'error')
+                    .mockImplementation(() => {});
+
                 const markdown = useMarkdown();
                 const instance = markdown.getInstance();
-                
+
                 // Mock the render method to throw stack error
                 vi.spyOn(instance, 'render').mockImplementation(() => {
                     throw new Error('Maximum call stack size exceeded');
                 });
-                
+
                 const result = markdown.render('test content');
-                
+
                 expect(result).toContain('Markdown Preview Error');
                 expect(result).toContain('Content too complex to render');
                 expect(spy).toHaveBeenCalled();
-                
+
                 spy.mockRestore();
             });
         });
@@ -407,18 +421,18 @@ describe('useMarkdown', () => {
 
         it('should handle errors gracefully', () => {
             const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-            
+
             const markdown = useMarkdown();
             const instance = markdown.getInstance();
-            
+
             vi.spyOn(instance, 'renderInline').mockImplementation(() => {
                 throw new Error('Inline render error');
             });
-            
+
             const result = markdown.renderInline('test');
             expect(result).toBe('test'); // Falls back to original content
             expect(spy).toHaveBeenCalled();
-            
+
             spy.mockRestore();
         });
     });
@@ -449,10 +463,10 @@ describe('useMarkdown', () => {
     describe('composable reusability', () => {
         it('should share instance within same composable instance', () => {
             const markdown1 = useMarkdown();
-            
+
             const instance1 = markdown1.getInstance();
             const instance2 = markdown1.getInstance();
-            
+
             // Within same composable call, should return same instance
             expect(instance1).toBe(instance2);
         });
@@ -460,10 +474,10 @@ describe('useMarkdown', () => {
         it('should produce consistent results across calls', () => {
             const markdown1 = useMarkdown();
             const markdown2 = useMarkdown();
-            
+
             const result1 = markdown1.render('# Test');
             const result2 = markdown2.render('# Test');
-            
+
             expect(result1).toBe(result2);
         });
     });

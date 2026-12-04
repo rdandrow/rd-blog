@@ -1,7 +1,7 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
-import { nextTick } from 'vue';
 import MarkdownEditor from '@/components/MarkdownEditor.vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 
 // Mock the useMarkdown composable
 vi.mock('@/composables/useMarkdown', () => ({
@@ -23,7 +23,7 @@ describe('MarkdownEditor', () => {
     beforeEach(() => {
         // Reset mocks before each test
         mockFetch.mockReset();
-        
+
         // Mock CSRF token
         const metaTag = document.createElement('meta');
         metaTag.name = 'csrf-token';
@@ -71,7 +71,9 @@ describe('MarkdownEditor', () => {
             });
 
             const textarea = wrapper.find('textarea');
-            expect(textarea.attributes('placeholder')).toBe('Custom placeholder...');
+            expect(textarea.attributes('placeholder')).toBe(
+                'Custom placeholder...',
+            );
         });
 
         it('should render with custom rows', () => {
@@ -146,7 +148,9 @@ describe('MarkdownEditor', () => {
                 },
             });
 
-            const writeButton = wrapper.findAll('button').find(btn => btn.text() === 'Write');
+            const writeButton = wrapper
+                .findAll('button')
+                .find((btn) => btn.text() === 'Write');
             expect(writeButton?.classes()).toContain('border-primary');
         });
 
@@ -157,7 +161,9 @@ describe('MarkdownEditor', () => {
                 },
             });
 
-            const previewButton = wrapper.findAll('button').find(btn => btn.text() === 'Preview');
+            const previewButton = wrapper
+                .findAll('button')
+                .find((btn) => btn.text() === 'Preview');
             await previewButton?.trigger('click');
 
             expect(previewButton?.classes()).toContain('border-primary');
@@ -172,11 +178,15 @@ describe('MarkdownEditor', () => {
             });
 
             // Switch to preview
-            const previewButton = wrapper.findAll('button').find(btn => btn.text() === 'Preview');
+            const previewButton = wrapper
+                .findAll('button')
+                .find((btn) => btn.text() === 'Preview');
             await previewButton?.trigger('click');
 
             // Switch back to write
-            const writeButton = wrapper.findAll('button').find(btn => btn.text() === 'Write');
+            const writeButton = wrapper
+                .findAll('button')
+                .find((btn) => btn.text() === 'Write');
             await writeButton?.trigger('click');
 
             expect(writeButton?.classes()).toContain('border-primary');
@@ -190,7 +200,9 @@ describe('MarkdownEditor', () => {
                 },
             });
 
-            const previewButton = wrapper.findAll('button').find(btn => btn.text() === 'Preview');
+            const previewButton = wrapper
+                .findAll('button')
+                .find((btn) => btn.text() === 'Preview');
             await previewButton?.trigger('click');
             await flushPromises();
 
@@ -203,14 +215,17 @@ describe('MarkdownEditor', () => {
             const wrapper = mount(MarkdownEditor, {
                 props: {
                     modelValue: '',
-                    'onUpdate:modelValue': (e: string) => wrapper.setProps({ modelValue: e }),
+                    'onUpdate:modelValue': (e: string) =>
+                        wrapper.setProps({ modelValue: e }),
                 },
             });
 
             const textarea = wrapper.find('textarea');
             await textarea.setValue('New content');
 
-            expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['New content']);
+            expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([
+                'New content',
+            ]);
         });
 
         it('should update textarea when modelValue prop changes', async () => {
@@ -223,7 +238,9 @@ describe('MarkdownEditor', () => {
             await wrapper.setProps({ modelValue: 'Updated' });
 
             const textarea = wrapper.find('textarea');
-            expect((textarea.element as HTMLTextAreaElement).value).toBe('Updated');
+            expect((textarea.element as HTMLTextAreaElement).value).toBe(
+                'Updated',
+            );
         });
     });
 
@@ -237,7 +254,7 @@ describe('MarkdownEditor', () => {
 
             const toolbar = wrapper.find('[role="toolbar"]');
             const buttons = toolbar.findAll('button[data-toolbar-button]');
-            
+
             expect(buttons.length).toBeGreaterThan(0);
         });
 
@@ -261,7 +278,7 @@ describe('MarkdownEditor', () => {
             });
 
             const buttons = wrapper.findAll('button[data-toolbar-button]');
-            const boldButton = buttons.find(btn => btn.text().includes('B'));
+            const boldButton = buttons.find((btn) => btn.text().includes('B'));
             expect(boldButton?.exists()).toBe(true);
         });
 
@@ -273,7 +290,9 @@ describe('MarkdownEditor', () => {
             });
 
             const buttons = wrapper.findAll('button[data-toolbar-button]');
-            const italicButton = buttons.find(btn => btn.html().includes('italic'));
+            const italicButton = buttons.find((btn) =>
+                btn.html().includes('italic'),
+            );
             expect(italicButton?.exists()).toBe(true);
         });
 
@@ -402,8 +421,10 @@ describe('MarkdownEditor', () => {
             });
 
             // Simulate image upload
-            const file = new File(['fake image'], 'test.jpg', { type: 'image/jpeg' });
-            
+            const file = new File(['fake image'], 'test.jpg', {
+                type: 'image/jpeg',
+            });
+
             mockFetch.mockResolvedValueOnce({
                 ok: true,
                 headers: {
@@ -416,13 +437,15 @@ describe('MarkdownEditor', () => {
             const pasteEvent = new ClipboardEvent('paste', {
                 clipboardData: new DataTransfer(),
             });
-            
+
             Object.defineProperty(pasteEvent, 'clipboardData', {
                 value: {
-                    items: [{
-                        type: 'image/jpeg',
-                        getAsFile: () => file,
-                    }],
+                    items: [
+                        {
+                            type: 'image/jpeg',
+                            getAsFile: () => file,
+                        },
+                    ],
                 },
             });
 
@@ -510,11 +533,15 @@ describe('MarkdownEditor', () => {
                 },
             });
 
-            const previewButton = wrapper.findAll('button').find(btn => btn.text() === 'Preview');
+            const previewButton = wrapper
+                .findAll('button')
+                .find((btn) => btn.text() === 'Preview');
             await previewButton?.trigger('click');
             await flushPromises();
 
-            expect(wrapper.text()).toContain('Start typing to see your markdown preview');
+            expect(wrapper.text()).toContain(
+                'Start typing to see your markdown preview',
+            );
         });
 
         it('should not show toolbar in preview mode', async () => {
@@ -524,7 +551,9 @@ describe('MarkdownEditor', () => {
                 },
             });
 
-            const previewButton = wrapper.findAll('button').find(btn => btn.text() === 'Preview');
+            const previewButton = wrapper
+                .findAll('button')
+                .find((btn) => btn.text() === 'Preview');
             await previewButton?.trigger('click');
 
             expect(wrapper.find('[role="toolbar"]').exists()).toBe(false);
@@ -537,7 +566,9 @@ describe('MarkdownEditor', () => {
                 },
             });
 
-            const previewButton = wrapper.findAll('button').find(btn => btn.text() === 'Preview');
+            const previewButton = wrapper
+                .findAll('button')
+                .find((btn) => btn.text() === 'Preview');
             await previewButton?.trigger('click');
             await flushPromises();
 
@@ -554,7 +585,9 @@ describe('MarkdownEditor', () => {
             });
 
             const toolbar = wrapper.find('[role="toolbar"]');
-            expect(toolbar.attributes('aria-label')).toBe('Markdown formatting toolbar');
+            expect(toolbar.attributes('aria-label')).toBe(
+                'Markdown formatting toolbar',
+            );
         });
 
         it('should have title attributes on toolbar buttons', () => {
@@ -565,7 +598,7 @@ describe('MarkdownEditor', () => {
             });
 
             const buttons = wrapper.findAll('button[data-toolbar-button]');
-            buttons.forEach(button => {
+            buttons.forEach((button) => {
                 expect(button.attributes('title')).toBeTruthy();
             });
         });
@@ -578,7 +611,7 @@ describe('MarkdownEditor', () => {
             });
 
             const buttons = wrapper.findAll('button[data-toolbar-button]');
-            buttons.forEach(button => {
+            buttons.forEach((button) => {
                 expect(button.attributes('aria-label')).toBeTruthy();
             });
         });
@@ -589,7 +622,8 @@ describe('MarkdownEditor', () => {
             const wrapper = mount(MarkdownEditor, {
                 props: {
                     modelValue: '',
-                    'onUpdate:modelValue': (e: string) => wrapper.setProps({ modelValue: e }),
+                    'onUpdate:modelValue': (e: string) =>
+                        wrapper.setProps({ modelValue: e }),
                 },
             });
 
@@ -602,7 +636,8 @@ describe('MarkdownEditor', () => {
             const wrapper = mount(MarkdownEditor, {
                 props: {
                     modelValue: '',
-                    'onUpdate:modelValue': (e: string) => wrapper.setProps({ modelValue: e }),
+                    'onUpdate:modelValue': (e: string) =>
+                        wrapper.setProps({ modelValue: e }),
                 },
             });
 
@@ -653,7 +688,9 @@ describe('MarkdownEditor', () => {
             });
 
             const textarea = wrapper.find('textarea');
-            expect((textarea.element as HTMLTextAreaElement).value).toBe('**bold** *italic* `code`');
+            expect((textarea.element as HTMLTextAreaElement).value).toBe(
+                '**bold** *italic* `code`',
+            );
         });
 
         it('should handle newlines and formatting', () => {

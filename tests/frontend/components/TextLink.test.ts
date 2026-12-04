@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { mount } from '@vue/test-utils';
 import TextLink from '@/components/TextLink.vue';
 import { Link } from '@inertiajs/vue3';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 
 describe('TextLink', () => {
     describe('rendering', () => {
@@ -45,7 +45,7 @@ describe('TextLink', () => {
 
             const link = wrapper.findComponent(Link);
             const classes = link.classes();
-            
+
             expect(classes).toContain('text-foreground');
             expect(classes).toContain('underline');
             expect(classes).toContain('underline-offset-4');
@@ -60,7 +60,7 @@ describe('TextLink', () => {
 
             const link = wrapper.findComponent(Link);
             const classes = link.classes();
-            
+
             expect(classes).toContain('transition-colors');
             expect(classes).toContain('duration-300');
             expect(classes).toContain('ease-out');
@@ -75,7 +75,7 @@ describe('TextLink', () => {
 
             const link = wrapper.findComponent(Link);
             const classes = link.classes();
-            
+
             expect(classes).toContain('decoration-neutral-300');
             expect(classes).toContain('dark:decoration-neutral-500');
         });
@@ -263,7 +263,9 @@ describe('TextLink', () => {
                 },
             });
 
-            expect(wrapper.findComponent(Link).props('href')).toBe('/test?param=value&other=test');
+            expect(wrapper.findComponent(Link).props('href')).toBe(
+                '/test?param=value&other=test',
+            );
         });
 
         it('should handle fragment identifiers', () => {
@@ -273,7 +275,9 @@ describe('TextLink', () => {
                 },
             });
 
-            expect(wrapper.findComponent(Link).props('href')).toBe('/page#section');
+            expect(wrapper.findComponent(Link).props('href')).toBe(
+                '/page#section',
+            );
         });
 
         it('should handle relative paths', () => {

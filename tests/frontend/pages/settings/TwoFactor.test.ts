@@ -4,7 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
-    Head: { name: 'Head', template: '<div data-testid="head" :title="title">{{ title }}</div>', props: ['title'] },
+    Head: {
+        name: 'Head',
+        template: '<div data-testid="head" :title="title">{{ title }}</div>',
+        props: ['title'],
+    },
     Link: { name: 'Link', template: '<a><slot /></a>' },
     usePage: vi.fn(() => ({
         props: {
@@ -21,8 +25,15 @@ vi.mock('@inertiajs/vue3', () => ({
     })),
     Form: {
         name: 'Form',
-        template: '<form @submit.prevent="$emit(\'success\')"><slot :processing="false" /></form>',
-        props: ['method', 'url', 'preserveScroll', 'resetOnSuccess', 'resetOnError'],
+        template:
+            '<form @submit.prevent="$emit(\'success\')"><slot :processing="false" /></form>',
+        props: [
+            'method',
+            'url',
+            'preserveScroll',
+            'resetOnSuccess',
+            'resetOnError',
+        ],
     },
 }));
 
@@ -82,7 +93,8 @@ vi.mock('@/components/TwoFactorRecoveryCodes.vue', () => ({
 vi.mock('@/components/TwoFactorSetupModal.vue', () => ({
     default: {
         name: 'TwoFactorSetupModal',
-        template: '<div data-testid="setup-modal" v-if="isOpen">Setup Modal</div>',
+        template:
+            '<div data-testid="setup-modal" v-if="isOpen">Setup Modal</div>',
         props: ['isOpen', 'requiresConfirmation', 'twoFactorEnabled'],
     },
 }));
@@ -98,7 +110,8 @@ vi.mock('@/components/ui/badge', () => ({
 vi.mock('@/components/ui/button', () => ({
     Button: {
         name: 'Button',
-        template: '<button :type="type" :disabled="disabled" :class="variant"><slot /></button>',
+        template:
+            '<button :type="type" :disabled="disabled" :class="variant"><slot /></button>',
         props: ['type', 'disabled', 'variant'],
     },
 }));
@@ -134,7 +147,9 @@ describe('TwoFactor Settings Page', () => {
                 props: { twoFactorEnabled: false },
             });
 
-            const settingsLayout = wrapper.findComponent({ name: 'SettingsLayout' });
+            const settingsLayout = wrapper.findComponent({
+                name: 'SettingsLayout',
+            });
             expect(settingsLayout.exists()).toBe(true);
         });
 
@@ -146,7 +161,9 @@ describe('TwoFactor Settings Page', () => {
             const heading = wrapper.findComponent({ name: 'HeadingSmall' });
             expect(heading.exists()).toBe(true);
             expect(heading.props('title')).toBe('Two-Factor Authentication');
-            expect(heading.props('description')).toBe('Manage your two-factor authentication settings');
+            expect(heading.props('description')).toBe(
+                'Manage your two-factor authentication settings',
+            );
         });
 
         it('should have proper spacing container', () => {
@@ -176,8 +193,12 @@ describe('TwoFactor Settings Page', () => {
                 props: { twoFactorEnabled: false },
             });
 
-            expect(wrapper.text()).toContain('When you enable two-factor authentication');
-            expect(wrapper.text()).toContain('prompted for a secure pin during login');
+            expect(wrapper.text()).toContain(
+                'When you enable two-factor authentication',
+            );
+            expect(wrapper.text()).toContain(
+                'prompted for a secure pin during login',
+            );
             expect(wrapper.text()).toContain('TOTP-supported application');
         });
 
@@ -223,7 +244,9 @@ describe('TwoFactor Settings Page', () => {
                 props: { twoFactorEnabled: false },
             });
 
-            const recoveryCodes = wrapper.findComponent({ name: 'TwoFactorRecoveryCodes' });
+            const recoveryCodes = wrapper.findComponent({
+                name: 'TwoFactorRecoveryCodes',
+            });
             expect(recoveryCodes.exists()).toBe(false);
         });
 
@@ -233,7 +256,9 @@ describe('TwoFactor Settings Page', () => {
             });
 
             const buttons = wrapper.findAllComponents({ name: 'Button' });
-            const disableButton = buttons.find(b => b.text().includes('Disable 2FA'));
+            const disableButton = buttons.find((b) =>
+                b.text().includes('Disable 2FA'),
+            );
             expect(disableButton).toBeUndefined();
         });
     });
@@ -255,7 +280,9 @@ describe('TwoFactor Settings Page', () => {
                 props: { twoFactorEnabled: true },
             });
 
-            expect(wrapper.text()).toContain('With two-factor authentication enabled');
+            expect(wrapper.text()).toContain(
+                'With two-factor authentication enabled',
+            );
             expect(wrapper.text()).toContain('secure, random pin during login');
         });
 
@@ -264,7 +291,9 @@ describe('TwoFactor Settings Page', () => {
                 props: { twoFactorEnabled: true },
             });
 
-            const recoveryCodes = wrapper.findComponent({ name: 'TwoFactorRecoveryCodes' });
+            const recoveryCodes = wrapper.findComponent({
+                name: 'TwoFactorRecoveryCodes',
+            });
             expect(recoveryCodes.exists()).toBe(true);
         });
 
@@ -274,7 +303,9 @@ describe('TwoFactor Settings Page', () => {
             });
 
             const buttons = wrapper.findAllComponents({ name: 'Button' });
-            const disableButton = buttons.find(b => b.text().includes('Disable 2FA'));
+            const disableButton = buttons.find((b) =>
+                b.text().includes('Disable 2FA'),
+            );
             expect(disableButton).toBeDefined();
         });
 
@@ -284,7 +315,9 @@ describe('TwoFactor Settings Page', () => {
             });
 
             const buttons = wrapper.findAllComponents({ name: 'Button' });
-            const disableButton = buttons.find(b => b.text().includes('Disable 2FA'));
+            const disableButton = buttons.find((b) =>
+                b.text().includes('Disable 2FA'),
+            );
             expect(disableButton?.props('variant')).toBe('destructive');
         });
 
@@ -312,7 +345,9 @@ describe('TwoFactor Settings Page', () => {
             });
 
             const buttons = wrapper.findAllComponents({ name: 'Button' });
-            const enableButton = buttons.find(b => b.text().includes('Enable 2FA'));
+            const enableButton = buttons.find((b) =>
+                b.text().includes('Enable 2FA'),
+            );
             expect(enableButton).toBeUndefined();
         });
     });
@@ -323,7 +358,9 @@ describe('TwoFactor Settings Page', () => {
                 props: { twoFactorEnabled: false },
             });
 
-            const modal = wrapper.findComponent({ name: 'TwoFactorSetupModal' });
+            const modal = wrapper.findComponent({
+                name: 'TwoFactorSetupModal',
+            });
             expect(modal.exists()).toBe(true);
         });
 
@@ -332,7 +369,9 @@ describe('TwoFactor Settings Page', () => {
                 props: { twoFactorEnabled: false },
             });
 
-            const modal = wrapper.findComponent({ name: 'TwoFactorSetupModal' });
+            const modal = wrapper.findComponent({
+                name: 'TwoFactorSetupModal',
+            });
             expect(modal.props('isOpen')).toBe(false);
         });
 
@@ -344,7 +383,9 @@ describe('TwoFactor Settings Page', () => {
                 },
             });
 
-            const modal = wrapper.findComponent({ name: 'TwoFactorSetupModal' });
+            const modal = wrapper.findComponent({
+                name: 'TwoFactorSetupModal',
+            });
             expect(modal.props('requiresConfirmation')).toBe(true);
         });
 
@@ -353,7 +394,9 @@ describe('TwoFactor Settings Page', () => {
                 props: { twoFactorEnabled: true },
             });
 
-            const modal = wrapper.findComponent({ name: 'TwoFactorSetupModal' });
+            const modal = wrapper.findComponent({
+                name: 'TwoFactorSetupModal',
+            });
             expect(modal.props('twoFactorEnabled')).toBe(true);
         });
 
@@ -362,21 +405,26 @@ describe('TwoFactor Settings Page', () => {
                 props: { twoFactorEnabled: false },
             });
 
-            const modal = wrapper.findComponent({ name: 'TwoFactorSetupModal' });
+            const modal = wrapper.findComponent({
+                name: 'TwoFactorSetupModal',
+            });
             expect(modal.props('requiresConfirmation')).toBe(false);
         });
 
         it('should default twoFactorEnabled to false', () => {
             const wrapper = mount(TwoFactor);
 
-            const modal = wrapper.findComponent({ name: 'TwoFactorSetupModal' });
+            const modal = wrapper.findComponent({
+                name: 'TwoFactorSetupModal',
+            });
             expect(modal.props('twoFactorEnabled')).toBe(false);
         });
     });
 
     describe('continue setup flow', () => {
         it('should show continue setup button when hasSetupData is true', async () => {
-            const { useTwoFactorAuth } = await import('@/composables/useTwoFactorAuth');
+            const { useTwoFactorAuth } =
+                await import('@/composables/useTwoFactorAuth');
             (useTwoFactorAuth as any).mockReturnValue({
                 hasSetupData: true,
                 clearTwoFactorAuthData: vi.fn(),
@@ -391,7 +439,8 @@ describe('TwoFactor Settings Page', () => {
         });
 
         it('should not wrap continue setup button in Form', async () => {
-            const { useTwoFactorAuth } = await import('@/composables/useTwoFactorAuth');
+            const { useTwoFactorAuth } =
+                await import('@/composables/useTwoFactorAuth');
             (useTwoFactorAuth as any).mockReturnValue({
                 hasSetupData: true,
                 clearTwoFactorAuthData: vi.fn(),
@@ -403,7 +452,7 @@ describe('TwoFactor Settings Page', () => {
 
             const button = wrapper.findComponent({ name: 'Button' });
             expect(button.text()).toContain('Continue Setup');
-            
+
             // Button should not be inside a Form for continue setup
             const parentForm = button.element.closest('form');
             expect(parentForm).toBeNull();
@@ -416,7 +465,9 @@ describe('TwoFactor Settings Page', () => {
                 props: { twoFactorEnabled: false },
             });
 
-            const contentSection = wrapper.find('.flex.flex-col.items-start.justify-start.space-y-4');
+            const contentSection = wrapper.find(
+                '.flex.flex-col.items-start.justify-start.space-y-4',
+            );
             expect(contentSection.exists()).toBe(true);
         });
 
@@ -436,7 +487,8 @@ describe('TwoFactor Settings Page', () => {
     describe('lifecycle', () => {
         it('should clear 2FA data on unmount', async () => {
             const clearMock = vi.fn();
-            const { useTwoFactorAuth } = await import('@/composables/useTwoFactorAuth');
+            const { useTwoFactorAuth } =
+                await import('@/composables/useTwoFactorAuth');
             (useTwoFactorAuth as any).mockReturnValue({
                 hasSetupData: false,
                 clearTwoFactorAuthData: clearMock,
@@ -477,7 +529,9 @@ describe('TwoFactor Settings Page', () => {
             });
 
             const buttons = wrapper.findAllComponents({ name: 'Button' });
-            const disableButton = buttons.find(b => b.text().includes('Disable 2FA'));
+            const disableButton = buttons.find((b) =>
+                b.text().includes('Disable 2FA'),
+            );
             expect(disableButton?.props('type')).toBe('submit');
         });
 
@@ -486,14 +540,18 @@ describe('TwoFactor Settings Page', () => {
                 props: { twoFactorEnabled: false },
             });
 
-            const badgeDisabled = wrapperDisabled.findComponent({ name: 'Badge' });
+            const badgeDisabled = wrapperDisabled.findComponent({
+                name: 'Badge',
+            });
             expect(badgeDisabled.props('variant')).toBe('destructive');
 
             const wrapperEnabled = mount(TwoFactor, {
                 props: { twoFactorEnabled: true },
             });
 
-            const badgeEnabled = wrapperEnabled.findComponent({ name: 'Badge' });
+            const badgeEnabled = wrapperEnabled.findComponent({
+                name: 'Badge',
+            });
             expect(badgeEnabled.props('variant')).toBe('default');
         });
     });

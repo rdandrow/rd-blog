@@ -23,7 +23,9 @@ describe('SidebarGroupContent', () => {
         it('should have data-slot attribute', () => {
             const wrapper = mount(SidebarGroupContent);
 
-            expect(wrapper.attributes('data-slot')).toBe('sidebar-group-content');
+            expect(wrapper.attributes('data-slot')).toBe(
+                'sidebar-group-content',
+            );
         });
 
         it('should have data-sidebar attribute', () => {

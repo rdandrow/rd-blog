@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('reka-ui', () => ({
     Primitive: {
         name: 'Primitive',
-        template: '<component :is="as || \'div\'" :class="classValue"><slot /></component>',
+        template:
+            '<component :is="as || \'div\'" :class="classValue"><slot /></component>',
         props: ['as', 'asChild', 'class'],
         computed: {
             classValue(): any {
@@ -39,7 +40,9 @@ describe('SidebarGroupLabel', () => {
             const wrapper = mount(SidebarGroupLabel);
 
             const primitive = wrapper.findComponent({ name: 'Primitive' });
-            expect(primitive.attributes('data-slot')).toBe('sidebar-group-label');
+            expect(primitive.attributes('data-slot')).toBe(
+                'sidebar-group-label',
+            );
         });
 
         it('should have data-sidebar attribute', () => {

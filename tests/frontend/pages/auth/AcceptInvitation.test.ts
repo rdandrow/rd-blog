@@ -4,7 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
-    Head: { name: 'Head', template: '<div data-testid="head" :title="title">{{ title }}</div>', props: ['title'] },
+    Head: {
+        name: 'Head',
+        template: '<div data-testid="head" :title="title">{{ title }}</div>',
+        props: ['title'],
+    },
     router: {
         post: vi.fn(),
     },
@@ -13,7 +17,8 @@ vi.mock('@inertiajs/vue3', () => ({
 vi.mock('@/components/ui/button', () => ({
     Button: {
         name: 'Button',
-        template: '<button :type="type" :disabled="disabled" :class="classValue"><slot /></button>',
+        template:
+            '<button :type="type" :disabled="disabled" :class="classValue"><slot /></button>',
         props: ['type', 'disabled', 'class'],
         computed: {
             classValue(): any {
@@ -26,8 +31,18 @@ vi.mock('@/components/ui/button', () => ({
 vi.mock('@/components/ui/input', () => ({
     Input: {
         name: 'Input',
-        template: '<input :id="id" :type="type" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" :disabled="disabled" :required="required" :autocomplete="autocomplete" :placeholder="placeholder" :class="classValue" />',
-        props: ['id', 'type', 'modelValue', 'disabled', 'required', 'autocomplete', 'placeholder', 'class'],
+        template:
+            '<input :id="id" :type="type" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" :disabled="disabled" :required="required" :autocomplete="autocomplete" :placeholder="placeholder" :class="classValue" />',
+        props: [
+            'id',
+            'type',
+            'modelValue',
+            'disabled',
+            'required',
+            'autocomplete',
+            'placeholder',
+            'class',
+        ],
         emits: ['update:modelValue'],
         computed: {
             classValue(): any {
@@ -122,7 +137,9 @@ describe('AcceptInvitation Page', () => {
                 },
             });
 
-            expect(wrapper.text()).toContain('Hi Test User, set up your password to get started');
+            expect(wrapper.text()).toContain(
+                'Hi Test User, set up your password to get started',
+            );
         });
 
         it('should display expiration notice', () => {
@@ -135,7 +152,9 @@ describe('AcceptInvitation Page', () => {
                 },
             });
 
-            expect(wrapper.text()).toContain('This invitation link will expire in 48 hours');
+            expect(wrapper.text()).toContain(
+                'This invitation link will expire in 48 hours',
+            );
         });
     });
 
@@ -234,9 +253,13 @@ describe('AcceptInvitation Page', () => {
 
             const passwordInput = wrapper.find('input#password');
             const confirmInput = wrapper.find('input#password_confirmation');
-            
-            expect(passwordInput.attributes('autocomplete')).toBe('new-password');
-            expect(confirmInput.attributes('autocomplete')).toBe('new-password');
+
+            expect(passwordInput.attributes('autocomplete')).toBe(
+                'new-password',
+            );
+            expect(confirmInput.attributes('autocomplete')).toBe(
+                'new-password',
+            );
         });
 
         it('should have descriptive placeholders', () => {
@@ -251,9 +274,13 @@ describe('AcceptInvitation Page', () => {
 
             const passwordInput = wrapper.find('input#password');
             const confirmInput = wrapper.find('input#password_confirmation');
-            
-            expect(passwordInput.attributes('placeholder')).toContain('minimum 14 characters');
-            expect(confirmInput.attributes('placeholder')).toContain('Confirm your password');
+
+            expect(passwordInput.attributes('placeholder')).toContain(
+                'minimum 14 characters',
+            );
+            expect(confirmInput.attributes('placeholder')).toContain(
+                'Confirm your password',
+            );
         });
     });
 
@@ -271,7 +298,9 @@ describe('AcceptInvitation Page', () => {
             const passwordInput = wrapper.find('input#password');
             await passwordInput.setValue('short');
 
-            expect(wrapper.text()).toContain('Password must be at least 14 characters');
+            expect(wrapper.text()).toContain(
+                'Password must be at least 14 characters',
+            );
         });
 
         it('should show success message when password meets requirements', async () => {
@@ -285,7 +314,9 @@ describe('AcceptInvitation Page', () => {
             });
 
             const passwordInput = wrapper.find('input#password');
-            await passwordInput.setValue('a-very-long-password-that-meets-requirements');
+            await passwordInput.setValue(
+                'a-very-long-password-that-meets-requirements',
+            );
 
             expect(wrapper.text()).toContain('✓ Password meets requirements');
         });
@@ -302,7 +333,7 @@ describe('AcceptInvitation Page', () => {
 
             const passwordInput = wrapper.find('input#password');
             const confirmInput = wrapper.find('input#password_confirmation');
-            
+
             await passwordInput.setValue('a-very-long-password');
             await confirmInput.setValue('different-password');
 
@@ -321,8 +352,9 @@ describe('AcceptInvitation Page', () => {
 
             const passwordInput = wrapper.find('input#password');
             const confirmInput = wrapper.find('input#password_confirmation');
-            
-            const validPassword = 'a-very-long-password-that-meets-requirements';
+
+            const validPassword =
+                'a-very-long-password-that-meets-requirements';
             await passwordInput.setValue(validPassword);
             await confirmInput.setValue(validPassword);
 
@@ -386,8 +418,9 @@ describe('AcceptInvitation Page', () => {
 
             const passwordInput = wrapper.find('input#password');
             const confirmInput = wrapper.find('input#password_confirmation');
-            
-            const validPassword = 'a-very-long-password-that-meets-requirements';
+
+            const validPassword =
+                'a-very-long-password-that-meets-requirements';
             await passwordInput.setValue(validPassword);
             await confirmInput.setValue(validPassword);
 
@@ -407,8 +440,9 @@ describe('AcceptInvitation Page', () => {
 
             const passwordInput = wrapper.find('input#password');
             const confirmInput = wrapper.find('input#password_confirmation');
-            
-            const validPassword = 'a-very-long-password-that-meets-requirements';
+
+            const validPassword =
+                'a-very-long-password-that-meets-requirements';
             await passwordInput.setValue(validPassword);
             await confirmInput.setValue(validPassword);
 
@@ -422,7 +456,7 @@ describe('AcceptInvitation Page', () => {
     describe('form submission', () => {
         it('should submit form data to correct endpoint', async () => {
             const { router } = await import('@inertiajs/vue3');
-            
+
             const wrapper = mount(AcceptInvitation, {
                 props: {
                     token: 'custom-token-456',
@@ -438,8 +472,9 @@ describe('AcceptInvitation Page', () => {
 
             const passwordInput = wrapper.find('input#password');
             const confirmInput = wrapper.find('input#password_confirmation');
-            
-            const validPassword = 'a-very-long-password-that-meets-requirements';
+
+            const validPassword =
+                'a-very-long-password-that-meets-requirements';
             await passwordInput.setValue(validPassword);
             await confirmInput.setValue(validPassword);
 
@@ -452,7 +487,7 @@ describe('AcceptInvitation Page', () => {
                     password: validPassword,
                     password_confirmation: validPassword,
                 }),
-                expect.any(Object)
+                expect.any(Object),
             );
         });
 
@@ -471,8 +506,9 @@ describe('AcceptInvitation Page', () => {
 
             const passwordInput = wrapper.find('input#password');
             const confirmInput = wrapper.find('input#password_confirmation');
-            
-            const validPassword = 'a-very-long-password-that-meets-requirements';
+
+            const validPassword =
+                'a-very-long-password-that-meets-requirements';
             await passwordInput.setValue(validPassword);
             await confirmInput.setValue(validPassword);
 
@@ -496,8 +532,9 @@ describe('AcceptInvitation Page', () => {
 
             const passwordInput = wrapper.find('input#password');
             const confirmInput = wrapper.find('input#password_confirmation');
-            
-            const validPassword = 'a-very-long-password-that-meets-requirements';
+
+            const validPassword =
+                'a-very-long-password-that-meets-requirements';
             await passwordInput.setValue(validPassword);
             await confirmInput.setValue(validPassword);
 
@@ -535,7 +572,9 @@ describe('AcceptInvitation Page', () => {
                 },
             });
 
-            (wrapper.vm as any).errors = { password_confirmation: 'Passwords must match' };
+            (wrapper.vm as any).errors = {
+                password_confirmation: 'Passwords must match',
+            };
             await wrapper.vm.$nextTick();
 
             expect(wrapper.text()).toContain('Passwords must match');
@@ -555,8 +594,10 @@ describe('AcceptInvitation Page', () => {
             await wrapper.vm.$nextTick();
 
             const passwordInputs = wrapper.findAllComponents({ name: 'Input' });
-            const passwordInput = passwordInputs.find(input => input.props('id') === 'password');
-            
+            const passwordInput = passwordInputs.find(
+                (input) => input.props('id') === 'password',
+            );
+
             expect(passwordInput?.props('class')).toContain('border-red-500');
         });
 
@@ -570,12 +611,16 @@ describe('AcceptInvitation Page', () => {
                 },
             });
 
-            (wrapper.vm as any).errors = { password_confirmation: 'Some error' };
+            (wrapper.vm as any).errors = {
+                password_confirmation: 'Some error',
+            };
             await wrapper.vm.$nextTick();
 
             const passwordInputs = wrapper.findAllComponents({ name: 'Input' });
-            const confirmInput = passwordInputs.find(input => input.props('id') === 'password_confirmation');
-            
+            const confirmInput = passwordInputs.find(
+                (input) => input.props('id') === 'password_confirmation',
+            );
+
             expect(confirmInput?.props('class')).toContain('border-red-500');
         });
     });
@@ -685,7 +730,7 @@ describe('AcceptInvitation Page', () => {
 
             const passwordInput = wrapper.find('input#password');
             const confirmInput = wrapper.find('input#password_confirmation');
-            
+
             expect(passwordInput.attributes('required')).toBeDefined();
             expect(confirmInput.attributes('required')).toBeDefined();
         });
@@ -706,7 +751,7 @@ describe('AcceptInvitation Page', () => {
 
             const passwordInput = wrapper.find('input#password');
             await passwordInput.setValue('12345678901234'); // 14 chars
-            
+
             expect((wrapper.vm as any).isPasswordValid).toBe(true);
         });
 
@@ -724,10 +769,10 @@ describe('AcceptInvitation Page', () => {
 
             const passwordInput = wrapper.find('input#password');
             const confirmInput = wrapper.find('input#password_confirmation');
-            
+
             await passwordInput.setValue('matching-password');
             await confirmInput.setValue('matching-password');
-            
+
             expect((wrapper.vm as any).isPasswordConfirmed).toBe(true);
         });
 
@@ -745,11 +790,12 @@ describe('AcceptInvitation Page', () => {
 
             const passwordInput = wrapper.find('input#password');
             const confirmInput = wrapper.find('input#password_confirmation');
-            
-            const validPassword = 'a-very-long-password-that-meets-requirements';
+
+            const validPassword =
+                'a-very-long-password-that-meets-requirements';
             await passwordInput.setValue(validPassword);
             await confirmInput.setValue(validPassword);
-            
+
             expect((wrapper.vm as any).isFormValid).toBe(true);
         });
     });
