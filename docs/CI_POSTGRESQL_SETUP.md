@@ -58,7 +58,7 @@ This guide documents the PostgreSQL configuration for CI/CD environments to ensu
     php-version: 8.4
     extensions: pdo, pdo_pgsql, pgsql  # PostgreSQL extensions
     tools: composer:v2
-    coverage: xdebug
+    coverage: none  # nothing reads coverage; a driver slows every run
 ```
 
 **Required Extensions:**

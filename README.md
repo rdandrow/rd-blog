@@ -4,9 +4,9 @@ A modern full-stack blog platform built with Laravel 12 and Vue.js 3, featuring 
 
 ## Tech Stack
 
-**Backend:** Laravel 12 • PHP 8.2+ • Inertia.js • PostgreSQL 16  
+**Backend:** Laravel 12 • PHP 8.4 • Inertia.js • PostgreSQL 16  
 **Frontend:** Vue.js 3 (Composition API) • TypeScript • Tailwind CSS v4 • Vite 7  
-**Testing:** Pest PHP (912 tests) • Vitest (1,785 tests) • Feature & Unit Tests
+**Testing:** Pest PHP • Vitest • Feature & Unit Tests
 
 ## Key Features
 
@@ -159,19 +159,17 @@ routes/
 ## Quick Start
 
 ```bash
-# Install dependencies
-composer install && npm install
+# Install dependencies (exactly what the lockfiles say)
+composer install && npm ci
 
 # Setup environment
 cp .env.example .env && php artisan key:generate
 
-# Create PostgreSQL databases
-psql postgres -c "CREATE DATABASE rd_blog_dev;"
-psql postgres -c "CREATE DATABASE rd_blog_test;"
-
-# Grant permissions
-psql rd_blog_dev -c "GRANT ALL ON SCHEMA public TO rd_blog_user;"
-psql rd_blog_test -c "GRANT ALL ON SCHEMA public TO rd_blog_user;"
+# Create the PostgreSQL user and databases. CREATEDB is required:
+# `composer test` runs in parallel and creates a database per worker.
+psql postgres -c "CREATE USER rd_blog_user WITH PASSWORD 'your_secure_password' CREATEDB;"
+psql postgres -c "CREATE DATABASE rd_blog_dev OWNER rd_blog_user;"
+psql postgres -c "CREATE DATABASE rd_blog_test OWNER rd_blog_user;"
 
 # Set your credentials in .env (connection/host/port already default correctly)
 # DB_DATABASE=rd_blog_dev
@@ -181,18 +179,19 @@ psql rd_blog_test -c "GRANT ALL ON SCHEMA public TO rd_blog_user;"
 # Run migrations & seed
 php artisan migrate:fresh --seed
 
-# Build assets & serve
-npm run dev          # Development with hot reload
-php artisan serve    # In a separate terminal
+# Serve: app on :8000, plus queue worker, logs, and Vite with hot reload
+composer dev
 ```
 
 Visit `http://localhost:8000`
 
-**Default credentials after seeding:**
-- Master Admin: `ryan@example.com` / `password`
-- Admin: `sarah@example.com` / `password`
-- Admin: `emily@example.com` / `password`
-- Admin: `james@example.com` / `password`
+**Accounts after seeding** (all with password `password`): master admin `ryan@example.com`; admins `sarah@example.com` and `mike@example.com`; admin authors `emily@example.com`, `james@example.com`, `priya@example.com`, and `alex@example.com`.
+
+Two-factor authentication is mandatory. A seeded account without 2FA goes through 2FA setup on first login and needs an authenticator app. The seeder also gives about 45% of users, chosen at random, fake 2FA data for the dashboard metrics, so a login may show a 2FA challenge that no code passes (a known bug, see `docs/ROADMAP.md`). To reset an account so it goes through setup instead:
+
+```bash
+php artisan tinker --execute 'App\Models\User::where("email", "ryan@example.com")->update(["two_factor_secret" => null, "two_factor_recovery_codes" => null, "two_factor_confirmed_at" => null]);'
+```
 
 ## Dashboard Metrics Cache (Section 6)
 
@@ -239,21 +238,15 @@ php artisan dashboard:warm-metrics-cache --user-id=1 --user-id=5
 
 ## Testing
 
-**Backend Test Suite:** 912 tests • 3,397 assertions • ~10.50s parallel (`composer test`)  
-**Frontend Test Suite:** 1,784 passed (+1 skipped) from 1,785 total • ~19.68s execution (`npm run test:run`)
-
 ### Backend Tests (Pest PHP)
 
 ```bash
-# Run all tests in parallel (fastest - 3x speedup)
+# Run all tests in parallel (fastest). Use the composer scripts: they clear
+# cached config first, so the tests can't run against the dev database.
 composer test
-# or
-./vendor/bin/pest --parallel
 
 # Run tests sequentially (for debugging)
 composer test:sequential
-# or
-./vendor/bin/pest
 
 # Compact output
 ./vendor/bin/pest --parallel --compact
@@ -266,14 +259,9 @@ composer test:sequential
 # Control parallel processes
 ./vendor/bin/pest --parallel --processes=8
 
-# With coverage
+# With coverage (needs Xdebug or PCOV; not run in CI)
 composer test:coverage
 ```
-
-**Parallel Testing Performance:**
-- Current full-suite baseline: ~10.50s (12 processes)
-- Historical benchmark (initial parallel rollout): ~24s sequential → ~8s parallel
-- Observed speedup: **~3x faster** ⚡
 
 **Note:** Parallel testing requires PostgreSQL user to have `CREATEDB` privilege.
 See [docs/PARALLEL_TEST_FIX.md](docs/PARALLEL_TEST_FIX.md) for setup details.
@@ -281,11 +269,11 @@ See [docs/PARALLEL_TEST_FIX.md](docs/PARALLEL_TEST_FIX.md) for setup details.
 ### Frontend Tests (Vitest)
 
 ```bash
-# Run all frontend tests
-npm run test
+# Run all frontend tests once
+npm run test:run
 
 # Watch mode (re-run on file changes)
-npm run test:watch
+npm run test
 
 # UI mode (interactive browser interface)
 npm run test:ui
@@ -326,11 +314,16 @@ npm run test -- pages/Admin/
 
 ## Continuous Integration
 
-The project uses GitHub Actions for automated testing on pull requests into, and pushes to, `develop` (where all work merges) and `main` (the release branch).
+GitHub Actions runs two workflows on every pull request, whatever its base branch, and on pushes to `develop` (where all work merges) and `main` (the release branch):
+
+- `lint.yml` (check `quality`): Pint, Prettier, ESLint, and the type check, all check-only.
+- `tests.yml` (check `ci`): migrations on a PostgreSQL 16 service, the FTS language check, the production build, Pest, and Vitest.
+
+Both checks must pass before a PR can merge into `develop` or `main`.
 
 ### Secrets (Optional)
 
-The CI workflow runs a single `ci` job with built-in fallback defaults — **no repository secrets are required**, including for fork PRs.
+The `ci` job has built-in fallback defaults — **no repository secrets are required**, including for fork PRs.
 
 Default credentials used when secrets are absent:
 | Secret | Fallback default |
@@ -388,13 +381,7 @@ Automated dependency updates are enabled via `.github/dependabot.yml`.
 
 ### Update policy
 
-- PRs target `develop`
-- Weekly update schedule for all ecosystems
-- Minor/patch updates are grouped separately from major updates
-- Production and development dependencies are grouped separately for Composer and npm
-- Platform-specific optional npm binaries are ignored to reduce PR noise
-
-If you need to adjust cadence, grouping, or ignore rules, edit `.github/dependabot.yml`.
+Security updates are on, and version-update PRs target `develop`, grouped by production or development dependency and by minor/patch or major. The schedule, groups, and held packages are defined, with the reason for each, in `.github/dependabot.yml`. Majors wait for a planned upgrade (see `docs/ROADMAP.md`).
 
 ## Production Deployment
 
@@ -693,6 +680,12 @@ BlogPost::published()
 **Storage Impact:** ~288 KB total (16 KB per index) - minimal overhead for massive performance gains
 
 See [docs/PARTIAL_TAG_INDEXES_GUIDE.md](docs/PARTIAL_TAG_INDEXES_GUIDE.md) for hot tag selection, verification, and maintenance.
+
+## Development Workflow
+
+Current work follows the cleanup plan in [docs/ROADMAP.md](docs/ROADMAP.md): one branch and PR per item, test-first, merged into `develop`. The project's rules and commands are in [CLAUDE.md](CLAUDE.md), which applies to people and AI coding agents alike.
+
+Agent workflows (work steps, test reviews, browser checks, dependency upgrades, CI) come from the [agent-skills-kit](https://github.com/rdandrow/agent-skills-kit) plugins, a separate repo enabled in [.claude/settings.json](.claude/settings.json). The kit skills read this repo's facts (commands, ports, branches) from [.claude/project-profile.md](.claude/project-profile.md); repo-specific skills, such as `postgres-local`, live in `.claude/skills/`.
 
 ## Framework Documentation
 

@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
 import MarkdownRender from '@/components/MarkdownRender.vue';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('MarkdownRender', () => {
     describe('basic rendering', () => {
@@ -41,7 +41,9 @@ describe('MarkdownRender', () => {
                 },
             });
 
-            expect(wrapper.html()).toContain('<a href="https://example.com">Link</a>');
+            expect(wrapper.html()).toContain(
+                '<a href="https://example.com">Link</a>',
+            );
         });
 
         it('should render lists', () => {
@@ -261,7 +263,8 @@ describe('MarkdownRender', () => {
         it('should render tables', () => {
             const wrapper = mount(MarkdownRender, {
                 props: {
-                    content: '| Col1 | Col2 |\n|------|------|\n| A    | B    |',
+                    content:
+                        '| Col1 | Col2 |\n|------|------|\n| A    | B    |',
                 },
             });
 
@@ -306,7 +309,8 @@ describe('MarkdownRender', () => {
         it('should handle mixed content types', () => {
             const wrapper = mount(MarkdownRender, {
                 props: {
-                    content: '# Heading\n\n**Bold** and *italic*\n\n- List\n\n[Link](https://example.com)',
+                    content:
+                        '# Heading\n\n**Bold** and *italic*\n\n- List\n\n[Link](https://example.com)',
                 },
             });
 

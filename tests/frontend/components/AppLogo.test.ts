@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { mount } from '@vue/test-utils';
 import AppLogo from '@/components/AppLogo.vue';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 
 describe('AppLogo', () => {
     describe('rendering', () => {
@@ -59,7 +59,7 @@ describe('AppLogo', () => {
 
             // Should have icon container
             expect(wrapper.find('.flex.aspect-square').exists()).toBe(true);
-            
+
             // Should have text container
             expect(wrapper.find('.ml-1.grid').exists()).toBe(true);
         });

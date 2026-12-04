@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { mount } from '@vue/test-utils';
 import Button from '@/components/ui/button/Button.vue';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 
 describe('Button', () => {
     describe('rendering', () => {
@@ -11,7 +11,9 @@ describe('Button', () => {
 
         it('should have correct data-slot attribute', () => {
             const wrapper = mount(Button);
-            expect(wrapper.find('button').attributes('data-slot')).toBe('button');
+            expect(wrapper.find('button').attributes('data-slot')).toBe(
+                'button',
+            );
         });
 
         it('should render slot content', () => {
@@ -40,7 +42,9 @@ describe('Button', () => {
                     variant: 'default',
                 },
             });
-            expect(wrapper.find('button').classes().join(' ')).toContain('bg-primary');
+            expect(wrapper.find('button').classes().join(' ')).toContain(
+                'bg-primary',
+            );
         });
 
         it('should apply destructive variant', () => {
@@ -49,7 +53,9 @@ describe('Button', () => {
                     variant: 'destructive',
                 },
             });
-            expect(wrapper.find('button').classes().join(' ')).toContain('bg-destructive');
+            expect(wrapper.find('button').classes().join(' ')).toContain(
+                'bg-destructive',
+            );
         });
 
         it('should apply outline variant', () => {
@@ -58,7 +64,9 @@ describe('Button', () => {
                     variant: 'outline',
                 },
             });
-            expect(wrapper.find('button').classes().join(' ')).toContain('border');
+            expect(wrapper.find('button').classes().join(' ')).toContain(
+                'border',
+            );
         });
 
         it('should apply secondary variant', () => {
@@ -67,7 +75,9 @@ describe('Button', () => {
                     variant: 'secondary',
                 },
             });
-            expect(wrapper.find('button').classes().join(' ')).toContain('bg-secondary');
+            expect(wrapper.find('button').classes().join(' ')).toContain(
+                'bg-secondary',
+            );
         });
 
         it('should apply ghost variant', () => {
@@ -76,7 +86,9 @@ describe('Button', () => {
                     variant: 'ghost',
                 },
             });
-            expect(wrapper.find('button').classes().join(' ')).toContain('hover:bg-accent');
+            expect(wrapper.find('button').classes().join(' ')).toContain(
+                'hover:bg-accent',
+            );
         });
 
         it('should apply link variant', () => {
@@ -85,7 +97,9 @@ describe('Button', () => {
                     variant: 'link',
                 },
             });
-            expect(wrapper.find('button').classes().join(' ')).toContain('underline-offset-4');
+            expect(wrapper.find('button').classes().join(' ')).toContain(
+                'underline-offset-4',
+            );
         });
     });
 
@@ -114,7 +128,9 @@ describe('Button', () => {
                     size: 'lg',
                 },
             });
-            expect(wrapper.find('button').classes().join(' ')).toContain('h-10');
+            expect(wrapper.find('button').classes().join(' ')).toContain(
+                'h-10',
+            );
         });
 
         it('should apply icon size', () => {
@@ -123,7 +139,9 @@ describe('Button', () => {
                     size: 'icon',
                 },
             });
-            expect(wrapper.find('button').classes().join(' ')).toContain('size-9');
+            expect(wrapper.find('button').classes().join(' ')).toContain(
+                'size-9',
+            );
         });
     });
 
@@ -193,7 +211,9 @@ describe('Button', () => {
 
         it('should have disabled styles', () => {
             const wrapper = mount(Button);
-            expect(wrapper.find('button').classes().join(' ')).toContain('disabled:opacity-50');
+            expect(wrapper.find('button').classes().join(' ')).toContain(
+                'disabled:opacity-50',
+            );
         });
     });
 
@@ -252,7 +272,9 @@ describe('Button', () => {
                     'aria-label': 'Close dialog',
                 },
             });
-            expect(wrapper.find('button').attributes('aria-label')).toBe('Close dialog');
+            expect(wrapper.find('button').attributes('aria-label')).toBe(
+                'Close dialog',
+            );
         });
 
         it('should support aria-pressed', () => {
@@ -261,7 +283,9 @@ describe('Button', () => {
                     'aria-pressed': 'true',
                 },
             });
-            expect(wrapper.find('button').attributes('aria-pressed')).toBe('true');
+            expect(wrapper.find('button').attributes('aria-pressed')).toBe(
+                'true',
+            );
         });
 
         it('should support aria-expanded', () => {
@@ -270,7 +294,9 @@ describe('Button', () => {
                     'aria-expanded': 'false',
                 },
             });
-            expect(wrapper.find('button').attributes('aria-expanded')).toBe('false');
+            expect(wrapper.find('button').attributes('aria-expanded')).toBe(
+                'false',
+            );
         });
     });
 
@@ -328,7 +354,8 @@ describe('Button', () => {
         it('should handle complex slot content', () => {
             const wrapper = mount(Button, {
                 slots: {
-                    default: '<svg class="icon"><path /></svg><span>Text</span>',
+                    default:
+                        '<svg class="icon"><path /></svg><span>Text</span>',
                 },
             });
             expect(wrapper.html()).toContain('<svg');

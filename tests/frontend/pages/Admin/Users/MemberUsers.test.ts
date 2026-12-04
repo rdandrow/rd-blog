@@ -1,11 +1,15 @@
 import MemberUsers from '@/pages/Admin/Users/MemberUsers.vue';
+import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { router } from '@inertiajs/vue3';
 
 // Mock Inertia
 vi.mock('@inertiajs/vue3', () => ({
-    Head: { name: 'Head', template: '<div data-testid="head">{{ title }}</div>', props: ['title'] },
+    Head: {
+        name: 'Head',
+        template: '<div data-testid="head">{{ title }}</div>',
+        props: ['title'],
+    },
     router: {
         post: vi.fn(),
         delete: vi.fn(),
@@ -24,7 +28,8 @@ vi.mock('@/layouts/AppLayout.vue', () => ({
 vi.mock('@/components/ui/button', () => ({
     Button: {
         name: 'Button',
-        template: '<button :variant="variant" :size="size" @click="$emit(\'click\')"><slot /></button>',
+        template:
+            '<button :variant="variant" :size="size" @click="$emit(\'click\')"><slot /></button>',
         props: ['variant', 'size'],
         emits: ['click'],
     },
@@ -38,7 +43,10 @@ vi.mock('@/components/ui/dialog', () => ({
         emits: ['update:open'],
     },
     DialogContent: { name: 'DialogContent', template: '<div><slot /></div>' },
-    DialogDescription: { name: 'DialogDescription', template: '<p><slot /></p>' },
+    DialogDescription: {
+        name: 'DialogDescription',
+        template: '<p><slot /></p>',
+    },
     DialogFooter: { name: 'DialogFooter', template: '<div><slot /></div>' },
     DialogHeader: { name: 'DialogHeader', template: '<div><slot /></div>' },
     DialogTitle: { name: 'DialogTitle', template: '<h2><slot /></h2>' },
@@ -47,7 +55,8 @@ vi.mock('@/components/ui/dialog', () => ({
 vi.mock('@/components/ui/input', () => ({
     Input: {
         name: 'Input',
-        template: '<input :id="id" :type="type" :placeholder="placeholder" :modelValue="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+        template:
+            '<input :id="id" :type="type" :placeholder="placeholder" :modelValue="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
         props: ['id', 'type', 'placeholder', 'modelValue'],
         emits: ['update:modelValue'],
     },
@@ -138,7 +147,9 @@ describe('MemberUsers Page', () => {
             });
 
             const buttons = wrapper.findAllComponents({ name: 'Button' });
-            const inviteButton = buttons.find(b => b.text().includes('Invite Member User'));
+            const inviteButton = buttons.find((b) =>
+                b.text().includes('Invite Member User'),
+            );
             expect(inviteButton).toBeTruthy();
         });
     });
@@ -182,7 +193,9 @@ describe('MemberUsers Page', () => {
             });
 
             const buttons = wrapper.findAllComponents({ name: 'Button' });
-            const deleteButtons = buttons.filter(b => b.text().includes('Delete'));
+            const deleteButtons = buttons.filter((b) =>
+                b.text().includes('Delete'),
+            );
             expect(deleteButtons.length).toBeGreaterThan(0);
         });
 
@@ -258,7 +271,9 @@ describe('MemberUsers Page', () => {
             });
 
             const buttons = wrapper.findAllComponents({ name: 'Button' });
-            const inviteButton = buttons.find(b => b.text().includes('Invite Member User'));
+            const inviteButton = buttons.find((b) =>
+                b.text().includes('Invite Member User'),
+            );
             await inviteButton?.trigger('click');
 
             const vm = wrapper.vm as any;
@@ -288,7 +303,7 @@ describe('MemberUsers Page', () => {
             await wrapper.vm.$nextTick();
 
             const inputs = wrapper.findAllComponents({ name: 'Input' });
-            const nameInput = inputs.find(i => i.props('id') === 'name');
+            const nameInput = inputs.find((i) => i.props('id') === 'name');
             expect(nameInput?.props('placeholder')).toBe('Full name');
         });
 
@@ -302,7 +317,7 @@ describe('MemberUsers Page', () => {
             await wrapper.vm.$nextTick();
 
             const inputs = wrapper.findAllComponents({ name: 'Input' });
-            const emailInput = inputs.find(i => i.props('id') === 'email');
+            const emailInput = inputs.find((i) => i.props('id') === 'email');
             expect(emailInput?.props('type')).toBe('email');
         });
 
@@ -312,7 +327,11 @@ describe('MemberUsers Page', () => {
             });
 
             const vm = wrapper.vm as any;
-            vm.createForm = { name: 'Old', email: 'old@example.com', role: 'admin' };
+            vm.createForm = {
+                name: 'Old',
+                email: 'old@example.com',
+                role: 'admin',
+            };
             vm.openCreateDialog();
 
             expect(vm.createForm.name).toBe('');
@@ -368,13 +387,17 @@ describe('MemberUsers Page', () => {
             });
 
             const vm = wrapper.vm as any;
-            vm.createForm = { name: 'Test', email: 'test@example.com', role: 'member' };
+            vm.createForm = {
+                name: 'Test',
+                email: 'test@example.com',
+                role: 'member',
+            };
             vm.createUser();
 
             expect(router.post).toHaveBeenCalledWith(
                 '/admin/users',
                 { name: 'Test', email: 'test@example.com', role: 'member' },
-                expect.any(Object)
+                expect.any(Object),
             );
         });
 
@@ -409,7 +432,7 @@ describe('MemberUsers Page', () => {
 
             expect(router.delete).toHaveBeenCalledWith(
                 '/admin/users/1',
-                expect.any(Object)
+                expect.any(Object),
             );
         });
 
@@ -438,7 +461,7 @@ describe('MemberUsers Page', () => {
             expect(router.post).toHaveBeenCalledWith(
                 '/admin/users/2/resend-invitation',
                 {},
-                expect.any(Object)
+                expect.any(Object),
             );
         });
     });

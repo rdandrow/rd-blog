@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { mount } from '@vue/test-utils';
 import ErrorDisplay from '@/components/ErrorDisplay.vue';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 
 describe('ErrorDisplay', () => {
     describe('rendering', () => {
@@ -82,7 +82,9 @@ describe('ErrorDisplay', () => {
             });
 
             expect(wrapper.find('button').exists()).toBe(true);
-            expect(wrapper.find('button').attributes('aria-label')).toBe('Dismiss');
+            expect(wrapper.find('button').attributes('aria-label')).toBe(
+                'Dismiss',
+            );
         });
 
         it('should not render dismiss button when not dismissible', () => {
@@ -195,7 +197,9 @@ describe('ErrorDisplay', () => {
                 },
             });
 
-            expect(wrapper.find('.p-4').classes()).toContain('bg-destructive/10');
+            expect(wrapper.find('.p-4').classes()).toContain(
+                'bg-destructive/10',
+            );
 
             await wrapper.setProps({ type: 'warning' });
 
@@ -233,7 +237,9 @@ describe('ErrorDisplay', () => {
                 },
             });
 
-            expect(wrapper.text()).toContain('Error with & < > " \' characters');
+            expect(wrapper.text()).toContain(
+                'Error with & < > " \' characters',
+            );
         });
 
         it('should handle multiline error messages', () => {
@@ -269,7 +275,9 @@ describe('ErrorDisplay', () => {
                 },
             });
 
-            expect(wrapper.find('button').attributes('aria-label')).toBe('Dismiss');
+            expect(wrapper.find('button').attributes('aria-label')).toBe(
+                'Dismiss',
+            );
         });
 
         it('should render properly for different types', () => {

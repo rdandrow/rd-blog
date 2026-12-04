@@ -23,7 +23,9 @@ describe('SidebarMenuSubItem', () => {
         it('should have data-slot attribute', () => {
             const wrapper = mount(SidebarMenuSubItem);
 
-            expect(wrapper.attributes('data-slot')).toBe('sidebar-menu-sub-item');
+            expect(wrapper.attributes('data-slot')).toBe(
+                'sidebar-menu-sub-item',
+            );
         });
 
         it('should have data-sidebar attribute', () => {

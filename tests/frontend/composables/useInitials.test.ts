@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { getInitials, useInitials } from '@/composables/useInitials';
+import { describe, expect, it } from 'vitest';
 
 describe('useInitials', () => {
     describe('getInitials function', () => {

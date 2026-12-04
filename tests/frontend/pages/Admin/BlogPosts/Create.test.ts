@@ -1,8 +1,8 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
-import { nextTick } from 'vue';
 import Create from '@/pages/Admin/BlogPosts/Create.vue';
 import { useForm } from '@inertiajs/vue3';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
@@ -25,7 +25,8 @@ vi.mock('@/layouts/AppLayout.vue', () => ({
 vi.mock('@/components/ErrorDisplay.vue', () => ({
     default: {
         name: 'ErrorDisplay',
-        template: '<div class="error-display" :data-type="type">{{ error }}</div>',
+        template:
+            '<div class="error-display" :data-type="type">{{ error }}</div>',
         props: ['error', 'type', 'class', 'dismissible'],
         emits: ['dismiss'],
     },
@@ -34,7 +35,8 @@ vi.mock('@/components/ErrorDisplay.vue', () => ({
 vi.mock('@/components/ExpandableMarkdownEditor.vue', () => ({
     default: {
         name: 'ExpandableMarkdownEditor',
-        template: '<textarea :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)"></textarea>',
+        template:
+            '<textarea :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)"></textarea>',
         props: ['modelValue', 'label', 'placeholder', 'rows'],
         emits: ['update:modelValue'],
     },
@@ -121,7 +123,9 @@ describe('Admin BlogPosts Create', () => {
         it('should render page title and description', () => {
             const wrapper = mount(Create);
             expect(wrapper.text()).toContain('Create New Blog Post');
-            expect(wrapper.text()).toContain('Write and publish a new article for your blog');
+            expect(wrapper.text()).toContain(
+                'Write and publish a new article for your blog',
+            );
         });
 
         it('should render all form fields', () => {
@@ -172,7 +176,9 @@ describe('Admin BlogPosts Create', () => {
 
         it('should bind content via ExpandableMarkdownEditor', async () => {
             const wrapper = mount(Create);
-            const contentEditor = wrapper.findComponent({ name: 'ExpandableMarkdownEditor' });
+            const contentEditor = wrapper.findComponent({
+                name: 'ExpandableMarkdownEditor',
+            });
 
             await contentEditor.vm.$emit('update:modelValue', 'Test content');
             await nextTick();
@@ -218,7 +224,9 @@ describe('Admin BlogPosts Create', () => {
             const urlInput = wrapper.find('#featured_image_url');
 
             await urlInput.setValue('https://example.com/image.jpg');
-            expect(mockForm.featured_image).toBe('https://example.com/image.jpg');
+            expect(mockForm.featured_image).toBe(
+                'https://example.com/image.jpg',
+            );
         });
 
         it('should clear featured_image when switching to file input', async () => {
@@ -251,7 +259,9 @@ describe('Admin BlogPosts Create', () => {
             await urlInput.setValue('https://example.com/image.jpg');
             await nextTick();
 
-            expect(wrapper.find('img[alt="Image preview"]').exists()).toBe(true);
+            expect(wrapper.find('img[alt="Image preview"]').exists()).toBe(
+                true,
+            );
         });
 
         it('should remove image when clicking remove button', async () => {
@@ -283,7 +293,9 @@ describe('Admin BlogPosts Create', () => {
             const tagInput = wrapper.find('#tags');
 
             await tagInput.setValue('typescript');
-            expect((tagInput.element as HTMLInputElement).value).toBe('typescript');
+            expect((tagInput.element as HTMLInputElement).value).toBe(
+                'typescript',
+            );
         });
 
         it('should display added tags', async () => {
@@ -299,9 +311,9 @@ describe('Admin BlogPosts Create', () => {
             const wrapper = mount(Create);
             await nextTick();
 
-            const removeButtons = wrapper.findAll('button[type="button"]').filter(btn =>
-                btn.html().includes('M6 18L18 6M6 6l12 12')
-            );
+            const removeButtons = wrapper
+                .findAll('button[type="button"]')
+                .filter((btn) => btn.html().includes('M6 18L18 6M6 6l12 12'));
 
             await removeButtons[0].trigger('click');
             expect(mockForm.tags.length).toBe(1);
@@ -377,7 +389,7 @@ describe('Admin BlogPosts Create', () => {
 
             expect(mockForm.post).toHaveBeenCalledWith(
                 '/admin/blog-posts',
-                expect.any(Object)
+                expect.any(Object),
             );
         });
 
@@ -386,7 +398,9 @@ describe('Admin BlogPosts Create', () => {
             const wrapper = mount(Create);
 
             const submitButton = wrapper.find('button[type="submit"]');
-            expect((submitButton.element as HTMLButtonElement).disabled).toBe(true);
+            expect((submitButton.element as HTMLButtonElement).disabled).toBe(
+                true,
+            );
         });
 
         it('should show processing state in button text', async () => {
@@ -397,7 +411,9 @@ describe('Admin BlogPosts Create', () => {
         });
 
         it('should use FormData when file is uploaded', async () => {
-            mockForm.featured_image_file = new File([''], 'test.jpg', { type: 'image/jpeg' });
+            mockForm.featured_image_file = new File([''], 'test.jpg', {
+                type: 'image/jpeg',
+            });
             const wrapper = mount(Create);
 
             // Switch to file input
@@ -411,7 +427,7 @@ describe('Admin BlogPosts Create', () => {
 
             expect(mockForm.post).toHaveBeenCalledWith(
                 '/admin/blog-posts',
-                expect.objectContaining({ forceFormData: true })
+                expect.objectContaining({ forceFormData: true }),
             );
         });
     });
@@ -466,7 +482,9 @@ describe('Admin BlogPosts Create', () => {
     describe('navigation', () => {
         it('should have cancel button that navigates back', () => {
             const wrapper = mount(Create);
-            const cancelButton = wrapper.findAll('button').find(btn => btn.text() === 'Cancel');
+            const cancelButton = wrapper
+                .findAll('button')
+                .find((btn) => btn.text() === 'Cancel');
 
             expect(cancelButton).toBeDefined();
             expect(cancelButton?.exists()).toBe(true);
@@ -480,8 +498,12 @@ describe('Admin BlogPosts Create', () => {
             expect(wrapper.find('label[for="title"]').exists()).toBe(true);
             expect(wrapper.find('label[for="excerpt"]').exists()).toBe(true);
             expect(wrapper.find('label[for="tags"]').exists()).toBe(true);
-            expect(wrapper.find('label[for="is_featured"]').exists()).toBe(true);
-            expect(wrapper.find('label[for="is_published"]').exists()).toBe(true);
+            expect(wrapper.find('label[for="is_featured"]').exists()).toBe(
+                true,
+            );
+            expect(wrapper.find('label[for="is_published"]').exists()).toBe(
+                true,
+            );
         });
 
         it('should mark required fields with asterisk', () => {
@@ -495,7 +517,9 @@ describe('Admin BlogPosts Create', () => {
             const wrapper = mount(Create);
 
             expect(wrapper.find('#title').attributes('required')).toBeDefined();
-            expect(wrapper.find('#excerpt').attributes('required')).toBeDefined();
+            expect(
+                wrapper.find('#excerpt').attributes('required'),
+            ).toBeDefined();
         });
     });
 
@@ -533,7 +557,9 @@ describe('Admin BlogPosts Create', () => {
 
         it('should handle image type toggle multiple times', async () => {
             const wrapper = mount(Create);
-            const [urlRadio, fileRadio] = wrapper.findAll('input[type="radio"]');
+            const [urlRadio, fileRadio] = wrapper.findAll(
+                'input[type="radio"]',
+            );
 
             for (let i = 0; i < 5; i++) {
                 await fileRadio.setValue(true);

@@ -4,10 +4,15 @@ import { describe, expect, it, vi } from 'vitest';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
-    Head: { name: 'Head', template: '<div data-testid="head" :title="title">{{ title }}</div>', props: ['title'] },
+    Head: {
+        name: 'Head',
+        template: '<div data-testid="head" :title="title">{{ title }}</div>',
+        props: ['title'],
+    },
     Form: {
         name: 'Form',
-        template: '<form @submit.prevent><slot :errors="{}" :processing="false" /></form>',
+        template:
+            '<form @submit.prevent><slot :errors="{}" :processing="false" /></form>',
         props: ['method', 'url', 'resetOnSuccess', 'reset-on-success'],
     },
 }));
@@ -24,7 +29,8 @@ vi.mock('@/routes/password/confirm', () => ({
 vi.mock('@/layouts/AuthLayout.vue', () => ({
     default: {
         name: 'AuthLayout',
-        template: '<div data-testid="auth-layout"><h1>{{ title }}</h1><p>{{ description }}</p><slot /></div>',
+        template:
+            '<div data-testid="auth-layout"><h1>{{ title }}</h1><p>{{ description }}</p><slot /></div>',
         props: ['title', 'description'],
     },
 }));
@@ -40,8 +46,14 @@ vi.mock('@/components/InputError.vue', () => ({
 vi.mock('@/components/ui/button', () => ({
     Button: {
         name: 'Button',
-        template: '<button :type="type" :disabled="disabled" :data-test="dataTest" :class="classValue"><slot /></button>',
-        props: { type: String, disabled: Boolean, 'data-test': String, class: String },
+        template:
+            '<button :type="type" :disabled="disabled" :data-test="dataTest" :class="classValue"><slot /></button>',
+        props: {
+            type: String,
+            disabled: Boolean,
+            'data-test': String,
+            class: String,
+        },
         computed: {
             classValue(): any {
                 return (this as any).class;
@@ -56,8 +68,17 @@ vi.mock('@/components/ui/button', () => ({
 vi.mock('@/components/ui/input', () => ({
     Input: {
         name: 'Input',
-        template: '<input :id="id" :type="type" :name="name" :autocomplete="autocomplete" :autofocus="autofocus" :required="required" :class="classValue" />',
-        props: ['id', 'type', 'name', 'autocomplete', 'autofocus', 'required', 'class'],
+        template:
+            '<input :id="id" :type="type" :name="name" :autocomplete="autocomplete" :autofocus="autofocus" :required="required" :class="classValue" />',
+        props: [
+            'id',
+            'type',
+            'name',
+            'autocomplete',
+            'autofocus',
+            'required',
+            'class',
+        ],
         computed: {
             classValue(): any {
                 return (this as any).class;
@@ -97,7 +118,9 @@ describe('ConfirmPassword Page', () => {
             const authLayout = wrapper.findComponent({ name: 'AuthLayout' });
             expect(authLayout.exists()).toBe(true);
             expect(authLayout.props('title')).toBe('Confirm your password');
-            expect(authLayout.props('description')).toBe('This is a secure area of the application. Please confirm your password before continuing.');
+            expect(authLayout.props('description')).toBe(
+                'This is a secure area of the application. Please confirm your password before continuing.',
+            );
         });
 
         it('should render Form component', () => {
@@ -145,7 +168,9 @@ describe('ConfirmPassword Page', () => {
             const wrapper = mount(ConfirmPassword);
 
             const passwordInput = wrapper.find('input#password');
-            expect(passwordInput.attributes('autocomplete')).toBe('current-password');
+            expect(passwordInput.attributes('autocomplete')).toBe(
+                'current-password',
+            );
         });
 
         it('should have block styling', () => {
@@ -173,8 +198,6 @@ describe('ConfirmPassword Page', () => {
             expect(button.text()).toContain('Confirm Password');
         });
 
-
-
         it('should not be disabled by default', () => {
             const wrapper = mount(ConfirmPassword);
 
@@ -188,7 +211,8 @@ describe('ConfirmPassword Page', () => {
                     stubs: {
                         Form: {
                             name: 'Form',
-                            template: '<form @submit.prevent><slot :errors="{}" :processing="true" /></form>',
+                            template:
+                                '<form @submit.prevent><slot :errors="{}" :processing="true" /></form>',
                         },
                     },
                 },
@@ -269,11 +293,11 @@ describe('ConfirmPassword Page', () => {
     describe('form configuration', () => {
         it('should use correct form endpoint', async () => {
             const { store } = await import('@/routes/password/confirm');
-            
+
             const wrapper = mount(ConfirmPassword);
 
             expect(store.form).toHaveBeenCalled();
-            
+
             const form = wrapper.findComponent({ name: 'Form' });
             expect(form.props('url')).toBe('/user/confirm-password');
             expect(form.props('method')).toBe('post');

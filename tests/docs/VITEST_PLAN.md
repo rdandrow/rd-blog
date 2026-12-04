@@ -49,7 +49,7 @@ This plan builds on existing guidance in [FRONTEND_TESTING.md](./FRONTEND_TESTIN
   - `coverage.include: ['resources/js/**/*.{ts,tsx,js,vue}']`
   - `coverage.exclude: ['**/*.d.ts', '**/*.spec.ts', '**/*.test.ts', '**/types/**', '**/index.ts', '**/__tests__/**']`
   - `coverage.all: true` (include all source files, even untested ones)
-  - `coverage.thresholds: { lines: 85, functions: 85, branches: 80, statements: 85 }` (enforce minimum coverage)
+  - `coverage.thresholds: { lines: 85, functions: 85, branches: 80, statements: 85 }` (enforce minimum coverage; planned, not in `vite.config.ts`)
   - `coverage.perFile: true` (enforce thresholds per file, not just globally)
   - `coverage.thresholdAutoUpdate: false` (prevent automatic threshold lowering)
 - Watch options:

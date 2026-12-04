@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { mount } from '@vue/test-utils';
 import Textarea from '@/components/ui/textarea/Textarea.vue';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 
 describe('Textarea', () => {
     describe('rendering', () => {
@@ -24,7 +24,9 @@ describe('Textarea', () => {
                     class: 'custom-class',
                 },
             });
-            expect(wrapper.find('textarea').classes()).toContain('custom-class');
+            expect(wrapper.find('textarea').classes()).toContain(
+                'custom-class',
+            );
         });
 
         it('should merge custom classes with default classes', () => {
@@ -49,7 +51,9 @@ describe('Textarea', () => {
             });
 
             const textarea = wrapper.find('textarea');
-            expect((textarea.element as HTMLTextAreaElement).value).toBe('test value');
+            expect((textarea.element as HTMLTextAreaElement).value).toBe(
+                'test value',
+            );
         });
 
         it('should emit update:modelValue on input', async () => {
@@ -62,7 +66,9 @@ describe('Textarea', () => {
             const textarea = wrapper.find('textarea');
             await textarea.setValue('new value');
 
-            expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['new value']);
+            expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([
+                'new value',
+            ]);
         });
 
         it('should update value reactively', async () => {
@@ -75,7 +81,9 @@ describe('Textarea', () => {
             await wrapper.setProps({ modelValue: 'updated' });
 
             const textarea = wrapper.find('textarea');
-            expect((textarea.element as HTMLTextAreaElement).value).toBe('updated');
+            expect((textarea.element as HTMLTextAreaElement).value).toBe(
+                'updated',
+            );
         });
     });
 
@@ -88,7 +96,9 @@ describe('Textarea', () => {
             });
 
             const textarea = wrapper.find('textarea');
-            expect((textarea.element as HTMLTextAreaElement).value).toBe('default text');
+            expect((textarea.element as HTMLTextAreaElement).value).toBe(
+                'default text',
+            );
         });
 
         it('should prefer modelValue over defaultValue', () => {
@@ -100,7 +110,9 @@ describe('Textarea', () => {
             });
 
             const textarea = wrapper.find('textarea');
-            expect((textarea.element as HTMLTextAreaElement).value).toBe('model value');
+            expect((textarea.element as HTMLTextAreaElement).value).toBe(
+                'model value',
+            );
         });
     });
 
@@ -119,8 +131,12 @@ describe('Textarea', () => {
         it('should have disabled styles in class', () => {
             const wrapper = mount(Textarea);
             const textarea = wrapper.find('textarea');
-            expect(textarea.classes().join(' ')).toContain('disabled:opacity-50');
-            expect(textarea.classes().join(' ')).toContain('disabled:cursor-not-allowed');
+            expect(textarea.classes().join(' ')).toContain(
+                'disabled:opacity-50',
+            );
+            expect(textarea.classes().join(' ')).toContain(
+                'disabled:cursor-not-allowed',
+            );
         });
     });
 
@@ -133,13 +149,17 @@ describe('Textarea', () => {
             });
 
             const textarea = wrapper.find('textarea');
-            expect(textarea.attributes('placeholder')).toBe('Enter description...');
+            expect(textarea.attributes('placeholder')).toBe(
+                'Enter description...',
+            );
         });
 
         it('should have placeholder styles', () => {
             const wrapper = mount(Textarea);
             const textarea = wrapper.find('textarea');
-            expect(textarea.classes().join(' ')).toContain('placeholder:text-muted-foreground');
+            expect(textarea.classes().join(' ')).toContain(
+                'placeholder:text-muted-foreground',
+            );
         });
     });
 
@@ -152,8 +172,10 @@ describe('Textarea', () => {
             });
 
             const textarea = wrapper.find('textarea');
-            // Textarea element will have the numeric value 
-            expect((textarea.element as HTMLTextAreaElement).value).toBe(42 as any);
+            // Textarea element will have the numeric value
+            expect((textarea.element as HTMLTextAreaElement).value).toBe(
+                42 as any,
+            );
         });
 
         it('should emit numeric value as string from textarea', async () => {
@@ -263,7 +285,9 @@ describe('Textarea', () => {
             });
 
             const textarea = wrapper.find('textarea');
-            expect(textarea.attributes('aria-describedby')).toBe('error-message');
+            expect(textarea.attributes('aria-describedby')).toBe(
+                'error-message',
+            );
         });
 
         it('should support aria-required', () => {
@@ -310,7 +334,9 @@ describe('Textarea', () => {
             });
 
             const textarea = wrapper.find('textarea');
-            expect((textarea.element as HTMLTextAreaElement).value).toBe(multilineText);
+            expect((textarea.element as HTMLTextAreaElement).value).toBe(
+                multilineText,
+            );
         });
 
         it('should handle special characters', async () => {
@@ -321,7 +347,9 @@ describe('Textarea', () => {
             });
 
             const textarea = wrapper.find('textarea');
-            expect((textarea.element as HTMLTextAreaElement).value).toBe('<script>alert("xss")</script>');
+            expect((textarea.element as HTMLTextAreaElement).value).toBe(
+                '<script>alert("xss")</script>',
+            );
         });
 
         it('should handle unicode characters', async () => {
@@ -332,7 +360,9 @@ describe('Textarea', () => {
             });
 
             const textarea = wrapper.find('textarea');
-            expect((textarea.element as HTMLTextAreaElement).value).toBe('你好 世界 🎉');
+            expect((textarea.element as HTMLTextAreaElement).value).toBe(
+                '你好 世界 🎉',
+            );
         });
 
         it('should handle very long text', async () => {
@@ -344,7 +374,9 @@ describe('Textarea', () => {
             });
 
             const textarea = wrapper.find('textarea');
-            expect((textarea.element as HTMLTextAreaElement).value).toBe(longText);
+            expect((textarea.element as HTMLTextAreaElement).value).toBe(
+                longText,
+            );
         });
 
         it('should handle text with tabs and line breaks', async () => {
@@ -356,7 +388,9 @@ describe('Textarea', () => {
             });
 
             const textarea = wrapper.find('textarea');
-            expect((textarea.element as HTMLTextAreaElement).value).toBe(textWithFormatting);
+            expect((textarea.element as HTMLTextAreaElement).value).toBe(
+                textWithFormatting,
+            );
         });
     });
 

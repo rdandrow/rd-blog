@@ -1,7 +1,7 @@
-import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
-import { defineComponent, ref, h } from 'vue';
 import { useClickOutside } from '@/composables/useClickOutside';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, ref } from 'vue';
 
 describe('useClickOutside', () => {
     let targetElement: HTMLElement;
@@ -10,13 +10,13 @@ describe('useClickOutside', () => {
     beforeEach(() => {
         // Create DOM elements for testing
         document.body.innerHTML = '';
-        
+
         targetElement = document.createElement('div');
         targetElement.id = 'target';
-        
+
         outsideElement = document.createElement('div');
         outsideElement.id = 'outside';
-        
+
         document.body.appendChild(targetElement);
         document.body.appendChild(outsideElement);
     });
@@ -35,7 +35,9 @@ describe('useClickOutside', () => {
         const wrapper = mount(TestComponent);
 
         // Click outside
-        outsideElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        outsideElement.dispatchEvent(
+            new MouseEvent('click', { bubbles: true }),
+        );
 
         expect(callback).toHaveBeenCalledTimes(1);
 
@@ -98,7 +100,9 @@ describe('useClickOutside', () => {
         const wrapper = mount(TestComponent);
 
         // Click anywhere
-        outsideElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        outsideElement.dispatchEvent(
+            new MouseEvent('click', { bubbles: true }),
+        );
 
         // When element is null, callback should NOT be called (element.contains() won't run)
         expect(callback).not.toHaveBeenCalled();
@@ -108,11 +112,11 @@ describe('useClickOutside', () => {
 
     it('should work with nested elements', async () => {
         const callback = vi.fn();
-        
+
         const nestedChild = document.createElement('span');
         nestedChild.id = 'nested';
         targetElement.appendChild(nestedChild);
-        
+
         const targetRef = ref<HTMLElement | null>(targetElement);
 
         const TestComponent = defineComponent({
@@ -129,7 +133,9 @@ describe('useClickOutside', () => {
         expect(callback).not.toHaveBeenCalled();
 
         // Click outside
-        outsideElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        outsideElement.dispatchEvent(
+            new MouseEvent('click', { bubbles: true }),
+        );
         expect(callback).toHaveBeenCalledTimes(1);
 
         wrapper.unmount();
@@ -138,7 +144,10 @@ describe('useClickOutside', () => {
     it('should clean up event listener on unmount', async () => {
         const callback = vi.fn();
         const targetRef = ref<HTMLElement | null>(targetElement);
-        const removeEventListenerSpy = vi.spyOn(document, 'removeEventListener');
+        const removeEventListenerSpy = vi.spyOn(
+            document,
+            'removeEventListener',
+        );
 
         const TestComponent = defineComponent({
             setup() {
@@ -153,7 +162,7 @@ describe('useClickOutside', () => {
         expect(removeEventListenerSpy).toHaveBeenCalledWith(
             'click',
             expect.any(Function),
-            true
+            true,
         );
 
         removeEventListenerSpy.mockRestore();
@@ -177,7 +186,7 @@ describe('useClickOutside', () => {
         expect(addEventListenerSpy).toHaveBeenCalledWith(
             'click',
             expect.any(Function),
-            true
+            true,
         );
 
         addEventListenerSpy.mockRestore();
@@ -199,7 +208,9 @@ describe('useClickOutside', () => {
 
         // Rapid clicks outside
         for (let i = 0; i < 10; i++) {
-            outsideElement.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            outsideElement.dispatchEvent(
+                new MouseEvent('click', { bubbles: true }),
+            );
         }
 
         expect(callback).toHaveBeenCalledTimes(10);

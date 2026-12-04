@@ -1,11 +1,15 @@
 import Drafts from '@/pages/Admin/BlogPosts/Drafts.vue';
+import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { router } from '@inertiajs/vue3';
 
 // Mock Inertia
 vi.mock('@inertiajs/vue3', () => ({
-    Head: { name: 'Head', template: '<div data-testid="head">{{ title }}</div>', props: ['title'] },
+    Head: {
+        name: 'Head',
+        template: '<div data-testid="head">{{ title }}</div>',
+        props: ['title'],
+    },
     Link: {
         name: 'Link',
         template: '<a :href="href" :class="classValue"><slot /></a>',
@@ -74,8 +78,16 @@ describe('Drafts Page', () => {
         ],
         links: [
             { label: 'Previous', url: null },
-            { label: '1', url: '/admin/blog-posts/drafts?page=1', active: true },
-            { label: '2', url: '/admin/blog-posts/drafts?page=2', active: false },
+            {
+                label: '1',
+                url: '/admin/blog-posts/drafts?page=1',
+                active: true,
+            },
+            {
+                label: '2',
+                url: '/admin/blog-posts/drafts?page=2',
+                active: false,
+            },
             { label: 'Next', url: '/admin/blog-posts/drafts?page=2' },
         ],
         meta: {},
@@ -124,7 +136,9 @@ describe('Drafts Page', () => {
                 props: { posts: mockPosts },
             });
 
-            expect(wrapper.text()).toContain('View and manage your unpublished blog posts');
+            expect(wrapper.text()).toContain(
+                'View and manage your unpublished blog posts',
+            );
         });
 
         it('should render new post button', () => {
@@ -133,7 +147,9 @@ describe('Drafts Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const newPostLink = links.find(l => l.text().includes('New Post'));
+            const newPostLink = links.find((l) =>
+                l.text().includes('New Post'),
+            );
             expect(newPostLink).toBeTruthy();
             expect(newPostLink?.props('href')).toBe('/admin/blog-posts/create');
         });
@@ -173,7 +189,9 @@ describe('Drafts Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const createLink = links.find(l => l.text().includes('Create Your First Post'));
+            const createLink = links.find((l) =>
+                l.text().includes('Create Your First Post'),
+            );
             expect(createLink).toBeTruthy();
         });
 
@@ -182,7 +200,9 @@ describe('Drafts Page', () => {
                 props: { posts: { data: [], links: [], meta: {} } },
             });
 
-            expect(wrapper.text()).toContain('All your unpublished posts will appear here');
+            expect(wrapper.text()).toContain(
+                'All your unpublished posts will appear here',
+            );
         });
     });
 
@@ -202,7 +222,9 @@ describe('Drafts Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const titleLink = links.find(l => l.text().includes('My First Draft'));
+            const titleLink = links.find((l) =>
+                l.text().includes('My First Draft'),
+            );
             expect(titleLink?.props('href')).toBe('/admin/blog-posts/1');
         });
 
@@ -267,7 +289,9 @@ describe('Drafts Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const viewLinks = links.filter(l => l.props('href')?.includes('/admin/blog-posts/'));
+            const viewLinks = links.filter((l) =>
+                l.props('href')?.includes('/admin/blog-posts/'),
+            );
             expect(viewLinks.length).toBeGreaterThan(0);
         });
 
@@ -277,7 +301,9 @@ describe('Drafts Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const editLink = links.find(l => l.props('href')?.includes('/edit'));
+            const editLink = links.find((l) =>
+                l.props('href')?.includes('/edit'),
+            );
             expect(editLink).toBeTruthy();
         });
 
@@ -327,7 +353,9 @@ describe('Drafts Page', () => {
             const vm = wrapper.vm as any;
             vm.deletePost(mockPosts.data[0]);
 
-            expect(global.confirm).toHaveBeenCalledWith('Are you sure you want to delete this draft?');
+            expect(global.confirm).toHaveBeenCalledWith(
+                'Are you sure you want to delete this draft?',
+            );
             expect(router.delete).toHaveBeenCalledWith('/admin/blog-posts/1');
         });
 
@@ -355,8 +383,8 @@ describe('Drafts Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const paginationLinks = links.filter(l =>
-                l.props('href')?.toString().includes('?page=')
+            const paginationLinks = links.filter((l) =>
+                l.props('href')?.toString().includes('?page='),
             );
             expect(paginationLinks.length).toBeGreaterThan(0);
         });
@@ -386,8 +414,8 @@ describe('Drafts Page', () => {
 
             // Verify pagination is rendered with multiple page links
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const pageLinks = links.filter(l =>
-                l.props('href')?.toString().includes('?page=')
+            const pageLinks = links.filter((l) =>
+                l.props('href')?.toString().includes('?page='),
             );
 
             // Should have at least 2 page number links

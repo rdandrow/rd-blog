@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { mount } from '@vue/test-utils';
 import Icon from '@/components/Icon.vue';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 
 describe('Icon', () => {
     describe('rendering', () => {
@@ -237,7 +237,9 @@ describe('Icon', () => {
             await wrapper.setProps({ class: 'text-red-500' });
 
             expect(wrapper.find('svg').classes()).toContain('text-red-500');
-            expect(wrapper.find('svg').classes()).not.toContain('text-blue-500');
+            expect(wrapper.find('svg').classes()).not.toContain(
+                'text-blue-500',
+            );
         });
     });
 

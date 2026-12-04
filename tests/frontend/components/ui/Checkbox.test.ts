@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { mount } from '@vue/test-utils';
 import Checkbox from '@/components/ui/checkbox/Checkbox.vue';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 
 describe('Checkbox', () => {
     describe('rendering', () => {
@@ -11,7 +11,9 @@ describe('Checkbox', () => {
 
         it('should have correct data-slot attribute', () => {
             const wrapper = mount(Checkbox);
-            expect(wrapper.find('[data-slot="checkbox"]').attributes('data-slot')).toBe('checkbox');
+            expect(
+                wrapper.find('[data-slot="checkbox"]').attributes('data-slot'),
+            ).toBe('checkbox');
         });
 
         it('should render as a button element', () => {
@@ -28,7 +30,9 @@ describe('Checkbox', () => {
                     class: 'custom-class',
                 },
             });
-            expect(wrapper.find('[data-slot="checkbox"]').classes()).toContain('custom-class');
+            expect(wrapper.find('[data-slot="checkbox"]').classes()).toContain(
+                'custom-class',
+            );
         });
 
         it('should merge custom classes with default classes', () => {
@@ -44,49 +48,73 @@ describe('Checkbox', () => {
 
         it('should have default size class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('size-4');
         });
 
         it('should have shrink-0 class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('shrink-0');
         });
 
         it('should have rounded corners', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('rounded-[4px]');
         });
 
         it('should have border class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('border');
         });
 
         it('should have border-input class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('border-input');
         });
 
         it('should have shadow class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('shadow-xs');
         });
 
         it('should have transition class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('transition-shadow');
         });
 
         it('should have peer class for label interaction', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('peer');
         });
     });
@@ -94,19 +122,30 @@ describe('Checkbox', () => {
     describe('checked state styling', () => {
         it('should have data-checked background color class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('data-[state=checked]:bg-primary');
         });
 
         it('should have data-checked text color class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
-            expect(classes).toContain('data-[state=checked]:text-primary-foreground');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
+            expect(classes).toContain(
+                'data-[state=checked]:text-primary-foreground',
+            );
         });
 
         it('should have data-checked border color class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('data-[state=checked]:border-primary');
         });
     });
@@ -114,25 +153,37 @@ describe('Checkbox', () => {
     describe('focus styling', () => {
         it('should have focus-visible border class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('focus-visible:border-ring');
         });
 
         it('should have focus-visible ring class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('focus-visible:ring-ring/50');
         });
 
         it('should have focus-visible ring size class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('focus-visible:ring-[3px]');
         });
 
         it('should have outline-none class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('outline-none');
         });
     });
@@ -140,19 +191,28 @@ describe('Checkbox', () => {
     describe('validation styling', () => {
         it('should have aria-invalid ring class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('aria-invalid:ring-destructive/20');
         });
 
         it('should have aria-invalid border class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('aria-invalid:border-destructive');
         });
 
         it('should have dark mode aria-invalid ring class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('dark:aria-invalid:ring-destructive/40');
         });
     });
@@ -160,13 +220,19 @@ describe('Checkbox', () => {
     describe('disabled styling', () => {
         it('should have disabled cursor class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('disabled:cursor-not-allowed');
         });
 
         it('should have disabled opacity class', () => {
             const wrapper = mount(Checkbox);
-            const classes = wrapper.find('[data-slot="checkbox"]').classes().join(' ');
+            const classes = wrapper
+                .find('[data-slot="checkbox"]')
+                .classes()
+                .join(' ');
             expect(classes).toContain('disabled:opacity-50');
         });
     });
@@ -216,7 +282,9 @@ describe('Checkbox', () => {
                 },
             });
             // The checked attribute should be present on the element
-            expect(wrapper.find('[data-slot="checkbox"]').attributes('checked')).toBeDefined();
+            expect(
+                wrapper.find('[data-slot="checkbox"]').attributes('checked'),
+            ).toBeDefined();
         });
 
         it('should accept disabled prop', () => {

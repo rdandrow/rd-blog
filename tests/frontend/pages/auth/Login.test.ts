@@ -1,5 +1,5 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Login from '@/pages/auth/Login.vue';
 import { usePage } from '@inertiajs/vue3';
@@ -9,7 +9,8 @@ vi.mock('@inertiajs/vue3', () => ({
     Head: { name: 'Head', template: '<head><slot /></head>' },
     Form: {
         name: 'Form',
-        template: '<form><slot v-bind="{ errors: {}, processing: false, clearErrors: () => {} }" /></form>',
+        template:
+            '<form><slot v-bind="{ errors: {}, processing: false, clearErrors: () => {} }" /></form>',
         props: ['resetOnSuccess'],
     },
     usePage: vi.fn(),
@@ -18,7 +19,8 @@ vi.mock('@inertiajs/vue3', () => ({
 vi.mock('@/layouts/AuthLayout.vue', () => ({
     default: {
         name: 'AuthBase',
-        template: '<div class="auth-base"><h1>{{ title }}</h1><p>{{ description }}</p><slot /></div>',
+        template:
+            '<div class="auth-base"><h1>{{ title }}</h1><p>{{ description }}</p><slot /></div>',
         props: ['title', 'description'],
     },
 }));
@@ -42,7 +44,8 @@ vi.mock('@/components/TextLink.vue', () => ({
 vi.mock('@/components/ui/button', () => ({
     Button: {
         name: 'Button',
-        template: '<button type="button" :disabled="disabled" :tabindex="tabindex"><slot /></button>',
+        template:
+            '<button type="button" :disabled="disabled" :tabindex="tabindex"><slot /></button>',
         props: ['type', 'class', 'tabindex', 'disabled'],
     },
 }));
@@ -50,7 +53,8 @@ vi.mock('@/components/ui/button', () => ({
 vi.mock('@/components/ui/checkbox', () => ({
     Checkbox: {
         name: 'Checkbox',
-        template: '<input type="checkbox" :id="id" :name="name" :tabindex="tabindex" />',
+        template:
+            '<input type="checkbox" :id="id" :name="name" :tabindex="tabindex" />',
         props: {
             id: String,
             name: String,
@@ -62,7 +66,8 @@ vi.mock('@/components/ui/checkbox', () => ({
 vi.mock('@/components/ui/input', () => ({
     Input: {
         name: 'Input',
-        template: '<input :type="type" :id="id" :name="name" :value="modelValue" :required="required" :autofocus="autofocus" :tabindex="tabindex" :autocomplete="autocomplete" :placeholder="placeholder" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+        template:
+            '<input :type="type" :id="id" :name="name" :value="modelValue" :required="required" :autofocus="autofocus" :tabindex="tabindex" :autocomplete="autocomplete" :placeholder="placeholder" @input="$emit(\'update:modelValue\', $event.target.value)" />',
         props: {
             id: String,
             type: String,
@@ -83,7 +88,7 @@ vi.mock('@/components/ui/label', () => ({
     Label: {
         name: 'Label',
         template: '<label><slot /></label>',
-        props: {}, 
+        props: {},
     },
 }));
 
@@ -137,7 +142,9 @@ describe('Auth Login Page', () => {
             });
 
             expect(wrapper.text()).toContain('Log in to your account');
-            expect(wrapper.text()).toContain('Enter your email and password below to log in');
+            expect(wrapper.text()).toContain(
+                'Enter your email and password below to log in',
+            );
         });
 
         it('should render email input field', () => {
@@ -255,7 +262,9 @@ describe('Auth Login Page', () => {
                 },
             });
 
-            expect(wrapper.text()).toContain('Your password has been reset successfully.');
+            expect(wrapper.text()).toContain(
+                'Your password has been reset successfully.',
+            );
         });
 
         it('should not display status message when not provided', () => {
@@ -316,7 +325,9 @@ describe('Auth Login Page', () => {
             const passwordInput = wrapper.find('#password');
 
             expect(emailInput.attributes('autocomplete')).toBe('email');
-            expect(passwordInput.attributes('autocomplete')).toBe('current-password');
+            expect(passwordInput.attributes('autocomplete')).toBe(
+                'current-password',
+            );
         });
 
         it('should have correct tabindex order', () => {
@@ -418,7 +429,9 @@ describe('Auth Login Page', () => {
             const emailInput = wrapper.find('#email');
             const passwordInput = wrapper.find('#password');
 
-            expect(emailInput.attributes('placeholder')).toBe('email@example.com');
+            expect(emailInput.attributes('placeholder')).toBe(
+                'email@example.com',
+            );
             expect(passwordInput.attributes('placeholder')).toBe('Password');
         });
     });

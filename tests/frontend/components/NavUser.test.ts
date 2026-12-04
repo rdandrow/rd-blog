@@ -76,7 +76,8 @@ describe('NavUser', () => {
     // Helper to create wrapper with SidebarProvider context
     const createWrapper = (props = {}) => {
         return mount({
-            template: '<SidebarProvider><NavUser v-bind="$attrs" /></SidebarProvider>',
+            template:
+                '<SidebarProvider><NavUser v-bind="$attrs" /></SidebarProvider>',
             components: { SidebarProvider, NavUser },
             attrs: props,
         });
@@ -123,8 +124,12 @@ describe('NavUser', () => {
         it('renders SidebarMenuButton with correct classes', () => {
             const wrapper = createWrapper();
             const button = wrapper.findComponent(SidebarMenuButton);
-            expect(button.classes()).toContain('data-[state=open]:bg-sidebar-accent');
-            expect(button.classes()).toContain('data-[state=open]:text-sidebar-accent-foreground');
+            expect(button.classes()).toContain(
+                'data-[state=open]:bg-sidebar-accent',
+            );
+            expect(button.classes()).toContain(
+                'data-[state=open]:text-sidebar-accent-foreground',
+            );
         });
 
         it('renders SidebarMenuButton with data-test attribute', () => {
@@ -172,7 +177,9 @@ describe('NavUser', () => {
     describe('Dropdown Menu Content', () => {
         it('renders DropdownMenuContent', () => {
             const wrapper = createWrapper();
-            expect(wrapper.findComponent(DropdownMenuContent).exists()).toBe(true);
+            expect(wrapper.findComponent(DropdownMenuContent).exists()).toBe(
+                true,
+            );
         });
 
         it('renders DropdownMenuContent with styling', () => {
@@ -197,7 +204,9 @@ describe('NavUser', () => {
         it('renders UserMenuContent in dropdown', () => {
             const wrapper = createWrapper();
             // Component structure is correct if no errors thrown
-            expect(wrapper.findComponent(DropdownMenuContent).exists()).toBe(true);
+            expect(wrapper.findComponent(DropdownMenuContent).exists()).toBe(
+                true,
+            );
         });
 
         it('passes user data to menu content', () => {

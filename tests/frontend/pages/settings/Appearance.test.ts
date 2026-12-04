@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
-import { mount } from '@vue/test-utils';
 import Appearance from '@/pages/settings/Appearance.vue';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it, vi } from 'vitest';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
@@ -75,7 +75,9 @@ describe('Appearance Settings Page', () => {
         it('should render within SettingsLayout', () => {
             const wrapper = mount(Appearance);
 
-            const settingsLayout = wrapper.find('[data-testid="settings-layout"]');
+            const settingsLayout = wrapper.find(
+                '[data-testid="settings-layout"]',
+            );
             expect(settingsLayout.exists()).toBe(true);
         });
 
@@ -85,7 +87,9 @@ describe('Appearance Settings Page', () => {
             const heading = wrapper.findComponent({ name: 'HeadingSmall' });
             expect(heading.exists()).toBe(true);
             expect(heading.props('title')).toBe('Appearance settings');
-            expect(heading.props('description')).toBe("Update your account's appearance settings");
+            expect(heading.props('description')).toBe(
+                "Update your account's appearance settings",
+            );
         });
 
         it('should render AppearanceTabs component', () => {
@@ -133,8 +137,10 @@ describe('Appearance Settings Page', () => {
 
             // SettingsLayout should be inside AppLayout
             const appLayout = wrapper.find('[data-testid="app-layout"]');
-            const settingsLayout = appLayout.find('[data-testid="settings-layout"]');
-            
+            const settingsLayout = appLayout.find(
+                '[data-testid="settings-layout"]',
+            );
+
             expect(settingsLayout.exists()).toBe(true);
         });
     });

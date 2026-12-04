@@ -1,6 +1,6 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { mount } from '@vue/test-utils';
 import Profile from '@/pages/settings/Profile.vue';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
@@ -11,7 +11,8 @@ vi.mock('@inertiajs/vue3', () => ({
     },
     Form: {
         name: 'Form',
-        template: '<form><slot v-bind="{ errors: {}, processing: false, recentlySuccessful: false }" /></form>',
+        template:
+            '<form><slot v-bind="{ errors: {}, processing: false, recentlySuccessful: false }" /></form>',
         props: ['options', 'resetOnSuccess', 'resetOnError'],
     },
     Link: {
@@ -89,15 +90,25 @@ vi.mock('@/components/ui/button', () => ({
 vi.mock('@/components/ui/input', () => ({
     Input: {
         name: 'Input',
-        template: '<input :id="id" :name="name" :type="type" :placeholder="placeholder" :autocomplete="autocomplete" :default-value="defaultValue" :required="required" />',
-        props: ['id', 'name', 'type', 'placeholder', 'autocomplete', 'defaultValue', 'required'],
+        template:
+            '<input :id="id" :name="name" :type="type" :placeholder="placeholder" :autocomplete="autocomplete" :default-value="defaultValue" :required="required" />',
+        props: [
+            'id',
+            'name',
+            'type',
+            'placeholder',
+            'autocomplete',
+            'defaultValue',
+            'required',
+        ],
     },
 }));
 
 vi.mock('@/components/ui/textarea', () => ({
     Textarea: {
         name: 'Textarea',
-        template: '<textarea :id="id" :name="name" :rows="rows" :placeholder="placeholder" :default-value="defaultValue"></textarea>',
+        template:
+            '<textarea :id="id" :name="name" :rows="rows" :placeholder="placeholder" :default-value="defaultValue"></textarea>',
         props: ['id', 'name', 'rows', 'placeholder', 'defaultValue'],
     },
 }));
@@ -160,7 +171,9 @@ describe('Profile Settings Page', () => {
                 props: { mustVerifyEmail: false },
             });
 
-            const settingsLayout = wrapper.find('[data-testid="settings-layout"]');
+            const settingsLayout = wrapper.find(
+                '[data-testid="settings-layout"]',
+            );
             expect(settingsLayout.exists()).toBe(true);
         });
 
@@ -172,7 +185,9 @@ describe('Profile Settings Page', () => {
             const heading = wrapper.findComponent({ name: 'HeadingSmall' });
             expect(heading.exists()).toBe(true);
             expect(heading.props('title')).toBe('Profile information');
-            expect(heading.props('description')).toBe('Update your name and email address');
+            expect(heading.props('description')).toBe(
+                'Update your name and email address',
+            );
         });
 
         it('should render Form component', () => {
@@ -235,7 +250,9 @@ describe('Profile Settings Page', () => {
             });
 
             const emailInput = wrapper.find('input#email');
-            expect(emailInput.attributes('default-value')).toBe('test@example.com');
+            expect(emailInput.attributes('default-value')).toBe(
+                'test@example.com',
+            );
         });
 
         it('should render website field', () => {
@@ -254,7 +271,9 @@ describe('Profile Settings Page', () => {
             });
 
             const websiteInput = wrapper.find('input#website');
-            expect(websiteInput.attributes('default-value')).toBe('https://example.com');
+            expect(websiteInput.attributes('default-value')).toBe(
+                'https://example.com',
+            );
         });
 
         it('should show website helper text', () => {
@@ -263,7 +282,9 @@ describe('Profile Settings Page', () => {
             });
 
             expect(wrapper.text()).toContain('protocol is optional');
-            expect(wrapper.text()).toContain('https:// will be added automatically');
+            expect(wrapper.text()).toContain(
+                'https:// will be added automatically',
+            );
         });
 
         it('should have labels for all basic fields', () => {
@@ -273,8 +294,8 @@ describe('Profile Settings Page', () => {
 
             const labels = wrapper.findAllComponents({ name: 'Label' });
             expect(labels.length).toBeGreaterThanOrEqual(3);
-            
-            const labelTexts = labels.map(l => l.text());
+
+            const labelTexts = labels.map((l) => l.text());
             expect(labelTexts).toContain('Name');
             expect(labelTexts).toContain('Email address');
             expect(labelTexts).toContain('Website');
@@ -359,7 +380,9 @@ describe('Profile Settings Page', () => {
                 props: { mustVerifyEmail: false },
             });
 
-            expect(wrapper.text()).toContain('This will be displayed on your author profile page');
+            expect(wrapper.text()).toContain(
+                'This will be displayed on your author profile page',
+            );
         });
     });
 
@@ -369,7 +392,9 @@ describe('Profile Settings Page', () => {
                 props: { mustVerifyEmail: true },
             });
 
-            expect(wrapper.text()).not.toContain('Your email address is unverified');
+            expect(wrapper.text()).not.toContain(
+                'Your email address is unverified',
+            );
         });
 
         it('should show verification message for unverified email', async () => {
@@ -392,7 +417,9 @@ describe('Profile Settings Page', () => {
                 props: { mustVerifyEmail: true },
             });
 
-            expect(wrapper.text()).toContain('Your email address is unverified');
+            expect(wrapper.text()).toContain(
+                'Your email address is unverified',
+            );
         });
 
         it('should show resend verification link', async () => {
@@ -417,7 +444,9 @@ describe('Profile Settings Page', () => {
 
             const link = wrapper.findComponent({ name: 'Link' });
             expect(link.exists()).toBe(true);
-            expect(link.text()).toContain('Click here to resend the verification email');
+            expect(link.text()).toContain(
+                'Click here to resend the verification email',
+            );
         });
 
         it('should show verification sent status message', async () => {
@@ -437,10 +466,15 @@ describe('Profile Settings Page', () => {
             });
 
             const wrapper = mount(Profile, {
-                props: { mustVerifyEmail: true, status: 'verification-link-sent' },
+                props: {
+                    mustVerifyEmail: true,
+                    status: 'verification-link-sent',
+                },
             });
 
-            expect(wrapper.text()).toContain('A new verification link has been sent');
+            expect(wrapper.text()).toContain(
+                'A new verification link has been sent',
+            );
         });
 
         it('should not show verification sent message without status', async () => {
@@ -463,7 +497,9 @@ describe('Profile Settings Page', () => {
                 props: { mustVerifyEmail: true },
             });
 
-            expect(wrapper.text()).not.toContain('A new verification link has been sent');
+            expect(wrapper.text()).not.toContain(
+                'A new verification link has been sent',
+            );
         });
     });
 
@@ -576,13 +612,19 @@ describe('Profile Settings Page', () => {
                 props: { mustVerifyEmail: false },
             });
 
-            const nameLabel = wrapper.findAll('label').find(l => l.attributes('for') === 'name');
+            const nameLabel = wrapper
+                .findAll('label')
+                .find((l) => l.attributes('for') === 'name');
             expect(nameLabel).toBeDefined();
 
-            const emailLabel = wrapper.findAll('label').find(l => l.attributes('for') === 'email');
+            const emailLabel = wrapper
+                .findAll('label')
+                .find((l) => l.attributes('for') === 'email');
             expect(emailLabel).toBeDefined();
 
-            const websiteLabel = wrapper.findAll('label').find(l => l.attributes('for') === 'website');
+            const websiteLabel = wrapper
+                .findAll('label')
+                .find((l) => l.attributes('for') === 'website');
             expect(websiteLabel).toBeDefined();
         });
 
@@ -607,7 +649,7 @@ describe('Profile Settings Page', () => {
             });
 
             const inputs = wrapper.findAll('input');
-            inputs.forEach(input => {
+            inputs.forEach((input) => {
                 expect(input.attributes('placeholder')).toBeTruthy();
             });
         });

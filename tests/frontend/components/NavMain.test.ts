@@ -27,7 +27,8 @@ vi.mock('@/components/ui/sidebar', () => ({
     SidebarGroup: {
         name: 'SidebarGroup',
         props: ['class'],
-        template: '<div data-test="sidebar-group" :class="$props.class"><slot /></div>',
+        template:
+            '<div data-test="sidebar-group" :class="$props.class"><slot /></div>',
     },
     SidebarGroupLabel: {
         name: 'SidebarGroupLabel',
@@ -53,7 +54,9 @@ vi.mock('@/lib/utils', async () => {
     const actual = await vi.importActual('@/lib/utils');
     return {
         ...actual,
-        urlIsActive: vi.fn((href: string, currentUrl: string) => href === currentUrl),
+        urlIsActive: vi.fn(
+            (href: string, currentUrl: string) => href === currentUrl,
+        ),
     };
 });
 
@@ -90,14 +93,14 @@ describe('NavMain', () => {
     describe('Rendering', () => {
         it('renders the component', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             expect(wrapper.exists()).toBe(true);
         });
 
         it('renders SidebarGroup with correct classes', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const group = wrapper.findComponent(SidebarGroup);
             expect(group.exists()).toBe(true);
@@ -107,7 +110,7 @@ describe('NavMain', () => {
 
         it('renders SidebarGroupLabel', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const label = wrapper.findComponent(SidebarGroupLabel);
             expect(label.exists()).toBe(true);
@@ -115,7 +118,7 @@ describe('NavMain', () => {
 
         it('displays "Platform" label', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const label = wrapper.findComponent(SidebarGroupLabel);
             expect(label.text()).toBe('Platform');
@@ -123,7 +126,7 @@ describe('NavMain', () => {
 
         it('renders SidebarMenu', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             expect(wrapper.findComponent(SidebarMenu).exists()).toBe(true);
         });
@@ -132,7 +135,7 @@ describe('NavMain', () => {
     describe('Menu Items', () => {
         it('renders correct number of menu items', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             // Check via text content since components are deeply nested
             expect(wrapper.text()).toContain('Dashboard');
@@ -142,17 +145,17 @@ describe('NavMain', () => {
 
         it('renders all menu item titles', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const text = wrapper.text();
-            mockItems.forEach(item => {
+            mockItems.forEach((item) => {
                 expect(text).toContain(item.title);
             });
         });
 
         it('renders Link component for each item', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const links = wrapper.findAll('a');
             expect(links.length).toBeGreaterThanOrEqual(3);
@@ -160,10 +163,10 @@ describe('NavMain', () => {
 
         it('sets correct href for each link', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const links = wrapper.findAll('a');
-            const hrefs = links.map(link => link.attributes('href'));
+            const hrefs = links.map((link) => link.attributes('href'));
             expect(hrefs).toContain('/dashboard');
             expect(hrefs).toContain('/profile');
             expect(hrefs).toContain('/settings');
@@ -177,7 +180,10 @@ describe('NavMain', () => {
             });
 
             // urlIsActive is called for each item to determine active state
-            expect(urlIsActive).toHaveBeenCalledWith('/dashboard', '/dashboard');
+            expect(urlIsActive).toHaveBeenCalledWith(
+                '/dashboard',
+                '/dashboard',
+            );
             expect(urlIsActive).toHaveBeenCalledWith('/profile', '/dashboard');
             expect(urlIsActive).toHaveBeenCalledWith('/settings', '/dashboard');
         });
@@ -195,7 +201,7 @@ describe('NavMain', () => {
     describe('Tooltip', () => {
         it('renders with tooltip attribute for accessibility', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             // Tooltip is set via props, component renders successfully
             expect(wrapper.exists()).toBe(true);
@@ -206,14 +212,14 @@ describe('NavMain', () => {
     describe('Empty State', () => {
         it('renders with empty items array', () => {
             const wrapper = createWrapper({
-                items: []
+                items: [],
             });
             expect(wrapper.exists()).toBe(true);
         });
 
         it('renders no menu items when items array is empty', () => {
             const wrapper = createWrapper({
-                items: []
+                items: [],
             });
             // No menu item text should appear
             expect(wrapper.text()).toContain('Platform');
@@ -222,7 +228,7 @@ describe('NavMain', () => {
 
         it('still renders Platform label with empty items', () => {
             const wrapper = createWrapper({
-                items: []
+                items: [],
             });
             expect(wrapper.text()).toContain('Platform');
         });
@@ -231,7 +237,7 @@ describe('NavMain', () => {
     describe('Props', () => {
         it('accepts items prop', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             // Component renders correctly with items
             expect(wrapper.exists()).toBe(true);
@@ -240,7 +246,7 @@ describe('NavMain', () => {
 
         it('requires items prop', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             expect(wrapper.props()).toHaveProperty('items');
         });
@@ -249,10 +255,10 @@ describe('NavMain', () => {
     describe('Key Attribute', () => {
         it('uses item title as key', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             // Vue uses keys internally, we verify items render correctly
-            mockItems.forEach(item => {
+            mockItems.forEach((item) => {
                 expect(wrapper.text()).toContain(item.title);
             });
         });
@@ -269,7 +275,7 @@ describe('NavMain', () => {
             ];
 
             const wrapper = createWrapper({
-                items: singleItem
+                items: singleItem,
             });
 
             expect(wrapper.text()).toContain('Home');
@@ -286,12 +292,12 @@ describe('NavMain', () => {
             }));
 
             const wrapper = createWrapper({
-                items: manyItems
+                items: manyItems,
             });
 
             // Verify all items render
             const text = wrapper.text();
-            manyItems.forEach(item => {
+            manyItems.forEach((item) => {
                 expect(text).toContain(item.title);
             });
         });

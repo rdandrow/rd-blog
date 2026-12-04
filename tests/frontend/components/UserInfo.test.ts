@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { mount } from '@vue/test-utils';
 import UserInfo from '@/components/UserInfo.vue';
 import type { User } from '@/types';
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
 
 describe('UserInfo', () => {
     const mockUser: User = {
@@ -67,7 +67,9 @@ describe('UserInfo', () => {
 
             const img = wrapper.find('img');
             expect(img.exists()).toBe(true);
-            expect(img.attributes('src')).toBe('https://example.com/avatar.jpg');
+            expect(img.attributes('src')).toBe(
+                'https://example.com/avatar.jpg',
+            );
             expect(img.attributes('alt')).toBe('John Doe');
         });
 
@@ -241,7 +243,9 @@ describe('UserInfo', () => {
                 },
             });
 
-            expect(wrapper.text()).toContain('verylongemailaddress@verylongdomainname.example.com');
+            expect(wrapper.text()).toContain(
+                'verylongemailaddress@verylongdomainname.example.com',
+            );
             expect(wrapper.find('.truncate.text-xs').exists()).toBe(true);
         });
 

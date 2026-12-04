@@ -61,8 +61,9 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 - **Scoped runs:** n/a (single application, not a monorepo).
 - **E2E:** n/a in CI yet (roadmap Phase 4). Local browser checks: see **Browser**.
 - **Types / lint / format:** `npm run types` (vue-tsc), `npm run lint:check` (ESLint;
-  `npm run lint` fixes), `npm run format:check` (Prettier on `resources/`;
-  `npm run format` writes), `vendor/bin/pint --test` (`vendor/bin/pint` writes).
+  `npm run lint` fixes), `npm run format:check` (Prettier on `resources/`,
+  `tests/frontend/`, and `tests/browser/`; `npm run format` writes),
+  `vendor/bin/pint --test` (`vendor/bin/pint` writes).
 - **Generated code:** Wayfinder writes `resources/js/{actions,routes,wayfinder}`
   (gitignored) during Vite runs. On a fresh clone or in CI, run
   `php artisan wayfinder:generate --with-form` before `npm run types` (worktrees: see
@@ -141,9 +142,12 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   real `/login` and 2FA pages (refuses unless `APP_ENV=local`). These are real dev
   database rows that show in admin lists and counts; a `master_admin` one counts toward
   the "at least one master admin must remain" guard, so prefer `admin` or `member`.
-  Never use a person's account (such as `local-admin@example.com`). The seeded users
-  have no 2FA confirmed, so a manual first login goes through 2FA setup: ask the user
-  to scan the QR code, or confirm it in `php artisan tinker`.
+  Never use a person's account (such as `local-admin@example.com`). About 45% of seeded
+  users, chosen at random, get fake confirmed 2FA (ROADMAP `DashboardSeeder` item),
+  and their login shows a challenge no code passes; the rest go through 2FA setup on
+  a manual first login: ask the user to scan the QR code, or confirm it in
+  `php artisan tinker`. The README's Quick Start has a command that clears an
+  account's 2FA.
 - **Viewports / themes:** desktop 1280×800 and phone 390×844, light and dark.
 - **Stale-build guard:** the config refuses to check :8000 unless `public/hot` exists
   and the Vite server it names answers; `BROWSER_ALLOW_BUILD=1` opts into checking a
@@ -173,13 +177,13 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   Dependabot PR needs `@dependabot rebase`, not "Update branch". After pushing,
   confirm both actually ran (`gh pr checks <n>`). "No checks reported" usually means
   the PR conflicts with `develop`: check `gh pr view <n> --json mergeable`, merge
-  `develop` in, and push again. PRs into other branches (stacked PRs) get no checks
-  yet (ROADMAP CI enhancements). `main` has its own ruleset, "main: release via PR":
-  PR required (merge commits only), both checks green, no force-push or deletion, no
-  bypass. It doesn't require the branch to be up to date, because each release's
-  merge commit exists only on `main`: `develop` falls one more commit "behind" `main`
-  with every release. That's expected; never merge `main` back into `develop` to
-  "fix" it.
+  `develop` in, and push again. Both workflows run on every PR whatever its base,
+  so stacked PRs get checks too; pushes run them only on `develop` and `main`.
+  `main` has its own ruleset, "main: release via PR": PR required (merge commits
+  only), both checks green, no force-push or deletion, no bypass. It doesn't require
+  the branch to be up to date, because each release's merge commit exists only on
+  `main`: `develop` falls one more commit "behind" `main` with every release. That's
+  expected; never merge `main` back into `develop` to "fix" it.
 - **Lighthouse / perf budgets:** n/a
 
 ## Dependencies
@@ -226,4 +230,35 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 Format: - YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <commit/PR/what happened>
 -->
 
-none yet
+- 2026-12-04 (kit-dev:work-step): the docs rule ("update CLAUDE.md, the README, and
+  the profile") depends on remembering which docs mention a change. Make it
+  mechanical: for each name the diff changes (scripts, workflow triggers, config
+  keys, versions), `git grep -n '<name>' -- '*.md'` and fix or confirm every hit in
+  the same PR. Evidence: #103 updated CLAUDE.md and the profile but missed the
+  README's CI-trigger line until a later audit.
+- 2026-12-04 (kit-dev:wrap-up, or a phase-end checklist): audit every README and doc
+  against the code once per phase (scripts that exist, versions, links, claims about
+  CI), delegated to a read-only auditor. A per-PR grep can't catch claims no diff
+  touches. Evidence: #103's audit found about 10 stale claims, including
+  "coverage thresholds are enforced" (never true) and a broken link.
+- 2026-12-04 (kit-dev:work-step, docs guidance): don't write numbers that change with
+  every PR (test counts, durations) or facts copied from config (schedules, versions)
+  into docs. Link to the source file; put counts in the PR test plan, where they're
+  dated. Evidence: every hard-coded count in rd-blog was stale (912 and 906 vs 994),
+  and the README said Dependabot ran weekly when it's monthly.
+- 2026-12-04 (kit-dev:work-step, formatting commits): a reformat isn't automatically
+  behavior-free. Plugins such as prettier-plugin-organize-imports remove and reorder
+  imports. Compare each file's imported names before and after, and run the tests.
+  Evidence: #103's `tests/frontend` reformat, checked with an import-diff script.
+- 2026-12-04 (new: kit-testing:mutation-testing): scoped mutation runs (`pest --mutate`,
+  Stryker, Infection) on the classes a change touches; the coverage-driver
+  requirement; telling equivalent mutants from missing tests; a CI check on changed
+  files. `review-tests`' `mutate.sh` only covers hand-picked single-line mutations.
+  Evidence: ROADMAP Phase 1 step 1 and the Phase 2 CI item; no local coverage driver.
+- 2026-12-04 (new: kit-ci:static-analysis): adopting PHPStan/Larastan, `tsc --strict`,
+  or mypy: a starting level, a baseline that may only shrink, and raising the level
+  one PR at a time. Evidence: ROADMAP Phase 1 Larastan item.
+- 2026-12-04 (new: kit-dev:prune): prove code is dead before deleting it (routes,
+  container bindings, dynamic calls, config), delete tests that exist only for it,
+  and remove schema through a new migration with a CI rollback check. Evidence:
+  ROADMAP Phase 2 (HasBatchOperations, ExplainQuery, index migrations).

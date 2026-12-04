@@ -18,7 +18,8 @@ vi.mock('@/routes/profile', () => ({
 vi.mock('@inertiajs/vue3', () => ({
     Link: {
         name: 'Link',
-        template: '<a :href="href" @click="$emit(\'click\', $event)"><slot /></a>',
+        template:
+            '<a :href="href" @click="$emit(\'click\', $event)"><slot /></a>',
         props: ['href', 'as', 'prefetch'],
         emits: ['click'],
     },
@@ -32,7 +33,8 @@ vi.mock('@/components/UserInfo.vue', () => ({
     default: {
         name: 'UserInfo',
         props: ['user', 'showEmail'],
-        template: '<div data-test="user-info">{{ user.name }} <span v-if="showEmail">{{ user.email }}</span></div>',
+        template:
+            '<div data-test="user-info">{{ user.name }} <span v-if="showEmail">{{ user.email }}</span></div>',
     },
 }));
 
@@ -140,7 +142,9 @@ describe('UserMenuContent', () => {
                 props: { user: mockUser },
             });
             const links = wrapper.findAll('a');
-            const settingsLink = links.find(l => l.text().includes('Settings'));
+            const settingsLink = links.find((l) =>
+                l.text().includes('Settings'),
+            );
             expect(settingsLink?.attributes('href')).toBe('/profile/edit');
         });
 
@@ -165,7 +169,7 @@ describe('UserMenuContent', () => {
                 props: { user: mockUser },
             });
             const links = wrapper.findAll('a');
-            const logoutLink = links.find(l => l.text().includes('Log out'));
+            const logoutLink = links.find((l) => l.text().includes('Log out'));
             expect(logoutLink?.attributes('href')).toBe('/logout');
         });
 

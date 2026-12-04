@@ -24,7 +24,8 @@ vi.mock('@/components/ui/sidebar', () => ({
     SidebarGroup: {
         name: 'SidebarGroup',
         props: ['class'],
-        template: '<div data-test="sidebar-group" :class="$props.class"><slot /></div>',
+        template:
+            '<div data-test="sidebar-group" :class="$props.class"><slot /></div>',
     },
     SidebarGroupContent: {
         name: 'SidebarGroupContent',
@@ -78,36 +79,40 @@ describe('NavFooter', () => {
     describe('Rendering', () => {
         it('renders the component', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             expect(wrapper.exists()).toBe(true);
         });
 
         it('renders SidebarGroup', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             expect(wrapper.findComponent(SidebarGroup).exists()).toBe(true);
         });
 
         it('applies default classes to SidebarGroup', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const group = wrapper.findComponent(SidebarGroup);
-            expect(group.classes()).toContain('group-data-[collapsible=icon]:p-0');
+            expect(group.classes()).toContain(
+                'group-data-[collapsible=icon]:p-0',
+            );
         });
 
         it('renders SidebarGroupContent', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
-            expect(wrapper.findComponent(SidebarGroupContent).exists()).toBe(true);
+            expect(wrapper.findComponent(SidebarGroupContent).exists()).toBe(
+                true,
+            );
         });
 
         it('renders SidebarMenu', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             expect(wrapper.findComponent(SidebarMenu).exists()).toBe(true);
         });
@@ -116,7 +121,7 @@ describe('NavFooter', () => {
     describe('Menu Items', () => {
         it('renders all menu item titles', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const text = wrapper.text();
             expect(text).toContain('GitHub');
@@ -126,7 +131,7 @@ describe('NavFooter', () => {
 
         it('renders correct number of links', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const links = wrapper.findAll('a');
             expect(links.length).toBeGreaterThanOrEqual(3);
@@ -134,7 +139,7 @@ describe('NavFooter', () => {
 
         it('renders title for each menu item', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             expect(wrapper.text()).toContain('GitHub');
             expect(wrapper.text()).toContain('Twitter');
@@ -145,7 +150,7 @@ describe('NavFooter', () => {
     describe('External Links', () => {
         it('renders anchor tags for all items', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const links = wrapper.findAll('a');
             expect(links.length).toBeGreaterThanOrEqual(3);
@@ -153,10 +158,10 @@ describe('NavFooter', () => {
 
         it('sets correct href for each link via toUrl', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const links = wrapper.findAll('a');
-            const hrefs = links.map(l => l.attributes('href'));
+            const hrefs = links.map((l) => l.attributes('href'));
             expect(hrefs).toContain('https://github.com');
             expect(hrefs).toContain('https://twitter.com');
             expect(hrefs).toContain('https://example.com');
@@ -164,7 +169,7 @@ describe('NavFooter', () => {
 
         it('calls toUrl for each item href', () => {
             createWrapper({
-                items: mockItems
+                items: mockItems,
             });
 
             expect(toUrl).toHaveBeenCalledWith('https://github.com');
@@ -174,7 +179,7 @@ describe('NavFooter', () => {
 
         it('sets target="_blank" on all links', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const links = wrapper.findAll('a');
             links.forEach((link) => {
@@ -184,7 +189,7 @@ describe('NavFooter', () => {
 
         it('sets rel="noopener noreferrer" on all links', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const links = wrapper.findAll('a');
             links.forEach((link) => {
@@ -214,31 +219,33 @@ describe('NavFooter', () => {
 
         it('renders without custom class', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const group = wrapper.findComponent(SidebarGroup);
-            expect(group.classes()).toContain('group-data-[collapsible=icon]:p-0');
+            expect(group.classes()).toContain(
+                'group-data-[collapsible=icon]:p-0',
+            );
         });
     });
 
     describe('Empty State', () => {
         it('renders with empty items array', () => {
             const wrapper = createWrapper({
-                items: []
+                items: [],
             });
             expect(wrapper.exists()).toBe(true);
         });
 
         it('renders no menu items when items array is empty', () => {
             const wrapper = createWrapper({
-                items: []
+                items: [],
             });
             expect(wrapper.findAll('a').length).toBe(0);
         });
 
         it('still renders structure with empty items', () => {
             const wrapper = createWrapper({
-                items: []
+                items: [],
             });
             expect(wrapper.exists()).toBe(true);
             expect(wrapper.findComponent(SidebarGroup).exists()).toBe(true);
@@ -248,7 +255,7 @@ describe('NavFooter', () => {
     describe('Props', () => {
         it('accepts items prop', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             expect(wrapper.props('items')).toEqual(mockItems);
         });
@@ -263,7 +270,7 @@ describe('NavFooter', () => {
 
         it('class prop is optional', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             expect(wrapper.props('class')).toBeUndefined();
         });
@@ -272,10 +279,10 @@ describe('NavFooter', () => {
     describe('Key Attribute', () => {
         it('uses item title as key', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             // Vue uses keys internally, verify items render
-            mockItems.forEach(item => {
+            mockItems.forEach((item) => {
                 expect(wrapper.text()).toContain(item.title);
             });
         });
@@ -292,7 +299,7 @@ describe('NavFooter', () => {
             ];
 
             const wrapper = createWrapper({
-                items: singleItem
+                items: singleItem,
             });
 
             expect(wrapper.text()).toContain('Docs');
@@ -309,11 +316,11 @@ describe('NavFooter', () => {
             }));
 
             const wrapper = createWrapper({
-                items: manyItems
+                items: manyItems,
             });
 
             const text = wrapper.text();
-            manyItems.forEach(item => {
+            manyItems.forEach((item) => {
                 expect(text).toContain(item.title);
             });
         });
@@ -322,7 +329,7 @@ describe('NavFooter', () => {
     describe('Security Attributes', () => {
         it('prevents tabnabbing with noopener', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const links = wrapper.findAll('a');
             links.forEach((link) => {
@@ -332,7 +339,7 @@ describe('NavFooter', () => {
 
         it('prevents referrer leaking with noreferrer', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const links = wrapper.findAll('a');
             links.forEach((link) => {
@@ -342,7 +349,7 @@ describe('NavFooter', () => {
 
         it('opens links in new tab', () => {
             const wrapper = createWrapper({
-                items: mockItems
+                items: mockItems,
             });
             const links = wrapper.findAll('a');
             links.forEach((link) => {

@@ -4,10 +4,15 @@ import { describe, expect, it, vi } from 'vitest';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
-    Head: { name: 'Head', template: '<div data-testid="head" :title="title">{{ title }}</div>', props: ['title'] },
+    Head: {
+        name: 'Head',
+        template: '<div data-testid="head" :title="title">{{ title }}</div>',
+        props: ['title'],
+    },
     Form: {
         name: 'Form',
-        template: '<form @submit.prevent><slot :errors="{}" :processing="false" /></form>',
+        template:
+            '<form @submit.prevent><slot :errors="{}" :processing="false" /></form>',
         props: ['method', 'url', 'transform', 'resetOnSuccess'],
     },
 }));
@@ -24,7 +29,8 @@ vi.mock('@/routes/password', () => ({
 vi.mock('@/layouts/AuthLayout.vue', () => ({
     default: {
         name: 'AuthLayout',
-        template: '<div data-testid="auth-layout"><h1>{{ title }}</h1><p>{{ description }}</p><slot /></div>',
+        template:
+            '<div data-testid="auth-layout"><h1>{{ title }}</h1><p>{{ description }}</p><slot /></div>',
         props: ['title', 'description'],
     },
 }));
@@ -40,8 +46,14 @@ vi.mock('@/components/InputError.vue', () => ({
 vi.mock('@/components/ui/button', () => ({
     Button: {
         name: 'Button',
-        template: '<button :type="type" :disabled="disabled" :data-test="dataTest" :class="classValue"><slot /></button>',
-        props: { type: String, disabled: Boolean, 'data-test': String, class: String },
+        template:
+            '<button :type="type" :disabled="disabled" :data-test="dataTest" :class="classValue"><slot /></button>',
+        props: {
+            type: String,
+            disabled: Boolean,
+            'data-test': String,
+            class: String,
+        },
         computed: {
             classValue(): any {
                 return (this as any).class;
@@ -56,8 +68,19 @@ vi.mock('@/components/ui/button', () => ({
 vi.mock('@/components/ui/input', () => ({
     Input: {
         name: 'Input',
-        template: '<input :id="id" :type="type" :name="name" :autocomplete="autocomplete" :autofocus="autofocus" :placeholder="placeholder" :readonly="readonly" :class="classValue" :modelValue="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
-        props: ['id', 'type', 'name', 'autocomplete', 'autofocus', 'placeholder', 'readonly', 'class', 'modelValue'],
+        template:
+            '<input :id="id" :type="type" :name="name" :autocomplete="autocomplete" :autofocus="autofocus" :placeholder="placeholder" :readonly="readonly" :class="classValue" :modelValue="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+        props: [
+            'id',
+            'type',
+            'name',
+            'autocomplete',
+            'autofocus',
+            'placeholder',
+            'readonly',
+            'class',
+            'modelValue',
+        ],
         emits: ['update:modelValue'],
         computed: {
             classValue(): any {
@@ -112,7 +135,9 @@ describe('ResetPassword Page', () => {
             const authLayout = wrapper.findComponent({ name: 'AuthLayout' });
             expect(authLayout.exists()).toBe(true);
             expect(authLayout.props('title')).toBe('Reset password');
-            expect(authLayout.props('description')).toBe('Please enter your new password below');
+            expect(authLayout.props('description')).toBe(
+                'Please enter your new password below',
+            );
         });
     });
 
@@ -132,7 +157,10 @@ describe('ResetPassword Page', () => {
             });
 
             const form = wrapper.findComponent({ name: 'Form' });
-            expect(form.props('resetOnSuccess')).toEqual(['password', 'password_confirmation']);
+            expect(form.props('resetOnSuccess')).toEqual([
+                'password',
+                'password_confirmation',
+            ]);
         });
     });
 
@@ -157,7 +185,9 @@ describe('ResetPassword Page', () => {
             });
 
             const emailInputs = wrapper.findAllComponents({ name: 'Input' });
-            const emailInput = emailInputs.find(input => input.props('id') === 'email');
+            const emailInput = emailInputs.find(
+                (input) => input.props('id') === 'email',
+            );
             expect(emailInput?.props('modelValue')).toBe('custom@example.com');
         });
 
@@ -176,7 +206,9 @@ describe('ResetPassword Page', () => {
             });
 
             const labels = wrapper.findAllComponents({ name: 'Label' });
-            const emailLabel = labels.find(label => label.props('for') === 'email');
+            const emailLabel = labels.find(
+                (label) => label.props('for') === 'email',
+            );
             expect(emailLabel?.text()).toBe('Email');
         });
 
@@ -194,7 +226,9 @@ describe('ResetPassword Page', () => {
                 props: defaultProps,
             });
 
-            const inputErrors = wrapper.findAllComponents({ name: 'InputError' });
+            const inputErrors = wrapper.findAllComponents({
+                name: 'InputError',
+            });
             expect(inputErrors.length).toBeGreaterThan(0);
         });
     });
@@ -217,7 +251,9 @@ describe('ResetPassword Page', () => {
             });
 
             const labels = wrapper.findAllComponents({ name: 'Label' });
-            const passwordLabel = labels.find(label => label.props('for') === 'password');
+            const passwordLabel = labels.find(
+                (label) => label.props('for') === 'password',
+            );
             expect(passwordLabel?.text()).toBe('Password');
         });
 
@@ -245,7 +281,9 @@ describe('ResetPassword Page', () => {
             });
 
             const passwordInput = wrapper.find('input#password');
-            expect(passwordInput.attributes('autocomplete')).toBe('new-password');
+            expect(passwordInput.attributes('autocomplete')).toBe(
+                'new-password',
+            );
         });
 
         it('should render InputError for password', () => {
@@ -253,7 +291,9 @@ describe('ResetPassword Page', () => {
                 props: defaultProps,
             });
 
-            const inputErrors = wrapper.findAllComponents({ name: 'InputError' });
+            const inputErrors = wrapper.findAllComponents({
+                name: 'InputError',
+            });
             expect(inputErrors.length).toBeGreaterThanOrEqual(3);
         });
     });
@@ -267,7 +307,9 @@ describe('ResetPassword Page', () => {
             const confirmInput = wrapper.find('input#password_confirmation');
             expect(confirmInput.exists()).toBe(true);
             expect(confirmInput.attributes('type')).toBe('password');
-            expect(confirmInput.attributes('name')).toBe('password_confirmation');
+            expect(confirmInput.attributes('name')).toBe(
+                'password_confirmation',
+            );
         });
 
         it('should have confirmation label', () => {
@@ -276,7 +318,9 @@ describe('ResetPassword Page', () => {
             });
 
             const labels = wrapper.findAllComponents({ name: 'Label' });
-            const confirmLabel = labels.find(label => label.props('for') === 'password_confirmation');
+            const confirmLabel = labels.find(
+                (label) => label.props('for') === 'password_confirmation',
+            );
             expect(confirmLabel?.text()).toBe('Confirm Password');
         });
 
@@ -286,7 +330,9 @@ describe('ResetPassword Page', () => {
             });
 
             const confirmInput = wrapper.find('input#password_confirmation');
-            expect(confirmInput.attributes('placeholder')).toBe('Confirm password');
+            expect(confirmInput.attributes('placeholder')).toBe(
+                'Confirm password',
+            );
         });
 
         it('should have autocomplete for new password', () => {
@@ -295,7 +341,9 @@ describe('ResetPassword Page', () => {
             });
 
             const confirmInput = wrapper.find('input#password_confirmation');
-            expect(confirmInput.attributes('autocomplete')).toBe('new-password');
+            expect(confirmInput.attributes('autocomplete')).toBe(
+                'new-password',
+            );
         });
 
         it('should render InputError for password confirmation', () => {
@@ -303,7 +351,9 @@ describe('ResetPassword Page', () => {
                 props: defaultProps,
             });
 
-            const inputErrors = wrapper.findAllComponents({ name: 'InputError' });
+            const inputErrors = wrapper.findAllComponents({
+                name: 'InputError',
+            });
             expect(inputErrors.length).toBe(3);
         });
     });
@@ -327,8 +377,6 @@ describe('ResetPassword Page', () => {
             const button = wrapper.findComponent({ name: 'Button' });
             expect(button.props('type')).toBe('submit');
         });
-
-
 
         it('should be disabled when processing', () => {
             const wrapper = mount(ResetPassword, {
@@ -436,7 +484,7 @@ describe('ResetPassword Page', () => {
     describe('form configuration', () => {
         it('should use correct form endpoint', async () => {
             const { update } = await import('@/routes/password');
-            
+
             mount(ResetPassword, {
                 props: defaultProps,
             });

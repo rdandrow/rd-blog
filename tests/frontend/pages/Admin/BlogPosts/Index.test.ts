@@ -1,11 +1,15 @@
 import Index from '@/pages/Admin/BlogPosts/Index.vue';
+import { router } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
-import { router } from '@inertiajs/vue3';
 
 // Mock Inertia
 vi.mock('@inertiajs/vue3', () => ({
-    Head: { name: 'Head', template: '<div data-testid="head">{{ title }}</div>', props: ['title'] },
+    Head: {
+        name: 'Head',
+        template: '<div data-testid="head">{{ title }}</div>',
+        props: ['title'],
+    },
     Link: {
         name: 'Link',
         template: '<a :href="href" :class="classValue"><slot /></a>',
@@ -122,7 +126,9 @@ describe('Index Page', () => {
                 props: { posts: mockPosts },
             });
 
-            expect(wrapper.text()).toContain('Manage your blog posts and articles');
+            expect(wrapper.text()).toContain(
+                'Manage your blog posts and articles',
+            );
         });
 
         it('should render new post button', () => {
@@ -131,7 +137,9 @@ describe('Index Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const newPostLink = links.find(l => l.text().includes('New Post'));
+            const newPostLink = links.find((l) =>
+                l.text().includes('New Post'),
+            );
             expect(newPostLink).toBeTruthy();
             expect(newPostLink?.props('href')).toBe('/admin/blog-posts/create');
         });
@@ -171,7 +179,9 @@ describe('Index Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const createLink = links.find(l => l.text().includes('Create Your First Post'));
+            const createLink = links.find((l) =>
+                l.text().includes('Create Your First Post'),
+            );
             expect(createLink).toBeTruthy();
         });
 
@@ -180,7 +190,9 @@ describe('Index Page', () => {
                 props: { posts: { data: [], links: [], meta: {} } },
             });
 
-            expect(wrapper.text()).toContain('Get started by creating your first blog post');
+            expect(wrapper.text()).toContain(
+                'Get started by creating your first blog post',
+            );
         });
     });
 
@@ -200,7 +212,9 @@ describe('Index Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const titleLink = links.find(l => l.text().includes('First Published Post'));
+            const titleLink = links.find((l) =>
+                l.text().includes('First Published Post'),
+            );
             expect(titleLink?.props('href')).toBe('/admin/blog-posts/1');
         });
 
@@ -209,7 +223,9 @@ describe('Index Page', () => {
                 props: { posts: mockPosts },
             });
 
-            expect(wrapper.text()).toContain('This is a published post excerpt');
+            expect(wrapper.text()).toContain(
+                'This is a published post excerpt',
+            );
             expect(wrapper.text()).toContain('A featured draft post excerpt');
         });
 
@@ -294,7 +310,9 @@ describe('Index Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const viewLinks = links.filter(l => l.props('href')?.includes('/admin/blog-posts/'));
+            const viewLinks = links.filter((l) =>
+                l.props('href')?.includes('/admin/blog-posts/'),
+            );
             expect(viewLinks.length).toBeGreaterThan(0);
         });
 
@@ -304,7 +322,9 @@ describe('Index Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const editLink = links.find(l => l.props('href')?.includes('/edit'));
+            const editLink = links.find((l) =>
+                l.props('href')?.includes('/edit'),
+            );
             expect(editLink).toBeTruthy();
         });
 
@@ -377,7 +397,9 @@ describe('Index Page', () => {
             const vm = wrapper.vm as any;
             vm.deletePost(mockPosts.data[0]);
 
-            expect(global.confirm).toHaveBeenCalledWith('Are you sure you want to delete this post?');
+            expect(global.confirm).toHaveBeenCalledWith(
+                'Are you sure you want to delete this post?',
+            );
             expect(router.delete).toHaveBeenCalledWith('/admin/blog-posts/1');
         });
 
@@ -404,8 +426,8 @@ describe('Index Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const paginationLinks = links.filter(l =>
-                l.props('href')?.toString().includes('?page=')
+            const paginationLinks = links.filter((l) =>
+                l.props('href')?.toString().includes('?page='),
             );
             expect(paginationLinks.length).toBeGreaterThan(0);
         });
@@ -425,8 +447,8 @@ describe('Index Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const paginationLinks = links.filter(l =>
-                l.props('href')?.toString().includes('?page=')
+            const paginationLinks = links.filter((l) =>
+                l.props('href')?.toString().includes('?page='),
             );
             expect(paginationLinks.length).toBe(0);
         });
@@ -437,8 +459,8 @@ describe('Index Page', () => {
             });
 
             const links = wrapper.findAllComponents({ name: 'Link' });
-            const pageLinks = links.filter(l =>
-                l.props('href')?.toString().includes('?page=')
+            const pageLinks = links.filter((l) =>
+                l.props('href')?.toString().includes('?page='),
             );
 
             expect(pageLinks.length).toBeGreaterThanOrEqual(2);

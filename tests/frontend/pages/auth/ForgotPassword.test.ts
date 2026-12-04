@@ -4,10 +4,15 @@ import { describe, expect, it, vi } from 'vitest';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
-    Head: { name: 'Head', template: '<div data-testid="head" :title="title">{{ title }}</div>', props: ['title'] },
+    Head: {
+        name: 'Head',
+        template: '<div data-testid="head" :title="title">{{ title }}</div>',
+        props: ['title'],
+    },
     Form: {
         name: 'Form',
-        template: '<form @submit.prevent><slot :errors="{}" :processing="false" /></form>',
+        template:
+            '<form @submit.prevent><slot :errors="{}" :processing="false" /></form>',
         props: ['method', 'url', 'transform', 'resetOnSuccess'],
     },
 }));
@@ -28,7 +33,8 @@ vi.mock('@/routes', () => ({
 vi.mock('@/layouts/AuthLayout.vue', () => ({
     default: {
         name: 'AuthLayout',
-        template: '<div data-testid="auth-layout"><h1>{{ title }}</h1><p>{{ description }}</p><slot /></div>',
+        template:
+            '<div data-testid="auth-layout"><h1>{{ title }}</h1><p>{{ description }}</p><slot /></div>',
         props: ['title', 'description'],
     },
 }));
@@ -52,8 +58,14 @@ vi.mock('@/components/TextLink.vue', () => ({
 vi.mock('@/components/ui/button', () => ({
     Button: {
         name: 'Button',
-        template: '<button :type="type" :disabled="disabled" :data-test="dataTest" :class="classValue"><slot /></button>',
-        props: { type: String, disabled: Boolean, 'data-test': String, class: String },
+        template:
+            '<button :type="type" :disabled="disabled" :data-test="dataTest" :class="classValue"><slot /></button>',
+        props: {
+            type: String,
+            disabled: Boolean,
+            'data-test': String,
+            class: String,
+        },
         computed: {
             classValue(): any {
                 return (this as any).class;
@@ -68,8 +80,16 @@ vi.mock('@/components/ui/button', () => ({
 vi.mock('@/components/ui/input', () => ({
     Input: {
         name: 'Input',
-        template: '<input :id="id" :type="type" :name="name" :autocomplete="autocomplete" :autofocus="autofocus" :placeholder="placeholder" />',
-        props: ['id', 'type', 'name', 'autocomplete', 'autofocus', 'placeholder'],
+        template:
+            '<input :id="id" :type="type" :name="name" :autocomplete="autocomplete" :autofocus="autofocus" :placeholder="placeholder" />',
+        props: [
+            'id',
+            'type',
+            'name',
+            'autocomplete',
+            'autofocus',
+            'placeholder',
+        ],
     },
 }));
 
@@ -109,7 +129,9 @@ describe('ForgotPassword Page', () => {
             const authLayout = wrapper.findComponent({ name: 'AuthLayout' });
             expect(authLayout.exists()).toBe(true);
             expect(authLayout.props('title')).toBe('Forgot password');
-            expect(authLayout.props('description')).toBe('Enter your email to receive a password reset link');
+            expect(authLayout.props('description')).toBe(
+                'Enter your email to receive a password reset link',
+            );
         });
 
         it('should not show status message by default', () => {
@@ -169,7 +191,9 @@ describe('ForgotPassword Page', () => {
             const wrapper = mount(ForgotPassword);
 
             const emailInput = wrapper.find('input#email');
-            expect(emailInput.attributes('placeholder')).toBe('email@example.com');
+            expect(emailInput.attributes('placeholder')).toBe(
+                'email@example.com',
+            );
         });
 
         it('should have autocomplete off for email field', () => {
@@ -195,8 +219,6 @@ describe('ForgotPassword Page', () => {
             expect(button.exists()).toBe(true);
             expect(button.text()).toContain('Email password reset link');
         });
-
-
 
         it('should be disabled when processing', () => {
             const wrapper = mount(ForgotPassword);
@@ -291,7 +313,7 @@ describe('ForgotPassword Page', () => {
     describe('form configuration', () => {
         it('should use correct form endpoint', async () => {
             const { email } = await import('@/routes/password');
-            
+
             mount(ForgotPassword);
 
             expect(email.form).toHaveBeenCalled();
@@ -299,7 +321,7 @@ describe('ForgotPassword Page', () => {
 
         it('should call login route for back link', async () => {
             const { login } = await import('@/routes');
-            
+
             mount(ForgotPassword);
 
             expect(login).toHaveBeenCalled();

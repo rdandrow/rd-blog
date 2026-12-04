@@ -1,6 +1,6 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { mount } from '@vue/test-utils';
 import Password from '@/pages/settings/Password.vue';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
@@ -11,7 +11,8 @@ vi.mock('@inertiajs/vue3', () => ({
     },
     Form: {
         name: 'Form',
-        template: '<form><slot v-bind="{ errors: {}, processing: false, recentlySuccessful: false }" /></form>',
+        template:
+            '<form><slot v-bind="{ errors: {}, processing: false, recentlySuccessful: false }" /></form>',
         props: ['options', 'resetOnSuccess', 'resetOnError'],
     },
     usePage: vi.fn(() => ({
@@ -68,7 +69,8 @@ vi.mock('@/components/ui/button', () => ({
 vi.mock('@/components/ui/input', () => ({
     Input: {
         name: 'Input',
-        template: '<input :id="id" :name="name" :type="type" :placeholder="placeholder" :autocomplete="autocomplete" />',
+        template:
+            '<input :id="id" :name="name" :type="type" :placeholder="placeholder" :autocomplete="autocomplete" />',
         props: ['id', 'name', 'type', 'placeholder', 'autocomplete'],
     },
 }));
@@ -125,7 +127,9 @@ describe('Password Settings Page', () => {
         it('should render within SettingsLayout', () => {
             const wrapper = mount(Password);
 
-            const settingsLayout = wrapper.find('[data-testid="settings-layout"]');
+            const settingsLayout = wrapper.find(
+                '[data-testid="settings-layout"]',
+            );
             expect(settingsLayout.exists()).toBe(true);
         });
 
@@ -135,7 +139,9 @@ describe('Password Settings Page', () => {
             const heading = wrapper.findComponent({ name: 'HeadingSmall' });
             expect(heading.exists()).toBe(true);
             expect(heading.props('title')).toBe('Update password');
-            expect(heading.props('description')).toBe('Ensure your account is using a long, random password to stay secure');
+            expect(heading.props('description')).toBe(
+                'Ensure your account is using a long, random password to stay secure',
+            );
         });
 
         it('should render Form component', () => {
@@ -153,8 +159,12 @@ describe('Password Settings Page', () => {
             const currentPasswordInput = wrapper.find('input#current_password');
             expect(currentPasswordInput.exists()).toBe(true);
             expect(currentPasswordInput.attributes('type')).toBe('password');
-            expect(currentPasswordInput.attributes('name')).toBe('current_password');
-            expect(currentPasswordInput.attributes('autocomplete')).toBe('current-password');
+            expect(currentPasswordInput.attributes('name')).toBe(
+                'current_password',
+            );
+            expect(currentPasswordInput.attributes('autocomplete')).toBe(
+                'current-password',
+            );
         });
 
         it('should render new password field', () => {
@@ -164,7 +174,9 @@ describe('Password Settings Page', () => {
             expect(passwordInput.exists()).toBe(true);
             expect(passwordInput.attributes('type')).toBe('password');
             expect(passwordInput.attributes('name')).toBe('password');
-            expect(passwordInput.attributes('autocomplete')).toBe('new-password');
+            expect(passwordInput.attributes('autocomplete')).toBe(
+                'new-password',
+            );
         });
 
         it('should render password confirmation field', () => {
@@ -173,7 +185,9 @@ describe('Password Settings Page', () => {
             const confirmInput = wrapper.find('input#password_confirmation');
             expect(confirmInput.exists()).toBe(true);
             expect(confirmInput.attributes('type')).toBe('password');
-            expect(confirmInput.attributes('name')).toBe('password_confirmation');
+            expect(confirmInput.attributes('name')).toBe(
+                'password_confirmation',
+            );
         });
 
         it('should have labels for all password fields', () => {
@@ -181,7 +195,7 @@ describe('Password Settings Page', () => {
 
             const labels = wrapper.findAllComponents({ name: 'Label' });
             expect(labels).toHaveLength(3);
-            
+
             expect(labels[0].props('for')).toBe('current_password');
             expect(labels[1].props('for')).toBe('password');
             expect(labels[2].props('for')).toBe('password_confirmation');
@@ -190,14 +204,18 @@ describe('Password Settings Page', () => {
         it('should display password requirement hint', () => {
             const wrapper = mount(Password);
 
-            expect(wrapper.text()).toContain('Must be at least 14 characters long');
+            expect(wrapper.text()).toContain(
+                'Must be at least 14 characters long',
+            );
         });
 
         it('should have placeholder text for new password', () => {
             const wrapper = mount(Password);
 
             const passwordInput = wrapper.find('input#password');
-            expect(passwordInput.attributes('placeholder')).toContain('minimum 14 characters');
+            expect(passwordInput.attributes('placeholder')).toContain(
+                'minimum 14 characters',
+            );
         });
     });
 
@@ -319,13 +337,19 @@ describe('Password Settings Page', () => {
         it('should associate labels with inputs', () => {
             const wrapper = mount(Password);
 
-            const currentPasswordLabel = wrapper.findAll('label').find(l => l.attributes('for') === 'current_password');
+            const currentPasswordLabel = wrapper
+                .findAll('label')
+                .find((l) => l.attributes('for') === 'current_password');
             expect(currentPasswordLabel).toBeDefined();
 
-            const passwordLabel = wrapper.findAll('label').find(l => l.attributes('for') === 'password');
+            const passwordLabel = wrapper
+                .findAll('label')
+                .find((l) => l.attributes('for') === 'password');
             expect(passwordLabel).toBeDefined();
 
-            const confirmLabel = wrapper.findAll('label').find(l => l.attributes('for') === 'password_confirmation');
+            const confirmLabel = wrapper
+                .findAll('label')
+                .find((l) => l.attributes('for') === 'password_confirmation');
             expect(confirmLabel).toBeDefined();
         });
 
@@ -333,20 +357,24 @@ describe('Password Settings Page', () => {
             const wrapper = mount(Password);
 
             const currentPassword = wrapper.find('input#current_password');
-            expect(currentPassword.attributes('autocomplete')).toBe('current-password');
+            expect(currentPassword.attributes('autocomplete')).toBe(
+                'current-password',
+            );
 
             const newPassword = wrapper.find('input#password');
             expect(newPassword.attributes('autocomplete')).toBe('new-password');
 
             const confirmPassword = wrapper.find('input#password_confirmation');
-            expect(confirmPassword.attributes('autocomplete')).toBe('new-password');
+            expect(confirmPassword.attributes('autocomplete')).toBe(
+                'new-password',
+            );
         });
 
         it('should have descriptive placeholders', () => {
             const wrapper = mount(Password);
 
             const inputs = wrapper.findAll('input');
-            inputs.forEach(input => {
+            inputs.forEach((input) => {
                 expect(input.attributes('placeholder')).toBeTruthy();
             });
         });
@@ -364,7 +392,7 @@ describe('Password Settings Page', () => {
             const wrapper = mount(Password);
 
             const inputs = wrapper.findAll('input');
-            inputs.forEach(input => {
+            inputs.forEach((input) => {
                 expect(input.attributes('type')).toBe('password');
             });
         });

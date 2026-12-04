@@ -1,6 +1,6 @@
-import { computed, ref } from 'vue';
-import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { formatDate, useActiveFilters } from '@/composables/useBlogUtils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { computed, ref } from 'vue';
 
 describe('useBlogUtils', () => {
     describe('formatDate', () => {
@@ -69,7 +69,11 @@ describe('useBlogUtils', () => {
             const selectedTag = ref('');
             const selectedAuthor = ref('');
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(false);
         });
@@ -79,7 +83,11 @@ describe('useBlogUtils', () => {
             const selectedTag = ref('');
             const selectedAuthor = ref('');
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(true);
         });
@@ -89,7 +97,11 @@ describe('useBlogUtils', () => {
             const selectedTag = ref('javascript');
             const selectedAuthor = ref('');
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(true);
         });
@@ -99,7 +111,11 @@ describe('useBlogUtils', () => {
             const selectedTag = ref('');
             const selectedAuthor = ref('John Doe');
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(true);
         });
@@ -109,7 +125,11 @@ describe('useBlogUtils', () => {
             const selectedTag = ref('vue');
             const selectedAuthor = ref('');
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(true);
         });
@@ -119,7 +139,11 @@ describe('useBlogUtils', () => {
             const selectedTag = ref('typescript');
             const selectedAuthor = ref('Jane Smith');
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(true);
         });
@@ -129,7 +153,11 @@ describe('useBlogUtils', () => {
             const selectedTag = ref('');
             const selectedAuthor = ref('');
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(false);
 
@@ -147,7 +175,11 @@ describe('useBlogUtils', () => {
             const selectedTag = ref('');
             const selectedAuthor = ref('');
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(false);
 
@@ -165,7 +197,11 @@ describe('useBlogUtils', () => {
             const selectedTag = ref('');
             const selectedAuthor = ref('');
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(false);
 
@@ -188,7 +224,11 @@ describe('useBlogUtils', () => {
             const computedTag = computed(() => selectedTag.value);
             const computedAuthor = computed(() => selectedAuthor.value);
 
-            const hasActiveFilters = useActiveFilters(computedSearch, computedTag, computedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                computedSearch,
+                computedTag,
+                computedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(true);
 
@@ -205,7 +245,11 @@ describe('useBlogUtils', () => {
             const selectedTag = ref('');
             const selectedAuthor = ref('');
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             // Whitespace is truthy, so it counts as active
             expect(hasActiveFilters.value).toBe(true);
@@ -216,7 +260,11 @@ describe('useBlogUtils', () => {
             const selectedTag = ref('');
             const selectedAuthor = { value: '' };
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(true);
         });
@@ -226,7 +274,11 @@ describe('useBlogUtils', () => {
             const selectedTag = computed(() => '');
             const selectedAuthor = computed(() => '');
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(true);
         });
@@ -236,7 +288,11 @@ describe('useBlogUtils', () => {
             const selectedTag = { value: 'javascript' };
             const selectedAuthor = { value: 'John Doe' };
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(true);
         });
@@ -246,7 +302,11 @@ describe('useBlogUtils', () => {
             const selectedTag = { value: '' };
             const selectedAuthor = { value: '' };
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(false);
         });
@@ -256,7 +316,11 @@ describe('useBlogUtils', () => {
             const selectedTag = { value: 'javascript' }; // Plain object
             const selectedAuthor = computed(() => 'John'); // Computed ref
 
-            const hasActiveFilters = useActiveFilters(searchInput, selectedTag, selectedAuthor);
+            const hasActiveFilters = useActiveFilters(
+                searchInput,
+                selectedTag,
+                selectedAuthor,
+            );
 
             expect(hasActiveFilters.value).toBe(true);
         });

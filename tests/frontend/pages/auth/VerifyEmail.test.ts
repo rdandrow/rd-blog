@@ -4,10 +4,15 @@ import { describe, expect, it, vi } from 'vitest';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
-    Head: { name: 'Head', template: '<div data-testid="head" :title="title">{{ title }}</div>', props: ['title'] },
+    Head: {
+        name: 'Head',
+        template: '<div data-testid="head" :title="title">{{ title }}</div>',
+        props: ['title'],
+    },
     Form: {
         name: 'Form',
-        template: '<form @submit.prevent><slot :errors="{}" :processing="false" /></form>',
+        template:
+            '<form @submit.prevent><slot :errors="{}" :processing="false" /></form>',
         props: ['method', 'url', 'transform', 'resetOnSuccess'],
     },
 }));
@@ -28,7 +33,8 @@ vi.mock('@/routes', () => ({
 vi.mock('@/layouts/AuthLayout.vue', () => ({
     default: {
         name: 'AuthLayout',
-        template: '<div data-testid="auth-layout"><h1>{{ title }}</h1><p>{{ description }}</p><slot /></div>',
+        template:
+            '<div data-testid="auth-layout"><h1>{{ title }}</h1><p>{{ description }}</p><slot /></div>',
         props: ['title', 'description'],
     },
 }));
@@ -49,8 +55,14 @@ vi.mock('@/components/TextLink.vue', () => ({
 vi.mock('@/components/ui/button', () => ({
     Button: {
         name: 'Button',
-        template: '<button :type="type" :disabled="disabled" :variant="variant" :class="classValue"><slot /></button>',
-        props: { type: String, disabled: Boolean, variant: String, class: String },
+        template:
+            '<button :type="type" :disabled="disabled" :variant="variant" :class="classValue"><slot /></button>',
+        props: {
+            type: String,
+            disabled: Boolean,
+            variant: String,
+            class: String,
+        },
         computed: {
             classValue(): any {
                 return (this as any).class;
@@ -82,7 +94,9 @@ describe('VerifyEmail Page', () => {
             const authLayout = wrapper.findComponent({ name: 'AuthLayout' });
             expect(authLayout.exists()).toBe(true);
             expect(authLayout.props('title')).toBe('Verify email');
-            expect(authLayout.props('description')).toBe('Please verify your email address by clicking on the link we just emailed to you.');
+            expect(authLayout.props('description')).toBe(
+                'Please verify your email address by clicking on the link we just emailed to you.',
+            );
         });
 
         it('should render Form component', () => {
@@ -120,7 +134,9 @@ describe('VerifyEmail Page', () => {
             });
 
             const statusMessage = wrapper.find('.text-green-600');
-            expect(statusMessage.text()).toContain('A new verification link has been sent');
+            expect(statusMessage.text()).toContain(
+                'A new verification link has been sent',
+            );
         });
 
         it('should center status message', () => {
@@ -289,7 +305,7 @@ describe('VerifyEmail Page', () => {
     describe('form configuration', () => {
         it('should use correct form endpoint', async () => {
             const { send } = await import('@/routes/verification');
-            
+
             mount(VerifyEmail);
 
             expect(send.form).toHaveBeenCalled();
@@ -297,7 +313,7 @@ describe('VerifyEmail Page', () => {
 
         it('should call logout route', async () => {
             const { logout } = await import('@/routes');
-            
+
             mount(VerifyEmail);
 
             expect(logout).toHaveBeenCalled();

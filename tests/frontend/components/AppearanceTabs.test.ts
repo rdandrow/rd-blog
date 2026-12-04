@@ -1,7 +1,7 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { mount } from '@vue/test-utils';
-import { ref } from 'vue';
 import AppearanceTabs from '@/components/AppearanceTabs.vue';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ref } from 'vue';
 
 // Mock the composable
 const mockUpdateAppearance = vi.fn();
@@ -18,7 +18,10 @@ vi.mock('@/composables/useAppearance', () => ({
 vi.mock('lucide-vue-next', () => ({
     Sun: { name: 'Sun', template: '<svg data-testid="sun-icon"></svg>' },
     Moon: { name: 'Moon', template: '<svg data-testid="moon-icon"></svg>' },
-    Monitor: { name: 'Monitor', template: '<svg data-testid="monitor-icon"></svg>' },
+    Monitor: {
+        name: 'Monitor',
+        template: '<svg data-testid="monitor-icon"></svg>',
+    },
 }));
 
 describe('AppearanceTabs', () => {
@@ -60,7 +63,7 @@ describe('AppearanceTabs', () => {
 
             const buttons = wrapper.findAll('button');
             const lightButton = buttons[0];
-            
+
             expect(lightButton.classes()).toContain('bg-white');
             expect(lightButton.classes()).toContain('shadow-xs');
         });
@@ -71,7 +74,7 @@ describe('AppearanceTabs', () => {
 
             const buttons = wrapper.findAll('button');
             const darkButton = buttons[1];
-            
+
             expect(darkButton.classes()).toContain('bg-white');
             expect(darkButton.classes()).toContain('shadow-xs');
         });
@@ -82,7 +85,7 @@ describe('AppearanceTabs', () => {
 
             const buttons = wrapper.findAll('button');
             const systemButton = buttons[2];
-            
+
             expect(systemButton.classes()).toContain('bg-white');
             expect(systemButton.classes()).toContain('shadow-xs');
         });
@@ -94,7 +97,7 @@ describe('AppearanceTabs', () => {
             const buttons = wrapper.findAll('button');
             const darkButton = buttons[1];
             const systemButton = buttons[2];
-            
+
             expect(darkButton.classes()).not.toContain('bg-white');
             expect(systemButton.classes()).not.toContain('bg-white');
         });
@@ -105,7 +108,7 @@ describe('AppearanceTabs', () => {
 
             const buttons = wrapper.findAll('button');
             const darkButton = buttons[1];
-            
+
             expect(darkButton.classes()).toContain('text-neutral-500');
             expect(darkButton.classes()).toContain('hover:bg-neutral-200/60');
         });
@@ -160,7 +163,7 @@ describe('AppearanceTabs', () => {
 
             const buttons = wrapper.findAll('button');
             expect(buttons).toHaveLength(3);
-            buttons.forEach(button => {
+            buttons.forEach((button) => {
                 expect(button.element.tagName).toBe('BUTTON');
             });
         });
@@ -177,7 +180,7 @@ describe('AppearanceTabs', () => {
             const wrapper = mount(AppearanceTabs);
 
             const buttons = wrapper.findAll('button');
-            buttons.forEach(button => {
+            buttons.forEach((button) => {
                 // Each button should have both an icon component and text
                 expect(button.find('span').exists()).toBe(true);
             });
@@ -204,7 +207,7 @@ describe('AppearanceTabs', () => {
             const wrapper = mount(AppearanceTabs);
 
             const buttons = wrapper.findAll('button');
-            buttons.forEach(button => {
+            buttons.forEach((button) => {
                 expect(button.classes()).toContain('transition-colors');
             });
         });

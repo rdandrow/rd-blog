@@ -11,6 +11,11 @@ looks like it does. Phase 1 deals with that.
 Work each item on its own branch, test-first, with the `kit-dev:work-step` skill. Tick items
 off in the PR that completes them.
 
+Docs stay current in two ways. Each PR fixes the docs its diff makes wrong (search the
+`.md` files for every name it changes). And no phase is done until its docs have been
+audited against the code: the READMEs, CLAUDE.md, the project profile, and `docs/`.
+Phase 0's audit is #103.
+
 ## Audit findings
 
 Each finding lists the phase that fixes it.
@@ -36,8 +41,9 @@ Each finding lists the phase that fixes it.
 - [ ] **Dead `/dashboard` links.** The route is `/admin/dashboard`, but breadcrumbs
       in five `Admin/BlogPosts/*` pages, and `SetupTwoFactor.vue`'s post-setup button,
       point to `/dashboard` (404). Use the Wayfinder `dashboard()` route. → Phase 1
-- [ ] **`tests/frontend` isn't covered by Prettier** (62 files unformatted).
-      `format:check` only covers `resources/`. → Phase 0 follow-up
+- [x] **`tests/frontend` wasn't covered by Prettier** (62 files unformatted).
+      `format:check` now covers `tests/frontend` and `tests/browser`, and the
+      reformat is in `.git-blame-ignore-revs`. → done
 
 ### Bugs (fix test-first)
 
@@ -59,8 +65,11 @@ Each finding lists the phase that fixes it.
 - [ ] **Role-based home redirect is copied in three places** (`LoginResponse`,
       `RegisterResponse`, `RegisterController::homeFor`). Extract it once. → Phase 2
 - [ ] **`DashboardSeeder` writes plain-text 2FA secrets** (`Str::random(32)`), which
-      don't decrypt. The setup page now replaces them, but seeded data should match
-      real data. → Phase 2
+      don't decrypt, with `two_factor_confirmed_at` set, on about 45% of users chosen
+      at random, including possibly the named login accounts. Such an account gets
+      a 2FA challenge no code can pass: only the setup page replaces unusable
+      secrets, and login never reaches it. Seeded data should match real data, and
+      the named accounts should never be locked out. → Phase 2
 - [ ] **`BlogPostPolicy::create` returns true for every user.** Only the route's
       `admin` middleware keeps members out. `BlogPostPolicyTest` asserts this
       behavior ("allows all authenticated users to create posts"), so the test
@@ -101,7 +110,18 @@ Each finding lists the phase that fixes it.
       queries use (check with `EXPLAIN`). Removing one needs a new down-migration;
       never edit a migration that has already run. → Phase 2
 - [ ] 18 Postgres/performance docs in `docs/`: collapse into one short
-      `docs/architecture.md`. → Phase 2
+      `docs/architecture.md`. In the same pass:
+      - Cut `README.md` to about a page: what the app is, setup, and links to the
+        sources of truth (CLAUDE.md for commands, the workflow files,
+        `dependabot.yml`, this roadmap, `docs/architecture.md`) instead of
+        restating them. Its PgBouncer, `ExplainQuery`, index, and batch-operation
+        sections go with the code they describe.
+      - Replace the per-file test catalog in `tests/docs/README.md` (about 1,150
+        lines, last updated March 2026) with a short guide; test names already
+        say what each test covers.
+      - No test counts, durations, or versions copied from config: CI and each
+        PR's test plan record those.
+      → Phase 2
 - [ ] Infection (`infection.json5`) is configured for PHPUnit, but the suite is Pest.
       Keep it only if it adds something over `pest --mutate`. It can't run locally
       either: no coverage driver (pcov or Xdebug) is installed, so the 0.35 bump is
@@ -188,15 +208,17 @@ Each finding lists the phase that fixes it.
         dormant `master` with no commits `develop` lacked; it was renamed to
         `main` and fast-forwarded to `develop`, so the workflows' `main` filter now
         matches a real branch.
-- [ ] **CI runs only on PRs into `develop` or `main`.** Stacked PRs get no checks.
-      Retargeting a stacked PR after its parent merges doesn't trigger a run either
-      (#38 sat with no checks), so it needs a push or a close and reopen. Drop the
-      `branches:` filter under `pull_request:` in `lint.yml` and `tests.yml`.
-      → Phase 0 follow-up
-- [ ] **Coverage is collected but never used.** `tests.yml` sets `coverage: xdebug`,
+- [x] **CI ran only on PRs into `develop` or `main`.** Stacked PRs got no checks
+      (#38 sat with none). → done: the `branches:` filter under `pull_request:` is
+      gone from `lint.yml` and `tests.yml`; pushes still run only on `develop` and
+      `main`. Retargeting a PR still starts no new run (a base change is an
+      `edited` event, which also fires on title edits), but the head commit already
+      has its checks. If they're stale after merging the new base in, push.
+- [x] **Coverage was collected but never used.** `tests.yml` sets `coverage: xdebug`,
       which slows every run, but nothing reads the result. Measure today's number,
       then add `pest --coverage --min=<that number>` as a floor, or set
-      `coverage: none`. → Phase 0 follow-up
+      `coverage: none`. → done: `coverage: none`. A floor would be a new gate with
+      no stated need, and the Phase 2 mutation check picks its own driver.
 - [ ] **No PHP static analysis.** Add Larastan, starting around level 5 with a
       baseline so it fails only on new errors. It would have flagged `decrypt()` on
       a value that can be null (the 2FA confirm 500). → Phase 1
@@ -238,9 +260,9 @@ suite locally.
       `review-tests`, `run-locally`
 - [x] Local Postgres 16 and a green `composer test` (975 passed, parallel and
       sequential), plus dev migrate and seed
-- [ ] Extend Prettier to `tests/frontend`, in its own formatting commit
-- [ ] CI follow-ups (see "CI enhancements"): require checks with a ruleset (done), run CI on
-      all PRs, use or drop coverage
+- [x] Extend Prettier to `tests/frontend`, in its own formatting commit
+- [x] CI follow-ups (see "CI enhancements"): require checks with a ruleset, run CI on
+      all PRs, drop coverage
 
 ### Phase 1: make the tests trustworthy, then fix bugs
 

@@ -1,7 +1,7 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { mount } from '@vue/test-utils';
 import AppShell from '@/components/AppShell.vue';
 import { usePage } from '@inertiajs/vue3';
+import { mount } from '@vue/test-utils';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock Inertia usePage
 vi.mock('@inertiajs/vue3', () => ({
@@ -57,12 +57,17 @@ describe('AppShell', () => {
                     variant: 'sidebar',
                 },
                 slots: {
-                    default: '<div data-test="sidebar-content">Sidebar Content</div>',
+                    default:
+                        '<div data-test="sidebar-content">Sidebar Content</div>',
                 },
             });
 
-            expect(wrapper.find('[data-test="sidebar-provider"]').exists()).toBe(true);
-            expect(wrapper.find('[data-test="sidebar-content"]').exists()).toBe(true);
+            expect(
+                wrapper.find('[data-test="sidebar-provider"]').exists(),
+            ).toBe(true);
+            expect(wrapper.find('[data-test="sidebar-content"]').exists()).toBe(
+                true,
+            );
         });
 
         it('should default to sidebar variant when no variant provided', () => {
@@ -72,7 +77,9 @@ describe('AppShell', () => {
                 },
             });
 
-            expect(wrapper.find('[data-test="sidebar-provider"]').exists()).toBe(true);
+            expect(
+                wrapper.find('[data-test="sidebar-provider"]').exists(),
+            ).toBe(true);
         });
     });
 
@@ -117,7 +124,9 @@ describe('AppShell', () => {
                 },
             });
 
-            expect(wrapper.find('[data-test="sidebar-provider"]').exists()).toBe(false);
+            expect(
+                wrapper.find('[data-test="sidebar-provider"]').exists(),
+            ).toBe(false);
         });
     });
 
@@ -143,7 +152,9 @@ describe('AppShell', () => {
                 },
             });
 
-            const sidebarProvider = wrapper.findComponent({ name: 'SidebarProvider' });
+            const sidebarProvider = wrapper.findComponent({
+                name: 'SidebarProvider',
+            });
             expect(sidebarProvider.props('defaultOpen')).toBe(true);
         });
 
@@ -157,7 +168,9 @@ describe('AppShell', () => {
                 },
             });
 
-            const sidebarProvider = wrapper.findComponent({ name: 'SidebarProvider' });
+            const sidebarProvider = wrapper.findComponent({
+                name: 'SidebarProvider',
+            });
             // sidebarOpen is mocked as true in usePage mock
             expect(sidebarProvider.props('defaultOpen')).toBe(true);
         });
@@ -197,7 +210,9 @@ describe('AppShell', () => {
             });
 
             expect(wrapper.find('[data-test="nav"]').text()).toBe('Navigation');
-            expect(wrapper.find('[data-test="main"]').text()).toBe('Main Content');
+            expect(wrapper.find('[data-test="main"]').text()).toBe(
+                'Main Content',
+            );
         });
 
         it('should handle empty slot', () => {
@@ -213,7 +228,8 @@ describe('AppShell', () => {
         it('should handle slot with Vue components', () => {
             const TestComponent = {
                 name: 'TestComponent',
-                template: '<div data-test="test-component">Test Component</div>',
+                template:
+                    '<div data-test="test-component">Test Component</div>',
             };
 
             const wrapper = mount(AppShell, {
@@ -225,7 +241,9 @@ describe('AppShell', () => {
                 },
             });
 
-            expect(wrapper.find('[data-test="test-component"]').exists()).toBe(true);
+            expect(wrapper.find('[data-test="test-component"]').exists()).toBe(
+                true,
+            );
         });
     });
 
@@ -240,11 +258,15 @@ describe('AppShell', () => {
                 },
             });
 
-            expect(wrapper.find('[data-test="sidebar-provider"]').exists()).toBe(false);
+            expect(
+                wrapper.find('[data-test="sidebar-provider"]').exists(),
+            ).toBe(false);
 
             await wrapper.setProps({ variant: 'sidebar' });
 
-            expect(wrapper.find('[data-test="sidebar-provider"]').exists()).toBe(true);
+            expect(
+                wrapper.find('[data-test="sidebar-provider"]').exists(),
+            ).toBe(true);
         });
 
         it('should maintain slot content when variant changes', async () => {
@@ -253,15 +275,20 @@ describe('AppShell', () => {
                     variant: 'header',
                 },
                 slots: {
-                    default: '<div data-test="persistent">Persistent Content</div>',
+                    default:
+                        '<div data-test="persistent">Persistent Content</div>',
                 },
             });
 
-            expect(wrapper.find('[data-test="persistent"]').exists()).toBe(true);
+            expect(wrapper.find('[data-test="persistent"]').exists()).toBe(
+                true,
+            );
 
             await wrapper.setProps({ variant: 'sidebar' });
 
-            expect(wrapper.find('[data-test="persistent"]').exists()).toBe(true);
+            expect(wrapper.find('[data-test="persistent"]').exists()).toBe(
+                true,
+            );
         });
     });
 
@@ -277,7 +304,9 @@ describe('AppShell', () => {
             });
 
             // Should default to sidebar variant
-            expect(wrapper.find('[data-test="sidebar-provider"]').exists()).toBe(true);
+            expect(
+                wrapper.find('[data-test="sidebar-provider"]').exists(),
+            ).toBe(true);
         });
 
         it('should handle variant with extra whitespace', async () => {

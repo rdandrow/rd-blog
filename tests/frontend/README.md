@@ -8,8 +8,9 @@ This directory contains frontend tests using Vitest, @vue/test-utils, and Testin
 tests/frontend/
 ├── setup.ts              # Test environment setup (localStorage, Inertia mocks, etc.)
 ├── setup.test.ts         # Verify test setup works correctly
+├── components/           # Tests for Vue components
 ├── composables/          # Tests for Vue composables
-└── components/           # Tests for Vue components
+└── pages/                # Tests for Inertia pages
 ```
 
 ## Running Tests
@@ -82,9 +83,9 @@ describe('YourComponent', () => {
 
     it('should emit events', async () => {
         const wrapper = mount(YourComponent);
-        
+
         await wrapper.find('button').trigger('click');
-        
+
         expect(wrapper.emitted('eventName')).toBeTruthy();
     });
 });
@@ -145,10 +146,11 @@ global.fetch = vi.fn().mockResolvedValue({
 
 ## CI Integration
 
-Tests run automatically in CI via `npm run test:run`.
-Coverage reports are generated and coverage thresholds are enforced.
+Tests run in CI via `npm run test:run`, without coverage. The coverage targets
+above are goals, not enforced thresholds: `npm run test:coverage` reports
+coverage locally, and `vite.config.ts` sets no minimum.
 
 ## Documentation
 
-See [FRONTEND_TESTING.md](../FRONTEND_TESTING.md) for detailed testing examples.
+See [FRONTEND_TESTING.md](../docs/FRONTEND_TESTING.md) for detailed testing examples.
 See [../docs/VITEST_PLAN.md](../docs/VITEST_PLAN.md) for comprehensive Vitest best practices.
