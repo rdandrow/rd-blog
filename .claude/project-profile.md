@@ -142,9 +142,12 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   real `/login` and 2FA pages (refuses unless `APP_ENV=local`). These are real dev
   database rows that show in admin lists and counts; a `master_admin` one counts toward
   the "at least one master admin must remain" guard, so prefer `admin` or `member`.
-  Never use a person's account (such as `local-admin@example.com`). The seeded users
-  have no 2FA confirmed, so a manual first login goes through 2FA setup: ask the user
-  to scan the QR code, or confirm it in `php artisan tinker`.
+  Never use a person's account (such as `local-admin@example.com`). About 45% of seeded
+  users, chosen at random, get fake confirmed 2FA (ROADMAP `DashboardSeeder` item),
+  and their login shows a challenge no code passes; the rest go through 2FA setup on
+  a manual first login: ask the user to scan the QR code, or confirm it in
+  `php artisan tinker`. The README's Quick Start has a command that clears an
+  account's 2FA.
 - **Viewports / themes:** desktop 1280×800 and phone 390×844, light and dark.
 - **Stale-build guard:** the config refuses to check :8000 unless `public/hot` exists
   and the Vite server it names answers; `BROWSER_ALLOW_BUILD=1` opts into checking a

@@ -129,6 +129,9 @@ npm install -D vitest @vue/test-utils jsdom @testing-library/vue @testing-librar
 
 ### Step 2: Update Vite Configuration
 
+> The repo's actual config is in `vite.config.ts`. It sets no coverage thresholds,
+> and CI doesn't run coverage; the thresholds below are a suggestion.
+
 **IMPORTANT**: Add test configuration to your existing `vite.config.ts` (unified config approach):
 
 ```typescript

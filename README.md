@@ -185,13 +185,13 @@ composer dev
 
 Visit `http://localhost:8000`
 
-**Default credentials after seeding:**
-- Master Admin: `ryan@example.com` / `password`
-- Admin: `sarah@example.com` / `password`
-- Admin: `emily@example.com` / `password`
-- Admin: `james@example.com` / `password`
+**Accounts after seeding** (all with password `password`): master admin `ryan@example.com`; admins `sarah@example.com` and `mike@example.com`; admin authors `emily@example.com`, `james@example.com`, `priya@example.com`, and `alex@example.com`.
 
-Two-factor authentication is mandatory and the seeded users don't have it set up, so the first login with each account goes through 2FA setup and needs an authenticator app.
+Two-factor authentication is mandatory. A seeded account without 2FA goes through 2FA setup on first login and needs an authenticator app. The seeder also gives about 45% of users, chosen at random, fake 2FA data for the dashboard metrics, so a login may show a 2FA challenge that no code passes (a known bug, see `docs/ROADMAP.md`). To reset an account so it goes through setup instead:
+
+```bash
+php artisan tinker --execute 'App\Models\User::where("email", "ryan@example.com")->update(["two_factor_secret" => null, "two_factor_recovery_codes" => null, "two_factor_confirmed_at" => null]);'
+```
 
 ## Dashboard Metrics Cache (Section 6)
 
@@ -241,15 +241,12 @@ php artisan dashboard:warm-metrics-cache --user-id=1 --user-id=5
 ### Backend Tests (Pest PHP)
 
 ```bash
-# Run all tests in parallel (fastest)
+# Run all tests in parallel (fastest). Use the composer scripts: they clear
+# cached config first, so the tests can't run against the dev database.
 composer test
-# or
-./vendor/bin/pest --parallel
 
 # Run tests sequentially (for debugging)
 composer test:sequential
-# or
-./vendor/bin/pest
 
 # Compact output
 ./vendor/bin/pest --parallel --compact
@@ -262,7 +259,7 @@ composer test:sequential
 # Control parallel processes
 ./vendor/bin/pest --parallel --processes=8
 
-# With coverage
+# With coverage (needs Xdebug or PCOV; not run in CI)
 composer test:coverage
 ```
 
