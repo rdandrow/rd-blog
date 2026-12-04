@@ -39,18 +39,28 @@ Each finding lists the phase that fixes it.
       2026-12-04, one PR each:
       - **Avatars: remove.** There's no avatar column or upload; `AppHeader`,
         `UserInfo`, and the blog cards always fall back to initials. Drop the
-        `avatar` fields and checks (nothing visible changes). Real avatars would be
-        a Phase 4 feature, if wanted.
-      - **Email verification: turn it on for self-registered members.** Fortify's
-        feature and the `verified` middleware are on, but `User` doesn't implement
-        `MustVerifyEmail` (the line is commented out), so every user passes and
-        Profile.vue's banner can never show. Invited users are already marked
-        verified on acceptance. Open registration stays; self-registered members
-        must verify before they can comment, like, or follow (reading needs no
-        account). Invitations already send mail (`UserInvitation`), so this uses
-        the same mail setup and adds no infrastructure (locally
-        `MAIL_MAILER=log`). Send `email_verified_at` in the shared payload so the
-        banner works.
+        `avatar` fields and checks on both sides: the TS types and components, and
+        the `avatar` keys in `BlogPostResource` and `PublicBlogController` (nothing
+        visible changes). Real avatars would be a Phase 4 feature, if wanted.
+      - **Email verification: turn it on.** Fortify's feature and the `verified`
+        middleware are on, but `User` doesn't implement `MustVerifyEmail` (the line
+        is commented out), so every user passes and Profile.vue's banner can never
+        show. Open registration stays. `MustVerifyEmail` covers every `User`, so:
+        - Everyone needs a verified email. Invited users are already marked
+          verified on acceptance; self-registered members verify by email link.
+        - Add `verified` to the comment, like, and follow routes
+          (`routes/web.php`, now `auth` only), with a test for each. Deleting your
+          own comment stays `auth` only. Reading needs no account.
+        - A data migration marks existing admins and master admins verified, so
+          nobody with admin access is locked out when this ships (a promoted
+          member can have a null `email_verified_at`). Test that they keep access.
+        - Changing your email clears verification for every role
+          (`Settings\ProfileController::update`), and you verify the new address
+          before using `verified` routes again. That's Laravel's default and the
+          usual practice: an account can't move to an unproven address.
+        - Invitations already send mail (`UserInvitation`), so this uses the same
+          mail setup and adds no infrastructure (locally `MAIL_MAILER=log`). Send
+          `email_verified_at` in the shared payload so the banner works.
       → Phase 1
 - [ ] **Dead `/dashboard` links.** The route is `/admin/dashboard`, but breadcrumbs
       in five `Admin/BlogPosts/*` pages, and `SetupTwoFactor.vue`'s post-setup button,
