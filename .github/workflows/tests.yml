@@ -9,6 +9,9 @@ on:
   # limited to develop and main, so a PR branch doesn't run each check twice.
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   ci:
     runs-on: ubuntu-latest

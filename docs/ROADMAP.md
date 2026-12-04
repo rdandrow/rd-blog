@@ -189,11 +189,12 @@ Each finding lists the phase that fixes it.
         dormant `master` with no commits `develop` lacked; it was renamed to
         `main` and fast-forwarded to `develop`, so the workflows' `main` filter now
         matches a real branch.
-- [x] **CI ran only on PRs into `develop` or `main`.** Stacked PRs get no checks.
-      Retargeting a stacked PR after its parent merges doesn't trigger a run either
-      (#38 sat with no checks), so it needs a push or a close and reopen. Drop the
-      `branches:` filter under `pull_request:` in `lint.yml` and `tests.yml`.
-      → done (pushes are still limited to `develop` and `main`)
+- [x] **CI ran only on PRs into `develop` or `main`.** Stacked PRs got no checks
+      (#38 sat with none). → done: the `branches:` filter under `pull_request:` is
+      gone from `lint.yml` and `tests.yml`; pushes still run only on `develop` and
+      `main`. Retargeting a PR still starts no new run (a base change is an
+      `edited` event, which also fires on title edits), but the head commit already
+      has its checks. If they're stale after merging the new base in, push.
 - [x] **Coverage was collected but never used.** `tests.yml` sets `coverage: xdebug`,
       which slows every run, but nothing reads the result. Measure today's number,
       then add `pest --coverage --min=<that number>` as a floor, or set
