@@ -227,4 +227,35 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 Format: - YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <commit/PR/what happened>
 -->
 
-none yet
+- 2026-12-04 (kit-dev:work-step): the docs rule ("update CLAUDE.md, the README, and
+  the profile") depends on remembering which docs mention a change. Make it
+  mechanical: for each name the diff changes (scripts, workflow triggers, config
+  keys, versions), `git grep -n '<name>' -- '*.md'` and fix or confirm every hit in
+  the same PR. Evidence: #103 updated CLAUDE.md and the profile but missed the
+  README's CI-trigger line until a later audit.
+- 2026-12-04 (kit-dev:wrap-up, or a phase-end checklist): audit every README and doc
+  against the code once per phase (scripts that exist, versions, links, claims about
+  CI), delegated to a read-only auditor. A per-PR grep can't catch claims no diff
+  touches. Evidence: #103's audit found about 10 stale claims, including
+  "coverage thresholds are enforced" (never true) and a broken link.
+- 2026-12-04 (kit-dev:work-step, docs guidance): don't write numbers that change with
+  every PR (test counts, durations) or facts copied from config (schedules, versions)
+  into docs. Link to the source file; put counts in the PR test plan, where they're
+  dated. Evidence: every hard-coded count in rd-blog was stale (912 and 906 vs 994),
+  and the README said Dependabot ran weekly when it's monthly.
+- 2026-12-04 (kit-dev:work-step, formatting commits): a reformat isn't automatically
+  behavior-free. Plugins such as prettier-plugin-organize-imports remove and reorder
+  imports. Compare each file's imported names before and after, and run the tests.
+  Evidence: #103's `tests/frontend` reformat, checked with an import-diff script.
+- 2026-12-04 (new: kit-testing:mutation-testing): scoped mutation runs (`pest --mutate`,
+  Stryker, Infection) on the classes a change touches; the coverage-driver
+  requirement; telling equivalent mutants from missing tests; a CI check on changed
+  files. `review-tests`' `mutate.sh` only covers hand-picked single-line mutations.
+  Evidence: ROADMAP Phase 1 step 1 and the Phase 2 CI item; no local coverage driver.
+- 2026-12-04 (new: kit-ci:static-analysis): adopting PHPStan/Larastan, `tsc --strict`,
+  or mypy: a starting level, a baseline that may only shrink, and raising the level
+  one PR at a time. Evidence: ROADMAP Phase 1 Larastan item.
+- 2026-12-04 (new: kit-dev:prune): prove code is dead before deleting it (routes,
+  container bindings, dynamic calls, config), delete tests that exist only for it,
+  and remove schema through a new migration with a CI rollback check. Evidence:
+  ROADMAP Phase 2 (HasBatchOperations, ExplainQuery, index migrations).

@@ -11,6 +11,11 @@ looks like it does. Phase 1 deals with that.
 Work each item on its own branch, test-first, with the `kit-dev:work-step` skill. Tick items
 off in the PR that completes them.
 
+Docs stay current in two ways. Each PR fixes the docs its diff makes wrong (search the
+`.md` files for every name it changes). And no phase is done until its docs have been
+audited against the code: the READMEs, CLAUDE.md, the project profile, and `docs/`.
+Phase 0's audit is #103.
+
 ## Audit findings
 
 Each finding lists the phase that fixes it.
@@ -102,10 +107,17 @@ Each finding lists the phase that fixes it.
       queries use (check with `EXPLAIN`). Removing one needs a new down-migration;
       never edit a migration that has already run. → Phase 2
 - [ ] 18 Postgres/performance docs in `docs/`: collapse into one short
-      `docs/architecture.md`. In the same pass, remove the hard-coded test counts
-      from `README.md` (lines 9 and 242-243) and `tests/docs/FRONTEND_TESTING.md`
-      (lines 13-15). They're all stale (912 and 1,785 when the suites are at 994
-      and 1,792), and CI and each PR's test plan already record the real numbers.
+      `docs/architecture.md`. In the same pass:
+      - Cut `README.md` to about a page: what the app is, setup, and links to the
+        sources of truth (CLAUDE.md for commands, the workflow files,
+        `dependabot.yml`, this roadmap, `docs/architecture.md`) instead of
+        restating them. Its PgBouncer, `ExplainQuery`, index, and batch-operation
+        sections go with the code they describe.
+      - Replace the per-file test catalog in `tests/docs/README.md` (about 1,150
+        lines, last updated March 2026) with a short guide; test names already
+        say what each test covers.
+      - No test counts, durations, or versions copied from config: CI and each
+        PR's test plan record those.
       → Phase 2
 - [ ] Infection (`infection.json5`) is configured for PHPUnit, but the suite is Pest.
       Keep it only if it adds something over `pest --mutate`. It can't run locally

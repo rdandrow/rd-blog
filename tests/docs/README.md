@@ -4,13 +4,9 @@ This document provides a comprehensive overview of the test suite for the RD Blo
 
 ## Test Statistics
 
-- **Total Tests**: 906 tests (580 feature + 326 unit)
-- **Total Assertions**: 3,382
-- **Execution Time**: ~9.66 seconds (`composer test`, 12 parallel processes)
-- **Parallel Processes**: 12
-- **Test Framework**: Pest PHP 4.1 (built on PHPUnit 11.x)
-- **Last Updated**: March 2026
-- **Recent Optimizations**: Phase 1-3 refactoring complete (see below)
+Run `composer test` for current counts. The per-file catalog below was last
+updated in March 2026 and is out of date; it's due to be cut down in roadmap
+Phase 2.
 
 ## Test Architecture
 
