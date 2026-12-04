@@ -5,10 +5,9 @@ on:
     branches:
       - develop
       - main
+  # Every PR, whatever its base, so stacked PRs get checks too. Pushes stay
+  # limited to develop and main, so a PR branch doesn't run each check twice.
   pull_request:
-    branches:
-      - develop
-      - main
 
 # Check-only: every step below fails the build instead of rewriting files.
 # Fix locally with `vendor/bin/pint`, `npm run format`, and `npm run lint`.

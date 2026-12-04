@@ -61,7 +61,7 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 - **Scoped runs:** n/a (single application, not a monorepo).
 - **E2E:** n/a in CI yet (roadmap Phase 4). Local browser checks: see **Browser**.
 - **Types / lint / format:** `npm run types` (vue-tsc), `npm run lint:check` (ESLint;
-  `npm run lint` fixes), `npm run format:check` (Prettier on `resources/`;
+  `npm run lint` fixes), `npm run format:check` (Prettier on `resources/`, `tests/frontend/`, `tests/browser/`;
   `npm run format` writes), `vendor/bin/pint --test` (`vendor/bin/pint` writes).
 - **Generated code:** Wayfinder writes `resources/js/{actions,routes,wayfinder}`
   (gitignored) during Vite runs. On a fresh clone or in CI, run
@@ -173,8 +173,8 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   Dependabot PR needs `@dependabot rebase`, not "Update branch". After pushing,
   confirm both actually ran (`gh pr checks <n>`). "No checks reported" usually means
   the PR conflicts with `develop`: check `gh pr view <n> --json mergeable`, merge
-  `develop` in, and push again. PRs into other branches (stacked PRs) get no checks
-  yet (ROADMAP CI enhancements). `main` has its own ruleset, "main: release via PR":
+  `develop` in, and push again. Both workflows run on every PR whatever its base, so
+  stacked PRs get checks too; pushes run them only on `develop` and `main`. `main` has its own ruleset, "main: release via PR":
   PR required (merge commits only), both checks green, no force-push or deletion, no
   bypass. It doesn't require the branch to be up to date, because each release's
   merge commit exists only on `main`: `develop` falls one more commit "behind" `main`

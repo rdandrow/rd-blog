@@ -42,7 +42,7 @@ composer test:sequential # Pest without --parallel, for debugging
 npm run test:run         # Vitest (tests/frontend), once
 npm run types            # vue-tsc --noEmit; `vite build` does NOT type-check
 npm run lint:check       # ESLint, check-only (`npm run lint` auto-fixes)
-npm run format:check     # Prettier on resources/ (`npm run format` writes)
+npm run format:check     # Prettier on resources/, tests/frontend/, tests/browser/ (`npm run format` writes)
 vendor/bin/pint --test   # PHP style, check-only (`vendor/bin/pint` writes)
 npm run build            # production assets
 composer dev             # server + queue + logs + vite

@@ -36,8 +36,9 @@ Each finding lists the phase that fixes it.
 - [ ] **Dead `/dashboard` links.** The route is `/admin/dashboard`, but breadcrumbs
       in five `Admin/BlogPosts/*` pages, and `SetupTwoFactor.vue`'s post-setup button,
       point to `/dashboard` (404). Use the Wayfinder `dashboard()` route. → Phase 1
-- [ ] **`tests/frontend` isn't covered by Prettier** (62 files unformatted).
-      `format:check` only covers `resources/`. → Phase 0 follow-up
+- [x] **`tests/frontend` wasn't covered by Prettier** (62 files unformatted).
+      `format:check` now covers `tests/frontend` and `tests/browser`, and the
+      reformat is in `.git-blame-ignore-revs`. → done
 
 ### Bugs (fix test-first)
 
@@ -188,15 +189,16 @@ Each finding lists the phase that fixes it.
         dormant `master` with no commits `develop` lacked; it was renamed to
         `main` and fast-forwarded to `develop`, so the workflows' `main` filter now
         matches a real branch.
-- [ ] **CI runs only on PRs into `develop` or `main`.** Stacked PRs get no checks.
+- [x] **CI ran only on PRs into `develop` or `main`.** Stacked PRs get no checks.
       Retargeting a stacked PR after its parent merges doesn't trigger a run either
       (#38 sat with no checks), so it needs a push or a close and reopen. Drop the
       `branches:` filter under `pull_request:` in `lint.yml` and `tests.yml`.
-      → Phase 0 follow-up
-- [ ] **Coverage is collected but never used.** `tests.yml` sets `coverage: xdebug`,
+      → done (pushes are still limited to `develop` and `main`)
+- [x] **Coverage was collected but never used.** `tests.yml` sets `coverage: xdebug`,
       which slows every run, but nothing reads the result. Measure today's number,
       then add `pest --coverage --min=<that number>` as a floor, or set
-      `coverage: none`. → Phase 0 follow-up
+      `coverage: none`. → done: `coverage: none`. A floor would be a new gate with
+      no stated need, and the Phase 2 mutation check picks its own driver.
 - [ ] **No PHP static analysis.** Add Larastan, starting around level 5 with a
       baseline so it fails only on new errors. It would have flagged `decrypt()` on
       a value that can be null (the 2FA confirm 500). → Phase 1
@@ -238,9 +240,9 @@ suite locally.
       `review-tests`, `run-locally`
 - [x] Local Postgres 16 and a green `composer test` (975 passed, parallel and
       sequential), plus dev migrate and seed
-- [ ] Extend Prettier to `tests/frontend`, in its own formatting commit
-- [ ] CI follow-ups (see "CI enhancements"): require checks with a ruleset (done), run CI on
-      all PRs, use or drop coverage
+- [x] Extend Prettier to `tests/frontend`, in its own formatting commit
+- [x] CI follow-ups (see "CI enhancements"): require checks with a ruleset, run CI on
+      all PRs, drop coverage
 
 ### Phase 1: make the tests trustworthy, then fix bugs
 

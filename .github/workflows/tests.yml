@@ -5,10 +5,9 @@ on:
     branches:
       - develop
       - main
+  # Every PR, whatever its base, so stacked PRs get checks too. Pushes stay
+  # limited to develop and main, so a PR branch doesn't run each check twice.
   pull_request:
-    branches:
-      - develop
-      - main
 
 jobs:
   ci:
@@ -48,7 +47,8 @@ jobs:
           php-version: 8.4
           extensions: pdo, pdo_pgsql, pgsql
           tools: composer:v2
-          coverage: xdebug
+          # Nothing reads coverage, and a driver slows every run.
+          coverage: none
 
       - name: Setup Node
         uses: actions/setup-node@v6
