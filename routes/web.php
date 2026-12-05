@@ -90,11 +90,16 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::get('/register/setup-two-factor', [RegisterController::class, 'showTwoFactorSetup'])
         ->name('register.setup-two-factor');
+    // Unnamed throttles key on the user alone, so each of these routes gets its own
+    // prefix: otherwise starting setup would use up confirmation attempts.
+    Route::post('/register/setup-two-factor', [RegisterController::class, 'startTwoFactorSetup'])
+        ->middleware('throttle:6,1,two-factor-setup')
+        ->name('register.setup-two-factor.start');
 
     // Not Fortify's 'two-factor' limiter: it keys on login.id, which is unset for
     // authenticated users, so every user would share one bucket.
     Route::post('/two-factor-challenge/confirm', [RegisterController::class, 'confirmTwoFactorAuthentication'])
-        ->middleware('throttle:6,1');
+        ->middleware('throttle:6,1,two-factor-confirm');
 });
 
 require __DIR__.'/settings.php';
