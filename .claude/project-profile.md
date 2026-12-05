@@ -267,6 +267,26 @@ Format: - YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <commit/PR/wha
   C extension (PCOV) on Homebrew PHP fails with "'pcre2.h' file not found"; set
   `CPPFLAGS="-I$(brew --prefix pcre2)/include"`. Record the reinstall step, since a
   PHP minor upgrade drops PECL extensions. Evidence: PCOV install, 2026-12-04.
+- 2026-12-04 (new: kit-dev:debug): a debugging routine. Reproduce first (failing test
+  or scratch check); rule out hidden environment state before code (rate limiters,
+  cache, sessions, a stale build); read server-log timings as clues; confirm a guess
+  in the framework's source, not from memory; bisect with git for regressions.
+  Evidence: the 2FA setup PR's browser check failed on reruns. A 0.2 ms login POST
+  with no password hashing pointed at the rate limiter, and Laravel's
+  `ThrottleRequests::resolveRequestSignature` showed unnamed throttles share one
+  per-user key, which was a real bug in the new route.
+- 2026-12-04 (kit-browser:browser-check): auth rate limiters and sessions live in the
+  dev database (or cache) and persist between check runs. Runs that share a user must
+  run serially (`--workers=1`), and the user helper should clear the limiter keys the
+  flow uses. Evidence: the 2FA setup PR, two false failures (a parallel password reset
+  race, then Fortify's 5/min login limit) before the helper cleared the keys.
+- 2026-12-04 (kit-testing, review-tests or a new skill): "invariant tests" that sweep
+  every route for a rule that must always hold (GET never writes; every admin route
+  hits a policy; every state change is rate limited separately), instead of per-route
+  tests that miss a route. Per-route tests also can't catch the Back-button class:
+  check that pages with secrets encrypt browser history. Evidence: the 2FA GET wrote
+  to the database (the original lockout), and the 2FA setup PR's review found recovery
+  codes readable from `history.state`.
 - 2026-12-04 (new: kit-ci:static-analysis): adopting PHPStan/Larastan, `tsc --strict`,
   or mypy: a starting level, a baseline that may only shrink, and raising the level
   one PR at a time. Evidence: ROADMAP Phase 1 Larastan item.
