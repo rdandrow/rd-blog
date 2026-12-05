@@ -97,9 +97,11 @@ Each finding lists the phase that fixes it.
       to. Settings shows them again behind a password check.
 - [x] **No test checked that GET routes don't write.** `tests/Feature/System/
       GetRoutesDoNotWriteTest.php` requests every GET route as a guest, a member
-      mid-2FA-setup, a member, an admin, and a master admin, and fails on any
-      database write outside a short allowlist (view tracking, `last_active_at`),
-      naming the route and the SQL. It catches the 2FA rotation bug if reintroduced.
+      before and during 2FA setup, a member, an admin, and a master admin (admins
+      own the fixture post, so owner-only pages run). It fails on any 5xx, and on
+      any database write outside a short allowlist tied to routes (view tracking on
+      `blog.show`, `last_active_at`), naming the route and the SQL. It catches the
+      2FA rotation bug if reintroduced, in either setup step.
       `UserFactory::withTwoFactor()` now stores encrypted values the way Fortify
       does; its plain-text ones made Fortify's 2FA endpoints 500 before doing
       anything. → done (with the 2FA setup PR)

@@ -4,8 +4,9 @@ namespace Database\Factories;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Str;
-use PragmaRX\Google2FA\Google2FA;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
+use Laravel\Fortify\Fortify;
+use Laravel\Fortify\RecoveryCode;
 
 /**
  * @extends Factory<User>
@@ -84,11 +85,13 @@ class UserFactory extends Factory
      */
     public function withTwoFactor(): static
     {
-        // Encrypted the way Fortify stores them, so code that decrypts them works.
+        // Generated and encrypted the way Fortify does, so code that decrypts them works.
         return $this->state(fn (array $attributes) => [
-            'two_factor_secret' => encrypt((new Google2FA)->generateSecretKey()),
-            'two_factor_recovery_codes' => encrypt(json_encode(
-                collect(range(1, 8))->map(fn () => Str::random(10).'-'.Str::random(10))->all()
+            'two_factor_secret' => Fortify::currentEncrypter()->encrypt(
+                app(TwoFactorAuthenticationProvider::class)->generateSecretKey()
+            ),
+            'two_factor_recovery_codes' => Fortify::currentEncrypter()->encrypt(json_encode(
+                collect(range(1, 8))->map(fn () => RecoveryCode::generate())->all()
             )),
             'two_factor_confirmed_at' => now(),
         ]);
