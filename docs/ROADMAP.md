@@ -35,12 +35,37 @@ Each finding lists the phase that fixes it.
 - [ ] **Frontend types still don't match the shared payload.** `HandleInertiaRequests`
       sends `auth.user` as `null` for guests and never sends `email_verified_at`,
       `created_at`, `updated_at`, or `avatar`, but `Auth`/`User` claim all of them.
-      Profile.vue's "unverified email" banner and the avatar rendering read fields
-      that never arrive. Making `auth.user` nullable touches every authenticated page.
+      Making `auth.user` nullable touches every authenticated page. Decided
+      2026-12-04, one PR each:
+      - **Avatars: remove.** There's no avatar column or upload; `AppHeader`,
+        `UserInfo`, and the blog cards always fall back to initials. Drop the
+        `avatar` fields and checks on both sides: the TS types and components, and
+        the `avatar` keys in `BlogPostResource` and `PublicBlogController` (nothing
+        visible changes). Real avatars would be a Phase 4 feature, if wanted.
+      - **Email verification: turn it on.** Fortify's feature and the `verified`
+        middleware are on, but `User` doesn't implement `MustVerifyEmail` (the line
+        is commented out), so every user passes and Profile.vue's banner can never
+        show. Open registration stays. `MustVerifyEmail` covers every `User`, so:
+        - Everyone needs a verified email. Invited users are already marked
+          verified on acceptance; self-registered members verify by email link.
+        - Add `verified` to the comment, like, and follow routes
+          (`routes/web.php`, now `auth` only), with a test for each. Deleting your
+          own comment stays `auth` only. Reading needs no account.
+        - A data migration marks existing admins and master admins verified, so
+          nobody with admin access is locked out when this ships (a promoted
+          member can have a null `email_verified_at`). Test that they keep access.
+        - Changing your email clears verification for every role
+          (`Settings\ProfileController::update`), and you verify the new address
+          before using `verified` routes again. That's Laravel's default and the
+          usual practice: an account can't move to an unproven address.
+        - Invitations already send mail (`UserInvitation`), so this uses the same
+          mail setup and adds no infrastructure (locally `MAIL_MAILER=log`). Send
+          `email_verified_at` in the shared payload so the banner works.
       → Phase 1
 - [ ] **Dead `/dashboard` links.** The route is `/admin/dashboard`, but breadcrumbs
-      in five `Admin/BlogPosts/*` pages, and `SetupTwoFactor.vue`'s post-setup button,
-      point to `/dashboard` (404). Use the Wayfinder `dashboard()` route. → Phase 1
+      in five `Admin/BlogPosts/*` pages point to `/dashboard` (404). Use the
+      Wayfinder `dashboard()` route. (`SetupTwoFactor.vue`'s post-setup button was
+      fixed with the 2FA setup PR: it now goes where the server says.) → Phase 1
 - [x] **`tests/frontend` wasn't covered by Prettier** (62 files unformatted).
       `format:check` now covers `tests/frontend` and `tests/browser`, and the
       reformat is in `.git-blame-ignore-revs`. → done
@@ -53,15 +78,41 @@ Each finding lists the phase that fixes it.
       `two_factor_confirmed_at` stays set, so the user's authenticator stops working
       and they're locked out. The route is a GET guarded only by `auth`, so a
       cross-site `<img>` can trigger it. **Highest priority.** → Phase 1
-- [ ] **The 2FA setup GET still creates a secret when none is usable.** The rotation
+- [x] **The 2FA setup GET still created a secret when none was usable.** The rotation
       lockout is fixed, but a first visit still writes, against the "no
       state-changing GETs" rule. That leaves a cross-site request able to create a
       pending secret, and two tabs able to race to create one. Fix: render a "Begin
       setup" step that POSTs (through Fortify's `EnableTwoFactorAuthentication`), and
-      make the GET read-only. → Phase 1, next 2FA PR
-- [ ] **New users never see their recovery codes.** `SetupTwoFactor.vue` has a
+      make the GET read-only. → done: the page is read-only with `begin`, `scan`,
+      and `recovery` steps, and `POST /register/setup-two-factor` creates the
+      secret, never replacing a usable pending one, so a second tab can't
+      invalidate a scanned QR code. Two POSTs that arrive at the same instant can
+      still both write (no lock); the cost is a failed confirm and a refresh, so
+      it isn't worth a lock. History entries with the secret or the codes are
+      encrypted, and cleared after the recovery step.
+- [x] **New users never saw their recovery codes.** `SetupTwoFactor.vue` has a
       "Save Recovery Codes" step that nothing ever reaches: confirming redirects on
-      the server. Show the codes after confirmation (same PR as above). → Phase 1
+      the server. Show the codes after confirmation (same PR as above). → done:
+      confirming shows them once, then continues to the page the user was going
+      to. Settings shows them again behind a password check.
+- [x] **No test checked that GET routes don't write.** `tests/Feature/System/
+      GetRoutesDoNotWriteTest.php` requests every GET route as a guest, a member
+      before and during 2FA setup, a member, an admin, and a master admin (admins
+      own the fixture post, so owner-only pages run). It fails on any 5xx, and on
+      any database write outside a short allowlist tied to routes (view tracking on
+      `blog.show`, `last_active_at`), naming the route and the SQL. It catches the
+      2FA rotation bug if reintroduced, in either setup step.
+      `UserFactory::withTwoFactor()` now stores encrypted values the way Fortify
+      does; its plain-text ones made Fortify's 2FA endpoints 500 before doing
+      anything. → done (with the 2FA setup PR)
+- [ ] **Unrelated routes share one rate-limit counter per user.** An unnamed
+      `throttle:N,M` keys on the user ID alone, so the comment/like/follow group
+      (`throttle:10,1`), the admin user routes (`throttle:20,1`), and the password
+      update (`routes/settings.php`, `throttle:6,1`) all count against each other:
+      six likes in a minute and the next password change gets a 429. Give each
+      group its own prefix (`throttle:10,1,social`) or a named limiter, with a
+      test that one group's use doesn't block another. The 2FA routes already
+      have prefixes. → Phase 1
 - [ ] **Role-based home redirect is copied in three places** (`LoginResponse`,
       `RegisterResponse`, `RegisterController::homeFor`). Extract it once. → Phase 2
 - [ ] **`DashboardSeeder` writes plain-text 2FA secrets** (`Str::random(32)`), which
@@ -73,12 +124,19 @@ Each finding lists the phase that fixes it.
 - [ ] **`BlogPostPolicy::create` returns true for every user.** Only the route's
       `admin` middleware keeps members out. `BlogPostPolicyTest` asserts this
       behavior ("allows all authenticated users to create posts"), so the test
-      protects the bug. → Phase 1
+      protects the bug. Decided 2026-12-04: only admins and master admins can
+      create posts. Rewrite the test to that first. → Phase 1
 - [ ] **Admin `BlogPostController::show` has no authorization.** Any admin can view
-      any other admin's drafts. Decide whether that's intended, then encode it in the
-      policy. → Phase 1
+      any other admin's drafts. Decided 2026-12-04: only master admins can view or
+      edit another admin's drafts. A regular admin sees their own drafts and
+      published posts, in `show` and in the admin dashboard's lists. Encode it in
+      `BlogPostPolicy` and scope the admin listings to match. → Phase 1
 - [ ] **`/blog` is unpaginated.** `BlogPostService::getAllPublishedPosts` loads every
-      published post, with its content, on each request. → Phase 1
+      published post, with its content, on each request. Decided 2026-12-04: 10 per
+      page by default, with a per-page choice of 10, 25, or 50. The server accepts
+      only those values (anything else falls back to 10), the choice stays in the
+      URL (`?per_page=25`) and in the pagination links, and the list query stops
+      selecting each post's full content. → Phase 1
 - [x] **The 2FA setup route is a closure that calls `new RegisterController()`.**
       Make it a normal controller route; it's fixed along with the rotation bug.
       → Phase 1
@@ -123,9 +181,9 @@ Each finding lists the phase that fixes it.
         PR's test plan record those.
       → Phase 2
 - [ ] Infection (`infection.json5`) is configured for PHPUnit, but the suite is Pest.
-      Keep it only if it adds something over `pest --mutate`. It can't run locally
-      either: no coverage driver (pcov or Xdebug) is installed, so the 0.35 bump is
-      unverified. → Phase 2
+      Keep it only if it adds something over `pest --mutate`. The 0.35 bump is
+      unverified: it couldn't run without a coverage driver, and PCOV is installed
+      locally now (see the profile's **Mutation testing**). → Phase 2
 - [ ] **Leftover references** (moved to `use` imports by the Pint 1.32 reformat, not
       caused by it):
       - `tests/Feature/System/MiddlewareTest.php` calls
@@ -271,7 +329,10 @@ middleware tests survive mutation testing.
 
 1. Run mutation testing (`pest --mutate --class=...`) on `App\Policies`,
    `App\Http\Middleware`, and `App\Http\Controllers\Auth` to find tests that pass
-   even when the code is broken. Use the `review-tests` skill.
+   even when the code is broken. Use the `review-tests` skill. A high score only
+   means the tests pin current behavior: `BlogPostPolicy` scored 100% while its test
+   asserts the `create` bug, so check the assertions against the decisions above
+   too.
 2. Rewrite tests that assert current behavior instead of intended behavior. Start
    with `BlogPostPolicyTest`.
 3. Fix each bug test-first, starting with the 2FA rotation.
