@@ -1,34 +1,49 @@
 <script setup lang="ts">
+import {
+    confirmTwoFactorAuthentication,
+    startTwoFactorSetup,
+} from '@/actions/App/Http/Controllers/Auth/RegisterController';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AuthLayout from '@/layouts/AuthLayout.vue';
+import { home } from '@/routes';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 
+/**
+ * The server decides the step: `begin` (no secret yet), `scan` (a pending secret),
+ * or `recovery` (shown once, right after confirmation).
+ */
 interface Props {
-    qrCode: string;
-    recoveryCodes: string[];
-    secretKey: string;
+    step: 'begin' | 'scan' | 'recovery';
+    qrCode?: string;
+    secretKey?: string;
+    recoveryCodes?: string[];
+    continueUrl?: string;
 }
 
 const props = defineProps<Props>();
 
-const step = ref<'setup' | 'verify' | 'recovery'>('setup');
+// Within the scan step: show the QR code, then the code form.
+const scanView = ref<'qr' | 'verify'>('qr');
+
+const startForm = useForm({});
+
+const beginSetup = () => {
+    startForm.post(startTwoFactorSetup().url);
+};
 
 const confirmForm = useForm({
     code: '',
 });
 
 const confirmTwoFactor = () => {
-    confirmForm.post('/two-factor-challenge/confirm', {
+    confirmForm.post(confirmTwoFactorAuthentication().url, {
         // The server reports errors in Fortify's named error bag.
         errorBag: 'confirmTwoFactorAuthentication',
-        onSuccess: () => {
-            // Success handled by redirect
-        },
         onError: () => {
             confirmForm.reset('code');
         },
@@ -36,13 +51,8 @@ const confirmTwoFactor = () => {
 };
 
 const proceedAfterRecovery = () => {
-    router.get('/dashboard');
+    router.visit(props.continueUrl ?? home().url);
 };
-
-const qrCodeSvg = computed(() => {
-    // Parse the SVG from the QR code string if needed
-    return props.qrCode;
-});
 </script>
 
 <template>
@@ -52,8 +62,31 @@ const qrCodeSvg = computed(() => {
     >
         <Head title="Setup 2FA" />
 
-        <!-- Step 1: Setup Instructions -->
-        <div v-if="step === 'setup'" class="space-y-6">
+        <!-- Begin: no secret yet. Creating one is a POST, never a page load. -->
+        <div v-if="step === 'begin'" class="space-y-6">
+            <div class="text-center">
+                <h3 class="mb-2 text-lg font-semibold text-foreground">
+                    Set Up Your Authenticator
+                </h3>
+                <p class="mb-4 text-sm text-muted-foreground">
+                    You'll need an authenticator app (Google Authenticator,
+                    Authy, etc.) on your phone. When you're ready, we'll show a
+                    QR code to scan.
+                </p>
+            </div>
+
+            <Button
+                @click="beginSetup"
+                class="w-full"
+                :disabled="startForm.processing"
+            >
+                <Spinner v-if="startForm.processing" />
+                Begin Setup
+            </Button>
+        </div>
+
+        <!-- Scan: show the QR code -->
+        <div v-else-if="step === 'scan' && scanView === 'qr'" class="space-y-6">
             <div class="text-center">
                 <h3 class="mb-2 text-lg font-semibold text-foreground">
                     Scan QR Code
@@ -67,7 +100,7 @@ const qrCodeSvg = computed(() => {
             <!-- QR Code -->
             <div class="flex justify-center">
                 <div class="rounded-lg border bg-white p-4">
-                    <div v-html="qrCodeSvg"></div>
+                    <div v-html="qrCode"></div>
                 </div>
             </div>
 
@@ -86,7 +119,7 @@ const qrCodeSvg = computed(() => {
             <!-- Action Buttons -->
             <div class="space-y-3">
                 <Button
-                    @click="step = 'verify'"
+                    @click="scanView = 'verify'"
                     class="w-full"
                     variant="default"
                 >
@@ -95,8 +128,8 @@ const qrCodeSvg = computed(() => {
             </div>
         </div>
 
-        <!-- Step 2: Verify Setup -->
-        <div v-else-if="step === 'verify'" class="space-y-6">
+        <!-- Scan: confirm with a code -->
+        <div v-else-if="step === 'scan'" class="space-y-6">
             <div class="text-center">
                 <h3 class="mb-2 text-lg font-semibold text-foreground">
                     Verify Setup
@@ -138,7 +171,7 @@ const qrCodeSvg = computed(() => {
                     </Button>
 
                     <Button
-                        @click="step = 'setup'"
+                        @click="scanView = 'qr'"
                         variant="ghost"
                         class="w-full"
                         type="button"
@@ -149,7 +182,7 @@ const qrCodeSvg = computed(() => {
             </form>
         </div>
 
-        <!-- Step 3: Recovery Codes -->
+        <!-- Recovery: shown once, right after confirmation -->
         <div v-else-if="step === 'recovery'" class="space-y-6">
             <div class="text-center">
                 <h3 class="mb-2 text-lg font-semibold text-foreground">
@@ -164,7 +197,7 @@ const qrCodeSvg = computed(() => {
 
             <!-- Recovery Codes -->
             <div class="rounded-lg bg-muted p-4">
-                <div class="grid grid-cols-2 gap-2 font-mono text-sm">
+                <div class="grid grid-cols-1 gap-2 font-mono text-sm">
                     <code
                         v-for="code in recoveryCodes"
                         :key="code"
@@ -178,8 +211,9 @@ const qrCodeSvg = computed(() => {
             <!-- Warning -->
             <div class="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
                 <p class="text-xs text-yellow-800">
-                    ⚠️ <strong>Important:</strong> These codes will only be
-                    shown once. Save them securely before proceeding.
+                    ⚠️ <strong>Important:</strong> Save these codes now. You can
+                    view them again later in Settings → Two-Factor
+                    Authentication, after confirming your password.
                 </p>
             </div>
 
@@ -189,7 +223,10 @@ const qrCodeSvg = computed(() => {
         </div>
 
         <!-- Quick setup info -->
-        <div class="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-3">
+        <div
+            v-if="step !== 'recovery'"
+            class="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-3"
+        >
             <p class="text-xs text-amber-800">
                 ⚠️ <strong>Required:</strong> Two-factor authentication is
                 mandatory for all accounts to ensure security. Complete this

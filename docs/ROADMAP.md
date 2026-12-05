@@ -63,8 +63,9 @@ Each finding lists the phase that fixes it.
           `email_verified_at` in the shared payload so the banner works.
       → Phase 1
 - [ ] **Dead `/dashboard` links.** The route is `/admin/dashboard`, but breadcrumbs
-      in five `Admin/BlogPosts/*` pages, and `SetupTwoFactor.vue`'s post-setup button,
-      point to `/dashboard` (404). Use the Wayfinder `dashboard()` route. → Phase 1
+      in five `Admin/BlogPosts/*` pages point to `/dashboard` (404). Use the
+      Wayfinder `dashboard()` route. (`SetupTwoFactor.vue`'s post-setup button was
+      fixed with the 2FA setup PR: it now goes where the server says.) → Phase 1
 - [x] **`tests/frontend` wasn't covered by Prettier** (62 files unformatted).
       `format:check` now covers `tests/frontend` and `tests/browser`, and the
       reformat is in `.git-blame-ignore-revs`. → done
@@ -77,15 +78,41 @@ Each finding lists the phase that fixes it.
       `two_factor_confirmed_at` stays set, so the user's authenticator stops working
       and they're locked out. The route is a GET guarded only by `auth`, so a
       cross-site `<img>` can trigger it. **Highest priority.** → Phase 1
-- [ ] **The 2FA setup GET still creates a secret when none is usable.** The rotation
+- [x] **The 2FA setup GET still created a secret when none was usable.** The rotation
       lockout is fixed, but a first visit still writes, against the "no
       state-changing GETs" rule. That leaves a cross-site request able to create a
       pending secret, and two tabs able to race to create one. Fix: render a "Begin
       setup" step that POSTs (through Fortify's `EnableTwoFactorAuthentication`), and
-      make the GET read-only. → Phase 1, next 2FA PR
-- [ ] **New users never see their recovery codes.** `SetupTwoFactor.vue` has a
+      make the GET read-only. → done: the page is read-only with `begin`, `scan`,
+      and `recovery` steps, and `POST /register/setup-two-factor` creates the
+      secret, never replacing a usable pending one, so a second tab can't
+      invalidate a scanned QR code. Two POSTs that arrive at the same instant can
+      still both write (no lock); the cost is a failed confirm and a refresh, so
+      it isn't worth a lock. History entries with the secret or the codes are
+      encrypted, and cleared after the recovery step.
+- [x] **New users never saw their recovery codes.** `SetupTwoFactor.vue` has a
       "Save Recovery Codes" step that nothing ever reaches: confirming redirects on
-      the server. Show the codes after confirmation (same PR as above). → Phase 1
+      the server. Show the codes after confirmation (same PR as above). → done:
+      confirming shows them once, then continues to the page the user was going
+      to. Settings shows them again behind a password check.
+- [x] **No test checked that GET routes don't write.** `tests/Feature/System/
+      GetRoutesDoNotWriteTest.php` requests every GET route as a guest, a member
+      before and during 2FA setup, a member, an admin, and a master admin (admins
+      own the fixture post, so owner-only pages run). It fails on any 5xx, and on
+      any database write outside a short allowlist tied to routes (view tracking on
+      `blog.show`, `last_active_at`), naming the route and the SQL. It catches the
+      2FA rotation bug if reintroduced, in either setup step.
+      `UserFactory::withTwoFactor()` now stores encrypted values the way Fortify
+      does; its plain-text ones made Fortify's 2FA endpoints 500 before doing
+      anything. → done (with the 2FA setup PR)
+- [ ] **Unrelated routes share one rate-limit counter per user.** An unnamed
+      `throttle:N,M` keys on the user ID alone, so the comment/like/follow group
+      (`throttle:10,1`), the admin user routes (`throttle:20,1`), and the password
+      update (`routes/settings.php`, `throttle:6,1`) all count against each other:
+      six likes in a minute and the next password change gets a 429. Give each
+      group its own prefix (`throttle:10,1,social`) or a named limiter, with a
+      test that one group's use doesn't block another. The 2FA routes already
+      have prefixes. → Phase 1
 - [ ] **Role-based home redirect is copied in three places** (`LoginResponse`,
       `RegisterResponse`, `RegisterController::homeFor`). Extract it once. → Phase 2
 - [ ] **`DashboardSeeder` writes plain-text 2FA secrets** (`Str::random(32)`), which
