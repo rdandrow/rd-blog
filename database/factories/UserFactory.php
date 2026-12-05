@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
+use PragmaRX\Google2FA\Google2FA;
 
 /**
  * @extends Factory<User>
@@ -83,9 +84,12 @@ class UserFactory extends Factory
      */
     public function withTwoFactor(): static
     {
+        // Encrypted the way Fortify stores them, so code that decrypts them works.
         return $this->state(fn (array $attributes) => [
-            'two_factor_secret' => Str::random(10),
-            'two_factor_recovery_codes' => Str::random(10),
+            'two_factor_secret' => encrypt((new Google2FA)->generateSecretKey()),
+            'two_factor_recovery_codes' => encrypt(json_encode(
+                collect(range(1, 8))->map(fn () => Str::random(10).'-'.Str::random(10))->all()
+            )),
             'two_factor_confirmed_at' => now(),
         ]);
     }

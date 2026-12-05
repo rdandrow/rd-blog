@@ -95,6 +95,14 @@ Each finding lists the phase that fixes it.
       the server. Show the codes after confirmation (same PR as above). → done:
       confirming shows them once, then continues to the page the user was going
       to. Settings shows them again behind a password check.
+- [x] **No test checked that GET routes don't write.** `tests/Feature/System/
+      GetRoutesDoNotWriteTest.php` requests every GET route as a guest, a member
+      mid-2FA-setup, a member, an admin, and a master admin, and fails on any
+      database write outside a short allowlist (view tracking, `last_active_at`),
+      naming the route and the SQL. It catches the 2FA rotation bug if reintroduced.
+      `UserFactory::withTwoFactor()` now stores encrypted values the way Fortify
+      does; its plain-text ones made Fortify's 2FA endpoints 500 before doing
+      anything. → done (with the 2FA setup PR)
 - [ ] **Unrelated routes share one rate-limit counter per user.** An unnamed
       `throttle:N,M` keys on the user ID alone, so the comment/like/follow group
       (`throttle:10,1`), the admin user routes (`throttle:20,1`), and the password
