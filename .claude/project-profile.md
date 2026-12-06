@@ -47,6 +47,7 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     that is served from a stale `public/build`.
   - Stopping only Vite takes the whole stack down (`--kill-others`).
   - Never `brew services start` (it launches at login); use `run`.
+- **Worktree setup:** <!-- TODO: what a fresh `git worktree` of this repo needs. Before install: gitignored files to copy (`.env`). After install, before the baseline: code to generate, dev-server marker files to remove. Also list directories that must never be symlinked in (e.g. Composer's `vendor/`); "n/a" if a plain install is enough -->
 
 ## Test
 
@@ -193,6 +194,8 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   `main`: `develop` falls one more commit "behind" `main` with every release. That's
   expected; never merge `main` back into `develop` to "fix" it.
 - **Lighthouse / perf budgets:** n/a
+- **Artifacts:** n/a (no workflow uploads artifacts)
+- **CI quirks:** <!-- TODO: behavior that differs from a local run (services, env, timeouts, flaky steps) and things that have bitten agents before -->
 
 ## Dependencies
 
@@ -235,62 +238,36 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 ## Kit candidates
 
 <!--
-Format: - YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <commit/PR/what happened>
+General lessons from this repo that could improve the shared kit skills. The
+wrap-up skill adds them; the kit's harvest step reads them, brings each one into the
+kit without project names, and reports the new status of each line it decided.
+
+Format, one line each:
+  - KC-<n> [<status>] YYYY-MM-DD (<kit skill, or "new">): <lesson>. Evidence: <commit/PR/what happened>
+
+<n> counts up in this file: the next ID is one more than the highest here. Two
+branches can pick the same number at once; the harvest renumbers the later line.
+Status is one of:
+  open               waiting for a harvest
+  covered kit#<PR>   the kit took it in that PR
+  deferred           the kit is waiting for evidence from another repo
+  declined           the kit won't take it; it stays a note for this repo
+A covered line shrinks to
+  - KC-<n> [covered kit#<PR>] YYYY-MM-DD (<target>): <one-line summary>
+with no Evidence part: the kit now holds the lesson. Deferred and declined lines keep
+their evidence (a later harvest weighs it, and a declined line stays this repo's
+note). Never delete a line, so its ID isn't reused. Lines in the older
+format (no ID) are still read; they get IDs when a harvest's report is applied.
 -->
 
-- 2026-12-04 (kit-dev:work-step): the docs rule ("update CLAUDE.md, the README, and
-  the profile") depends on remembering which docs mention a change. Make it
-  mechanical: for each name the diff changes (scripts, workflow triggers, config
-  keys, versions), `git grep -n '<name>' -- '*.md'` and fix or confirm every hit in
-  the same PR. Evidence: #103 updated CLAUDE.md and the profile but missed the
-  README's CI-trigger line until a later audit.
-- 2026-12-04 (kit-dev:wrap-up, or a phase-end checklist): audit every README and doc
-  against the code once per phase (scripts that exist, versions, links, claims about
-  CI), delegated to a read-only auditor. A per-PR grep can't catch claims no diff
-  touches. Evidence: #103's audit found about 10 stale claims, including
-  "coverage thresholds are enforced" (never true) and a broken link.
-- 2026-12-04 (kit-dev:work-step, docs guidance): don't write numbers that change with
-  every PR (test counts, durations) or facts copied from config (schedules, versions)
-  into docs. Link to the source file; put counts in the PR test plan, where they're
-  dated. Evidence: every hard-coded count in rd-blog was stale (912 and 906 vs 994),
-  and the README said Dependabot ran weekly when it's monthly.
-- 2026-12-04 (kit-dev:work-step, formatting commits): a reformat isn't automatically
-  behavior-free. Plugins such as prettier-plugin-organize-imports remove and reorder
-  imports. Compare each file's imported names before and after, and run the tests.
-  Evidence: #103's `tests/frontend` reformat, checked with an import-diff script.
-- 2026-12-04 (new: kit-testing:mutation-testing): scoped mutation runs (`pest --mutate`,
-  Stryker, Infection) on the classes a change touches; the coverage-driver
-  requirement; telling equivalent mutants from missing tests; a CI check on changed
-  files. `review-tests`' `mutate.sh` only covers hand-picked single-line mutations.
-  Evidence: ROADMAP Phase 1 step 1 and the Phase 2 CI item; no local coverage driver.
-- 2026-12-04 (kit-dev:run-locally or new mutation-testing skill): `pecl install` of a
-  C extension (PCOV) on Homebrew PHP fails with "'pcre2.h' file not found"; set
-  `CPPFLAGS="-I$(brew --prefix pcre2)/include"`. Record the reinstall step, since a
-  PHP minor upgrade drops PECL extensions. Evidence: PCOV install, 2026-12-04.
-- 2026-12-04 (new: kit-dev:debug): a debugging routine. Reproduce first (failing test
-  or scratch check); rule out hidden environment state before code (rate limiters,
-  cache, sessions, a stale build); read server-log timings as clues; confirm a guess
-  in the framework's source, not from memory; bisect with git for regressions.
-  Evidence: the 2FA setup PR's browser check failed on reruns. A 0.2 ms login POST
-  with no password hashing pointed at the rate limiter, and Laravel's
-  `ThrottleRequests::resolveRequestSignature` showed unnamed throttles share one
-  per-user key, which was a real bug in the new route.
-- 2026-12-04 (kit-browser:browser-check): auth rate limiters and sessions live in the
-  dev database (or cache) and persist between check runs. Runs that share a user must
-  run serially (`--workers=1`), and the user helper should clear the limiter keys the
-  flow uses. Evidence: the 2FA setup PR, two false failures (a parallel password reset
-  race, then Fortify's 5/min login limit) before the helper cleared the keys.
-- 2026-12-04 (kit-testing, review-tests or a new skill): "invariant tests" that sweep
-  every route for a rule that must always hold (GET never writes; every admin route
-  hits a policy; every state change is rate limited separately), instead of per-route
-  tests that miss a route. Per-route tests also can't catch the Back-button class:
-  check that pages with secrets encrypt browser history. Evidence: the 2FA GET wrote
-  to the database (the original lockout), and the 2FA setup PR's review found recovery
-  codes readable from `history.state`.
-- 2026-12-04 (new: kit-ci:static-analysis): adopting PHPStan/Larastan, `tsc --strict`,
-  or mypy: a starting level, a baseline that may only shrink, and raising the level
-  one PR at a time. Evidence: ROADMAP Phase 1 Larastan item.
-- 2026-12-04 (new: kit-dev:prune): prove code is dead before deleting it (routes,
-  container bindings, dynamic calls, config), delete tests that exist only for it,
-  and remove schema through a new migration with a CI rollback check. Evidence:
-  ROADMAP Phase 2 (HasBatchOperations, ExplainQuery, index migrations).
+- KC-1 [covered kit#38] 2026-12-04 (kit-dev:work-step): grep the docs for each name a diff changes, in the same PR
+- KC-2 [covered kit#38] 2026-12-04 (kit-dev:wrap-up, or a phase-end checklist): audit the docs against the code when an item finishes a phase
+- KC-3 [covered kit#38] 2026-12-04 (kit-dev:work-step, docs guidance): no per-PR numbers or config copies in prose docs; link the source
+- KC-4 [covered kit#38] 2026-12-04 (kit-dev:work-step, formatting commits): a formatter plugin can remove imports: compare imported names and run the tests
+- KC-5 [deferred] 2026-12-04 (new: kit-testing:mutation-testing): scoped mutation runs (`pest --mutate`, Stryker, Infection) on the classes a change touches; the coverage-driver requirement; telling equivalent mutants from missing tests; a CI check on changed files. `review-tests`' `mutate.sh` only covers hand-picked single-line mutations. Evidence: ROADMAP Phase 1 step 1 and the Phase 2 CI item; no local coverage driver.
+- KC-6 [declined] 2026-12-04 (kit-dev:run-locally or new mutation-testing skill): `pecl install` of a C extension (PCOV) on Homebrew PHP fails with "'pcre2.h' file not found"; set `CPPFLAGS="-I$(brew --prefix pcre2)/include"`. Record the reinstall step, since a PHP minor upgrade drops PECL extensions. Evidence: PCOV install, 2026-12-04.
+- KC-7 [deferred] 2026-12-04 (new: kit-dev:debug): a debugging routine. Reproduce first (failing test or scratch check); rule out hidden environment state before code (rate limiters, cache, sessions, a stale build); read server-log timings as clues; confirm a guess in the framework's source, not from memory; bisect with git for regressions. Evidence: the 2FA setup PR's browser check failed on reruns. A 0.2 ms login POST with no password hashing pointed at the rate limiter, and Laravel's `ThrottleRequests::resolveRequestSignature` showed unnamed throttles share one per-user key, which was a real bug in the new route.
+- KC-8 [covered kit#38] 2026-12-04 (kit-browser:browser-check): auth rate limiters persist between browser checks: run shared-user checks serially and clear the limiter keys
+- KC-9 [covered kit#38] 2026-12-04 (kit-testing, review-tests or a new skill): sweep every route for rules that must always hold
+- KC-10 [covered kit#40] 2026-12-04 (new: kit-ci:static-analysis): kit-ci:quality-gates covers adopting or tightening a checker
+- KC-11 [deferred] 2026-12-04 (new: kit-dev:prune): prove code is dead before deleting it (routes, container bindings, dynamic calls, config), delete tests that exist only for it, and remove schema through a new migration with a CI rollback check. Evidence: ROADMAP Phase 2 (HasBatchOperations, ExplainQuery, index migrations).
