@@ -233,7 +233,7 @@ describe('Blog Post Creation', function () {
 
         authenticatedPost($admin, route('admin.blog-posts.store'), $postData);
 
-        $posts = BlogPost::where('title', 'Duplicate Title')->get();
+        $posts = BlogPost::where('title', 'Duplicate Title')->orderBy('id')->get();
         expect($posts)->toHaveCount(2)
             ->and($posts[0]->slug)->not->toBe($posts[1]->slug)
             ->and($posts[1]->slug)->toContain('duplicate-title-');

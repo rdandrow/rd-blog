@@ -696,6 +696,11 @@ const submit = async () => {
                             type="datetime-local"
                             class="rounded-md border border-border bg-background px-3 py-2 text-foreground focus:border-transparent focus:ring-2 focus:ring-ring focus:outline-none"
                         />
+                        <ErrorDisplay
+                            v-if="form.errors.published_at"
+                            :error="form.errors.published_at"
+                            class="mt-2"
+                        />
                         <p class="mt-1 text-sm text-muted-foreground">
                             Leave blank to publish now, or set a future date to
                             schedule.

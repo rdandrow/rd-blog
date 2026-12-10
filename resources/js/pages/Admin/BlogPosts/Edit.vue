@@ -107,9 +107,17 @@ const form = useForm({
     updated_at: props.post.updated_at,
 });
 
+// An untouched date goes back exactly as it came: the box drops seconds, and can't tell
+// apart the two 1:30 AMs when daylight saving ends.
+const loadedPublishedAt = props.post.published_at;
+const publishedAtToSend = (value: string | null) =>
+    value === toDateTimeInput(loadedPublishedAt)
+        ? loadedPublishedAt
+        : fromDateTimeInput(value);
+
 form.transform((data) => ({
     ...data,
-    published_at: fromDateTimeInput(data.published_at),
+    published_at: publishedAtToSend(data.published_at),
 }));
 
 // Set initial input type based on existing image
@@ -349,7 +357,7 @@ const submit = async () => {
             );
             formDataToSend.append(
                 'published_at',
-                fromDateTimeInput(form.published_at) ?? '',
+                publishedAtToSend(form.published_at) ?? '',
             );
             formDataToSend.append('updated_at', form.updated_at);
 
@@ -382,6 +390,7 @@ const submit = async () => {
             await form.put(`/admin/blog-posts/${props.post.id}`, submitOptions);
         }
     } catch (error) {
+        submitting.value = false;
         console.error('Form submission error:', error);
 
         // Handle client-side validation errors
@@ -901,6 +910,11 @@ const submit = async () => {
                             v-model="form.published_at"
                             type="datetime-local"
                             class="rounded-md border border-border bg-background px-3 py-2 text-foreground focus:border-transparent focus:ring-2 focus:ring-ring focus:outline-none"
+                        />
+                        <ErrorDisplay
+                            v-if="form.errors.published_at"
+                            :error="form.errors.published_at"
+                            class="mt-2"
                         />
                         <p class="mt-1 text-sm text-muted-foreground">
                             Leave blank to use current publish date, or set a

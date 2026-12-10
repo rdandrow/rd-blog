@@ -103,10 +103,11 @@ describe('publish date, for an author in New York', () => {
         },
     );
 
-    it('sends the same moment when the edit uploads an image', async () => {
+    it('converts a changed date when the edit uploads an image', async () => {
         const wrapper = mount(Edit, {
             props: { post: post('2026-01-15T20:00:00.000000Z') },
         });
+        await wrapper.find('#published_at').setValue('2026-07-15T15:00');
         forms[0].featured_image_file = new File(['x'], 'x.png', {
             type: 'image/png',
         });
@@ -115,7 +116,7 @@ describe('publish date, for an author in New York', () => {
         await flushPromises();
 
         const data = vi.mocked(router.post).mock.calls[0][1] as FormData;
-        expect(data.get('published_at')).toBe('2026-01-15T20:00:00.000Z');
+        expect(data.get('published_at')).toBe('2026-07-15T19:00:00.000Z');
     });
 
     it('schedules a new post for the local time that was picked', async () => {
@@ -133,6 +134,67 @@ describe('publish date, for an author in New York', () => {
         await flushPromises();
 
         expect(sent[0].published_at).toBe('2026-07-15T19:00:00.000Z');
+    });
+
+    it('keeps the exact moment when the date is not touched', async () => {
+        // 1:30 AM happens twice on this day; this is the second one, plus seconds
+        const utc = '2026-11-01T06:30:45.000000Z';
+        const wrapper = mount(Edit, { props: { post: post(utc) } });
+
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        expect(sent[0].published_at).toBe(utc);
+    });
+
+    it.each([
+        ['Edit', () => mount(Edit, { props: { post: post(null) } })],
+        ['Create', () => mount(Create)],
+    ])(
+        '%s lets the server reject an impossible date, and says so',
+        async (_, open) => {
+            const wrapper = open();
+            Object.assign(forms[0], {
+                title: 'Title',
+                excerpt: 'Excerpt',
+                content: 'Content',
+                is_published: true,
+                published_at: '12026-01-15T15:00',
+            });
+
+            await wrapper.find('form').trigger('submit');
+            await flushPromises();
+            expect(sent[0].published_at).toBe('12026-01-15T15:00');
+
+            forms[0].errors.published_at =
+                'The published at field must be a date.';
+            await flushPromises();
+            expect(wrapper.text()).toContain('must be a date');
+        },
+    );
+
+    it('lets you submit again after an error before sending', async () => {
+        const wrapper = mount(Edit, { props: { post: post(null) } });
+        const put = forms[0].put;
+        forms[0].put = () => {
+            throw new Error('Could not send');
+        };
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+        expect(wrapper.text()).toContain('Could not send');
+
+        forms[0].put = put;
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+        expect(sent).toHaveLength(1);
+    });
+
+    it('shows years before 1000 as a valid date', () => {
+        const wrapper = mount(Edit, {
+            props: { post: post('0026-06-15T20:00:00.000000Z') },
+        });
+        expect(forms[0].published_at).toMatch(/^0026-06-15T/);
+        expect(wrapper.exists()).toBe(true);
     });
 
     it('sends no date when the box is cleared', async () => {
