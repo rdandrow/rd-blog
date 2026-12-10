@@ -285,7 +285,7 @@
                 >
                     <p class="text-sm text-gray-700 dark:text-gray-300">
                         <Link
-                            :href="notice()"
+                            :href="verifyEmail(post.slug)"
                             class="font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                         >
                             Verify your email
@@ -505,7 +505,7 @@
 <script setup lang="ts">
 import MarkdownRender from '@/components/MarkdownRender.vue';
 import { login, register } from '@/routes';
-import { notice } from '@/routes/verification';
+import { verifyEmail } from '@/routes/blog';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 

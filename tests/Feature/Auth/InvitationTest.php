@@ -95,6 +95,28 @@ describe('Invitation Acceptance', function () {
         expect($user->email_verified_at)->not->toBeNull();
     })->group('invitation', 'guest');
 
+    it('cannot vouch for an address it was not sent to', function () {
+        $user = User::factory()->withTwoFactor()->create([
+            'invitation_token' => hash('sha256', $token = Str::random(64)),
+            'invitation_sent_at' => now(),
+            'invitation_accepted_at' => null,
+        ]);
+
+        // Got in by resetting the password instead, then changed the address.
+        $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => 'someone-else@example.com',
+        ]);
+        auth()->logout();
+        $this->post(route('invitation.accept', $token), [
+            'password' => 'secure-password-12345',
+            'password_confirmation' => 'secure-password-12345',
+        ])->assertSessionHas('error');
+
+        expect($user->refresh()->email)->toBe('someone-else@example.com')
+            ->and($user->email_verified_at)->toBeNull();
+    })->group('invitation', 'guest', 'email-verification');
+
     it('requires password confirmation to match', function () {
         $user = User::factory()->create([
             'invitation_token' => hash('sha256', $token = Str::random(64)),

@@ -50,6 +50,9 @@ Each finding lists the phase that fixes it.
         this fix verify by link like everyone else.
       - After verifying you go back to the page you were stopped on, or to the home page
         (it was the dashboard, a 403 for members).
+      - Because registering and changing an email now send mail: the email is queued (so
+        it needs the same worker as invitations), and registration is limited to 10 a
+        minute per IP.
       - `Auth.user` is `User | null`, and the casts that hid that are gone.
       → done
 - [x] **Dead `/dashboard` links.** The route is `/admin/dashboard`, but breadcrumbs

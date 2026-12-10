@@ -14,9 +14,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicBlogController::class, 'index'])->name('home');
 
-// Admin Dashboard
+// Admin Dashboard. On admin routes 'verified' comes last: it remembers the page to return
+// to, which must be one the user may open.
 Route::get('admin/dashboard', [DashboardController::class, 'index'])
-    ->middleware(['auth', 'verified', 'ensure.2fa', 'admin'])
+    ->middleware(['auth', 'ensure.2fa', 'admin', 'verified'])
     ->name('dashboard');
 
 Route::get('blog', [PublicBlogController::class, 'list'])->name('blog');
@@ -30,7 +31,7 @@ Route::post('/invitation/accept/{token}', [InvitationController::class, 'accept'
     ->name('invitation.accept');
 
 // Blog Post Management Routes (Admin)
-Route::middleware(['auth', 'verified', 'ensure.2fa', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'ensure.2fa', 'admin', 'verified'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('blog-posts/drafts', [BlogPostController::class, 'drafts'])->name('blog-posts.drafts');
 
     // Every numeric throttle needs its own prefix (the third value): without one it
@@ -56,7 +57,7 @@ Route::middleware(['auth', 'verified', 'ensure.2fa', 'admin'])->prefix('admin')-
 });
 
 // User Management Routes (Master Admin Only)
-Route::middleware(['auth', 'verified', 'ensure.2fa', 'master.admin'])->prefix('admin/users')->name('admin.users.')->group(function () {
+Route::middleware(['auth', 'ensure.2fa', 'master.admin', 'verified'])->prefix('admin/users')->name('admin.users.')->group(function () {
     Route::get('admins', [UserManagementController::class, 'indexAdmins'])->name('admins');
     Route::get('members', [UserManagementController::class, 'indexMembers'])->name('members');
     Route::patch('{user}/role', [UserManagementController::class, 'updateRole'])->name('updateRole');
@@ -73,6 +74,12 @@ Route::middleware(['auth', 'verified', 'ensure.2fa', 'master.admin'])->prefix('a
 
 // Public blog post route (individual post viewing by slug)
 Route::get('blog/{slug}', [PublicBlogController::class, 'show'])->name('blog.show');
+
+// Where an unverified reader goes to be able to comment: 'verified' sends them to verify,
+// and brings them back to the post afterwards.
+Route::get('blog/{slug}/verify-email', fn (string $slug) => to_route('blog.show', $slug))
+    ->middleware(['auth', 'verified'])
+    ->name('blog.verify-email');
 
 // Author profile route
 Route::get('author/{id}', [AuthorProfileController::class, 'show'])->name('author.profile');

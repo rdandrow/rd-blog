@@ -9,6 +9,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -97,6 +98,22 @@ class FortifyServiceProvider extends ServiceProvider
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);
+        });
+
+        // Per route, so resending the email can't block the link inside it.
+        RateLimiter::for('verification', function (Request $request) {
+            return Limit::perMinute(6)->by($request->user()?->id.'|'.$request->route()?->getName());
+        });
+
+        // Each registration emails an address the visitor typed. Fortify has no
+        // setting for this route's limit, so add it once the routes are loaded.
+        RateLimiter::for('register', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip());
+        });
+        $this->app->booted(function () {
+            collect(Route::getRoutes()->getRoutes())
+                ->first(fn ($route) => $route->getName() === 'register.store')
+                ?->middleware('throttle:register');
         });
     }
 

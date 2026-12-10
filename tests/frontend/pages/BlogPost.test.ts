@@ -47,8 +47,8 @@ vi.mock('@/routes', () => ({
     register: vi.fn(() => '/register'),
 }));
 
-vi.mock('@/routes/verification', () => ({
-    notice: vi.fn(() => '/email/verify'),
+vi.mock('@/routes/blog', () => ({
+    verifyEmail: vi.fn((slug: string) => `/blog/${slug}/verify-email`),
 }));
 
 // Helper function to create mount options with proper $page mock
@@ -554,7 +554,11 @@ describe('BlogPost Page', () => {
 
             const verifyLink = wrapper
                 .findAllComponents({ name: 'Link' })
-                .find((link) => link.props('href') === '/email/verify');
+                .find(
+                    (link) =>
+                        link.props('href') ===
+                        '/blog/test-blog-post/verify-email',
+                );
             expect(verifyLink?.text()).toBe('Verify your email');
             expect(wrapper.find('textarea').exists()).toBe(false);
             expect(wrapper.text()).not.toContain('Reply');

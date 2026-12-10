@@ -7,8 +7,10 @@
 use App\Models\BlogPostLike;
 use App\Models\Comment;
 use App\Models\User;
-use Illuminate\Auth\Notifications\VerifyEmail;
+use App\Notifications\VerifyEmail;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 
 function unverifiedUser(string $role = 'member'): User
@@ -94,6 +96,48 @@ describe('Verifying', function () {
         $user = User::firstWhere('email', 'new@example.com');
         expect($user->email_verified_at)->toBeNull();
         Notification::assertSentTo($user, VerifyEmail::class);
+    });
+
+    it('queues the email, so a mail outage cannot fail the request', function () {
+        Queue::fake();
+        $user = unverifiedUser();
+
+        $this->actingAs($user)->post(route('verification.send'))->assertSessionHasNoErrors();
+
+        Queue::assertPushed(
+            SendQueuedNotifications::class,
+            fn ($job) => $job->notification instanceof VerifyEmail && $job->tries === 3,
+        );
+    });
+
+    it('emails a link that verifies the address', function () {
+        $user = unverifiedUser();
+
+        $link = (new VerifyEmail($user))->toMail($user)->actionUrl;
+        $this->actingAs($user)->get($link);
+
+        expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+    });
+
+    it('returns you to the post you wanted to comment on', function () {
+        $user = unverifiedUser();
+        $slug = createPublishedPost()->slug;
+
+        $this->actingAs($user)->get(route('blog.verify-email', $slug))
+            ->assertRedirect(route('verification.notice'));
+        $response = $this->get(verificationLink($user));
+
+        $this->get($response->headers->get('Location'))->assertRedirect(route('blog.show', $slug));
+    });
+
+    it('never sends a member to an admin page they cannot open', function () {
+        $user = unverifiedUser();
+
+        $this->actingAs($user)->get(route('dashboard'))->assertForbidden();
+        $this->actingAs($user)->get(route('admin.blog-posts.index'))->assertForbidden();
+        $this->actingAs($user)->get(route('admin.users.admins'))->assertForbidden();
+
+        $this->get(verificationLink($user))->assertRedirect('/?verified=1');
     });
 
     it('sends members somewhere they may go', function () {
