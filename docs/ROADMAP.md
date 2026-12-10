@@ -247,6 +247,10 @@ Each finding lists the phase that fixes it.
         which contradicts the native `JsonResponse|RedirectResponse`.
 
       → Phase 1 test audit
+- [ ] **Two settings test files depend on test order.** `settings/Profile.test.ts` and
+      `settings/TwoFactor.test.ts` fail at random under
+      `npx vitest run --sequence.shuffle tests/frontend/pages`: some tests rely on state
+      an earlier one left behind. They pass in the normal order. → Phase 1 test audit
 - [ ] Tests that exist only for the pruned code (`ExplainQueryCommandTest`,
       `PostgreSQLBatchOperationsTest`, and others) go with it. → Phase 2
 
