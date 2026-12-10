@@ -40,7 +40,13 @@ vi.mock('@/components/MarkdownRender.vue', () => ({
 }));
 
 const createWrapper = ({ props }: any) =>
-    mount(Show, { props: { can: { update: true }, ...props } } as any);
+    mount(Show, {
+        props: {
+            can: { update: true },
+            isLive: props.post.is_published,
+            ...props,
+        },
+    } as any);
 
 describe('Show Page', () => {
     const mockPost = {
@@ -390,6 +396,19 @@ describe('Show Page', () => {
             );
             expect(liveLink).toBeTruthy();
             expect(liveLink?.text()).toContain('View Live Post');
+        });
+
+        it('should show a scheduled post as scheduled, with no live link', () => {
+            const wrapper = createWrapper({
+                props: {
+                    post: { ...mockPost, published_at: '2999-01-15T10:30:00Z' },
+                    isLive: false,
+                },
+            });
+
+            expect(wrapper.text()).toContain('Scheduled for January 15, 2999');
+            expect(wrapper.text()).not.toContain('Published');
+            expect(wrapper.text()).not.toContain('View Live Post');
         });
 
         it('should not render view live post link for draft posts', () => {

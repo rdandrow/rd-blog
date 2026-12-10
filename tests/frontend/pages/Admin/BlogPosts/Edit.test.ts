@@ -488,6 +488,22 @@ describe('Admin BlogPosts Edit', () => {
         });
     });
 
+    describe('author', () => {
+        it('should say whose post it is only when it is not yours', () => {
+            const own = mount(Edit, {
+                props: { post: mockPost, otherAuthorName: null },
+            });
+            expect(own.text()).not.toContain('post by');
+
+            const other = mount(Edit, {
+                props: { post: mockPost, otherAuthorName: 'Ada Author' },
+            });
+            expect(other.text()).toContain(
+                'You are editing a post by Ada Author',
+            );
+        });
+    });
+
     describe('breadcrumbs', () => {
         it('should pass correct breadcrumbs to AppLayout', () => {
             const wrapper = mount(Edit, { props: { post: mockPost } });

@@ -71,6 +71,14 @@
                     <span v-if="post.reading_time">
                         {{ post.reading_time }} min read
                     </span>
+
+                    <Link
+                        v-if="can.update"
+                        :href="`/admin/blog-posts/${post.id}/edit`"
+                        class="font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                    >
+                        Edit post
+                    </Link>
                 </div>
 
                 <!-- Tags -->
@@ -518,6 +526,7 @@ interface BlogPost {
 
 interface Props {
     post: BlogPost;
+    can: { update: boolean };
 }
 
 const props = defineProps<Props>();

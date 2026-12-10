@@ -281,6 +281,29 @@ describe('Drafts Page', () => {
             expect(draftBadges.length).toBeGreaterThan(0);
         });
 
+        it('should label scheduled posts with their publish date', () => {
+            const wrapper = createWrapper({
+                props: {
+                    posts: {
+                        ...mockPosts,
+                        data: [
+                            {
+                                ...mockPosts.data[0],
+                                title: 'Coming soon',
+                                is_published: true,
+                                published_at: '2999-01-15T10:30:00Z',
+                            },
+                        ],
+                    },
+                },
+            });
+
+            expect(wrapper.text()).toContain('Scheduled for Jan 15, 2999');
+            expect(wrapper.findAll('span').map((s) => s.text())).not.toContain(
+                'Draft',
+            );
+        });
+
         it('should render featured badge for featured posts', () => {
             const wrapper = createWrapper({
                 props: { posts: mockPosts },

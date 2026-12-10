@@ -52,6 +52,7 @@ interface BlogPost {
 
 interface PageProps {
     post: BlogPost;
+    otherAuthorName?: string | null;
 }
 
 const props = defineProps<PageProps>();
@@ -400,7 +401,11 @@ const submit = async () => {
                             Edit Blog Post
                         </h1>
                         <p class="text-muted-foreground">
-                            Update your blog post content and settings
+                            {{
+                                otherAuthorName
+                                    ? `You are editing a post by ${otherAuthorName}`
+                                    : 'Update your blog post content and settings'
+                            }}
                         </p>
                     </div>
                     <div v-if="lastSaved" class="text-sm text-muted-foreground">

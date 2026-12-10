@@ -175,8 +175,15 @@ const deletePost = (post: BlogPost) => {
                                         {{ post.title }}
                                     </Link>
 
-                                    <!-- Draft Badge -->
+                                    <!-- Status Badge -->
                                     <span
+                                        v-if="post.is_published"
+                                        class="rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
+                                    >
+                                        Scheduled
+                                    </span>
+                                    <span
+                                        v-else
                                         class="rounded-full bg-yellow-100 px-2 py-1 text-xs font-medium text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400"
                                     >
                                         Draft
@@ -198,7 +205,7 @@ const deletePost = (post: BlogPost) => {
                                 </p>
 
                                 <div
-                                    class="flex items-center gap-4 text-sm text-muted-foreground"
+                                    class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground"
                                 >
                                     <span
                                         >By
@@ -209,6 +216,12 @@ const deletePost = (post: BlogPost) => {
                                     >
                                     <span
                                         >{{ post.reading_time }} min read</span
+                                    >
+                                    <span v-if="post.is_published"
+                                        >Scheduled for
+                                        {{
+                                            formatDate(post.published_at)
+                                        }}</span
                                     >
                                     <span
                                         >Last updated

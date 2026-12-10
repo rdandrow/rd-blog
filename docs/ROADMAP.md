@@ -142,23 +142,30 @@ Each finding lists the phase that fixes it.
         (`BlogPost::isLive()`).
       - Two people can now edit one post, so the edit form sends the version it
         loaded and a stale save is rejected instead of overwriting the newer one.
-- [ ] **Scheduled posts are in neither admin list.** The published list uses
+- [x] **Scheduled posts were in neither admin list.** The published list uses
       `published()` (publish time reached) and Drafts uses `is_published = false`, so
       a post with a future `published_at` can only be opened by URL until it goes
       live. Decide which list shows it, and label it "Scheduled" (the pages say
       "Published" now). Its admin page also shows "View Live Post", which 404s until
-      then; show that only when `isLive()`. → Phase 1
-- [ ] **Master admins have no link to other authors' live posts.** They can edit or
+      then; show that only when `isLive()`. → done: Drafts lists everything that isn't
+      live (`notLive()`, the opposite of `published()`), with a "Scheduled" badge and
+      the date.
+- [ ] **The publish date is saved in the wrong time zone.** `Create.vue` and `Edit.vue`
+      send the `datetime-local` value as typed, with no zone, and the server reads it
+      as UTC. An author in New York who picks 3:00 PM goes live at 3:00 PM UTC (10 or
+      11 AM there). `Edit.vue` fills the box with UTC time, which hides it. Convert to
+      and from local time in the forms. → Phase 1
+- [x] **Master admins had no link to other authors' live posts.** They can edit or
       unpublish any post, but the published list is own-only and the public page has
       no Edit link, so they need the `/admin/blog-posts/{id}/edit` URL. Decide where
       the link goes (for example, an Edit link on the public post page for whoever can
       update it). The edit page should also name the author when it isn't you.
-      → Phase 1
-- [ ] **Comments and likes work on posts that aren't live.** `CommentController::store`
+      → done: "Edit post" on the public post page, for whoever the policy lets edit.
+- [x] **Comments and likes worked on posts that aren't live.** `CommentController::store`
       and `BlogPostLikeController::toggle` look posts up by slug alone, so a member can
       comment on or like a draft or unpublished post. Use `published()`.
       `BlogPostLikeTest` asserts likes on drafts ("allows users to like both published
-      and draft posts"). → Phase 1
+      and draft posts"). → done: both return 404, and that test is reversed.
 - [ ] **A post can claim another post's uploaded image, then delete it.**
       `featured_image` accepts any string, and `BlogImageService::delete` removes
       whatever `/storage/...` path the post holds. Accept only http(s) URLs or the

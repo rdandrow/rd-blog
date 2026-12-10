@@ -19,7 +19,7 @@ class CommentController extends Controller
      */
     public function store(Request $request, string $slug): RedirectResponse
     {
-        $blogPost = BlogPost::where('slug', $slug)->firstOrFail();
+        $blogPost = BlogPost::published()->where('slug', $slug)->firstOrFail();
 
         $validated = $request->validate([
             'content' => ['required', 'string', 'max:1000'],

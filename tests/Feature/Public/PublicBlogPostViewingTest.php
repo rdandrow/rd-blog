@@ -514,6 +514,30 @@ describe('Individual Post Viewing', function () {
             ->and($response)->assertInertia(fn ($page) => $page->where('post.id', $post->id));
     })->group('public', 'authenticated', 'blog-post');
 
+    it('tells the page whether the viewer can edit the post', function (string $viewer, bool $canEdit) {
+        $author = createTestAdmin();
+        $post = createPublishedPost(['user_id' => $author->id]);
+        $user = match ($viewer) {
+            'guest' => null,
+            'member' => createTestMember(),
+            'another admin' => createTestAdmin(),
+            'author' => $author,
+            'master admin' => createTestMasterAdmin(),
+        };
+        if ($user) {
+            $this->actingAs($user);
+        }
+
+        $this->get(route('blog.show', $post->slug))
+            ->assertInertia(fn ($page) => $page->where('can.update', $canEdit));
+    })->with([
+        ['guest', false],
+        ['member', false],
+        ['another admin', false],
+        ['author', true],
+        ['master admin', true],
+    ])->group('public', 'blog-post', 'authorization');
+
     it('cannot view draft posts via public route', function () {
         $author = createTestAdmin();
         $post = BlogPost::factory()->create([
