@@ -55,3 +55,36 @@ jobs:
 
       - name: Type check
         run: npm run types
+
+      # After the .env step: Larastan boots the app to learn its models and config.
+      - name: PHPStan (PHP static analysis)
+        run: composer analyse
+
+  # Reports known vulnerabilities without blocking a merge: an advisory can appear
+  # overnight, with no change here. Don't add it to the required checks until the
+  # roadmap's Phase 3 clears the existing findings.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      # Dev dependencies included: the build tools run on our machines and in CI.
+      - name: Composer audit
+        continue-on-error: true
+        run: composer audit --locked
+
+      - name: npm audit (high and critical)
+        continue-on-error: true
+        run: npm audit --audit-level=high
