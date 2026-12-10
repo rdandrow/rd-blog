@@ -39,7 +39,8 @@ vi.mock('@/components/MarkdownRender.vue', () => ({
     },
 }));
 
-const createWrapper = (props: any) => mount(Show, props as any);
+const createWrapper = ({ props }: any) =>
+    mount(Show, { props: { can: { update: true }, ...props } } as any);
 
 describe('Show Page', () => {
     const mockPost = {
@@ -97,6 +98,9 @@ describe('Show Page', () => {
             const layout = wrapper.findComponent({ name: 'AppLayout' });
             expect(layout.props('breadcrumbs')).toBeDefined();
             expect(layout.props('breadcrumbs')).toHaveLength(3);
+            expect(layout.props('breadcrumbs')[0].href).toBe(
+                '/admin/dashboard',
+            );
         });
 
         it('should render post title', () => {
@@ -179,6 +183,17 @@ describe('Show Page', () => {
             );
             expect(editLink).toBeTruthy();
             expect(editLink?.text()).toContain('Edit');
+        });
+
+        it('should hide the edit button when the user may not edit', () => {
+            const wrapper = createWrapper({
+                props: { post: mockPost, can: { update: false } },
+            });
+
+            const hrefs = wrapper
+                .findAllComponents({ name: 'Link' })
+                .map((l) => l.props('href'));
+            expect(hrefs).not.toContain('/admin/blog-posts/1/edit');
         });
 
         it('should render back to posts button', () => {

@@ -43,7 +43,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             icon: FileText,
         },
         {
-            title: 'My Drafts',
+            title: isMasterAdmin.value ? 'All Drafts' : 'My Drafts',
             href: '/admin/blog-posts/drafts',
             icon: FilePenLine,
         },

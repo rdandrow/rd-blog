@@ -594,7 +594,7 @@ describe('Admin BlogPosts Create', () => {
             const appLayout = wrapper.findComponent({ name: 'AppLayout' });
 
             expect(appLayout.props('breadcrumbs')).toEqual([
-                { title: 'Dashboard', href: '/dashboard' },
+                { title: 'Dashboard', href: '/admin/dashboard' },
                 { title: 'Blog Posts', href: '/admin/blog-posts' },
                 { title: 'Create Post', href: '/admin/blog-posts/create' },
             ]);

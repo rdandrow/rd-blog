@@ -13,135 +13,77 @@ uses(TestCase::class);
  * @group blog-post-policy
  * @group unit
  */
+/**
+ * A user with an id and a role, without touching the database.
+ */
+function policyUser(int $id, string $role): User
+{
+    $user = new User(['role' => $role]);
+    $user->id = $id;
+
+    return $user;
+}
+
+/**
+ * A post by user 1 in the given publishing state.
+ */
+function policyPost(string $state): BlogPost
+{
+    $post = new BlogPost(match ($state) {
+        'published' => ['is_published' => true, 'published_at' => now()->subDay()],
+        'scheduled' => ['is_published' => true, 'published_at' => now()->addDay()],
+        'draft' => ['is_published' => false, 'published_at' => null],
+        'draft with a past date' => ['is_published' => false, 'published_at' => now()->subDay()],
+    });
+    $post->user_id = 1;
+
+    return $post;
+}
+
 describe('viewAny method', function () {
-    it('allows all authenticated users to view any posts', function () {
-        // Arrange: Create a user and policy
-        $user = new User;
-        $policy = new BlogPostPolicy;
-
-        // Act: Check viewAny authorization
-        $result = $policy->viewAny($user);
-
-        // Assert: All authenticated users can view any posts
-        expect($result)->toBeTrue();
-    });
-
-    it('allows users with different roles to view any posts', function () {
-        // Arrange: Create users with different roles
-        $masterAdmin = new User(['role' => 'master_admin']);
-        $admin = new User(['role' => 'admin']);
-        $member = new User(['role' => 'member']);
-        $policy = new BlogPostPolicy;
-
-        // Act & Assert: All roles can view any posts
-        expect($policy->viewAny($masterAdmin))->toBeTrue();
-        expect($policy->viewAny($admin))->toBeTrue();
-        expect($policy->viewAny($member))->toBeTrue();
-    });
+    it('allows only admins to list posts in the admin area', function (string $role, bool $allowed) {
+        expect((new BlogPostPolicy)->viewAny(policyUser(1, $role)))->toBe($allowed);
+    })->with([
+        'master admin' => ['master_admin', true],
+        'admin' => ['admin', true],
+        'member' => ['member', false],
+    ]);
 });
 
 describe('view method', function () {
-    it('allows all authenticated users to view individual posts', function () {
-        // Arrange: Create a user, blog post, and policy
-        $user = new User;
-        $post = new BlogPost;
+    it('lets everyone view a post that is live', function (string $role) {
+        expect((new BlogPostPolicy)->view(policyUser(2, $role), policyPost('published')))->toBeTrue();
+    })->with(['master_admin', 'admin', 'member']);
+
+    it('shows a post that is not live only to its author and master admins', function (string $state) {
         $policy = new BlogPostPolicy;
+        $post = policyPost($state);
 
-        // Act: Check view authorization
-        $result = $policy->view($user, $post);
-
-        // Assert: All authenticated users can view individual posts
-        expect($result)->toBeTrue();
-    });
-
-    it('allows users to view posts they do not own', function () {
-        // Arrange: Create user and post owned by different user
-        $user = new User;
-        $user->id = 1;
-        $post = new BlogPost;
-        $post->user_id = 2;
-        $policy = new BlogPostPolicy;
-
-        // Act: Check view authorization
-        $result = $policy->view($user, $post);
-
-        // Assert: Users can view posts they don't own
-        expect($result)->toBeTrue();
-    });
-
-    it('allows users to view their own posts', function () {
-        // Arrange: Create user and their own post
-        $user = new User;
-        $user->id = 1;
-        $post = new BlogPost;
-        $post->user_id = 1;
-        $policy = new BlogPostPolicy;
-
-        // Act: Check view authorization
-        $result = $policy->view($user, $post);
-
-        // Assert: Users can view their own posts
-        expect($result)->toBeTrue();
-    });
+        expect($policy->view(policyUser(1, 'admin'), $post))->toBeTrue()
+            ->and($policy->view(policyUser(2, 'master_admin'), $post))->toBeTrue()
+            ->and($policy->view(policyUser(2, 'admin'), $post))->toBeFalse()
+            ->and($policy->view(policyUser(2, 'member'), $post))->toBeFalse();
+    })->with(['draft', 'scheduled', 'draft with a past date']);
 });
 
 describe('create method', function () {
-    it('allows all authenticated users to create posts', function () {
-        // Arrange: Create a user and policy
-        $user = new User;
-        $policy = new BlogPostPolicy;
-
-        // Act: Check create authorization
-        $result = $policy->create($user);
-
-        // Assert: All authenticated users can create posts
-        expect($result)->toBeTrue();
-    });
-
-    it('allows users with different roles to create posts', function () {
-        // Arrange: Create users with different roles
-        $masterAdmin = new User(['role' => 'master_admin']);
-        $admin = new User(['role' => 'admin']);
-        $member = new User(['role' => 'member']);
-        $policy = new BlogPostPolicy;
-
-        // Act & Assert: All roles can create posts
-        expect($policy->create($masterAdmin))->toBeTrue();
-        expect($policy->create($admin))->toBeTrue();
-        expect($policy->create($member))->toBeTrue();
-    });
+    it('allows only admins and master admins to create posts', function (string $role, bool $allowed) {
+        expect((new BlogPostPolicy)->create(policyUser(1, $role)))->toBe($allowed);
+    })->with([
+        'master admin' => ['master_admin', true],
+        'admin' => ['admin', true],
+        'member' => ['member', false],
+    ]);
 });
 
 describe('update method', function () {
-    it('allows post author to update their own post', function () {
-        // Arrange: Create user and their post
-        $user = new User;
-        $user->id = 1;
-        $post = new BlogPost;
-        $post->user_id = 1;
-        $policy = new BlogPostPolicy;
-
-        // Act: Check update authorization
-        $result = $policy->update($user, $post);
-
-        // Assert: Author can update their post
-        expect($result)->toBeTrue();
-    });
-
-    it('denies non-authors from updating posts', function () {
-        // Arrange: Create user and post owned by different user
-        $user = new User;
-        $user->id = 2;
-        $post = new BlogPost;
-        $post->user_id = 1;
-        $policy = new BlogPostPolicy;
-
-        // Act: Check update authorization
-        $result = $policy->update($user, $post);
-
-        // Assert: Non-author cannot update the post
-        expect($result)->toBeFalse();
-    });
+    it('allows authors to update their own posts only while they are admins', function (string $role, bool $allowed) {
+        expect((new BlogPostPolicy)->update(policyUser(1, $role), policyPost('published')))->toBe($allowed);
+    })->with([
+        'master admin' => ['master_admin', true],
+        'admin' => ['admin', true],
+        'demoted to member' => ['member', false],
+    ]);
 
     it('denies admins from updating posts they do not own', function () {
         // Arrange: Create admin user and post owned by someone else
@@ -158,52 +100,19 @@ describe('update method', function () {
         expect($result)->toBeFalse();
     });
 
-    it('denies master admins from updating posts they do not own', function () {
-        // Arrange: Create master admin user and post owned by someone else
-        $masterAdmin = new User(['role' => 'master_admin']);
-        $masterAdmin->id = 2;
-        $post = new BlogPost;
-        $post->user_id = 1;
-        $policy = new BlogPostPolicy;
-
-        // Act: Check update authorization
-        $result = $policy->update($masterAdmin, $post);
-
-        // Assert: Even master admins cannot update posts they don't own
-        expect($result)->toBeFalse();
-    });
+    it('allows master admins to update posts they do not own', function (string $state) {
+        expect((new BlogPostPolicy)->update(policyUser(2, 'master_admin'), policyPost($state)))->toBeTrue();
+    })->with(['draft', 'scheduled', 'published']);
 });
 
 describe('delete method', function () {
-    it('allows post author to delete their own post', function () {
-        // Arrange: Create user and their post
-        $user = new User;
-        $user->id = 1;
-        $post = new BlogPost;
-        $post->user_id = 1;
-        $policy = new BlogPostPolicy;
-
-        // Act: Check delete authorization
-        $result = $policy->delete($user, $post);
-
-        // Assert: Author can delete their post
-        expect($result)->toBeTrue();
-    });
-
-    it('denies non-authors from deleting posts', function () {
-        // Arrange: Create user and post owned by different user
-        $user = new User;
-        $user->id = 2;
-        $post = new BlogPost;
-        $post->user_id = 1;
-        $policy = new BlogPostPolicy;
-
-        // Act: Check delete authorization
-        $result = $policy->delete($user, $post);
-
-        // Assert: Non-author cannot delete the post
-        expect($result)->toBeFalse();
-    });
+    it('allows authors to delete their own posts only while they are admins', function (string $role, bool $allowed) {
+        expect((new BlogPostPolicy)->delete(policyUser(1, $role), policyPost('published')))->toBe($allowed);
+    })->with([
+        'master admin' => ['master_admin', true],
+        'admin' => ['admin', true],
+        'demoted to member' => ['member', false],
+    ]);
 
     it('denies admins from deleting posts they do not own', function () {
         // Arrange: Create admin user and post owned by someone else
@@ -347,36 +256,5 @@ describe('forceDelete method', function () {
 
         // Assert: Master admins cannot force delete posts
         expect($result)->toBeFalse();
-    });
-});
-
-describe('authorization matrix', function () {
-    it('correctly applies authorization rules across all methods', function () {
-        // Arrange: Create author, non-author, and posts
-        $author = new User;
-        $author->id = 1;
-        $nonAuthor = new User;
-        $nonAuthor->id = 2;
-        $authorPost = new BlogPost;
-        $authorPost->user_id = 1;
-        $policy = new BlogPostPolicy;
-
-        // Assert: Author permissions on their own post
-        expect($policy->viewAny($author))->toBeTrue();
-        expect($policy->view($author, $authorPost))->toBeTrue();
-        expect($policy->create($author))->toBeTrue();
-        expect($policy->update($author, $authorPost))->toBeTrue();
-        expect($policy->delete($author, $authorPost))->toBeTrue();
-        expect($policy->restore($author, $authorPost))->toBeFalse();
-        expect($policy->forceDelete($author, $authorPost))->toBeFalse();
-
-        // Assert: Non-author permissions on someone else's post
-        expect($policy->viewAny($nonAuthor))->toBeTrue();
-        expect($policy->view($nonAuthor, $authorPost))->toBeTrue();
-        expect($policy->create($nonAuthor))->toBeTrue();
-        expect($policy->update($nonAuthor, $authorPost))->toBeFalse();
-        expect($policy->delete($nonAuthor, $authorPost))->toBeFalse();
-        expect($policy->restore($nonAuthor, $authorPost))->toBeFalse();
-        expect($policy->forceDelete($nonAuthor, $authorPost))->toBeFalse();
     });
 });

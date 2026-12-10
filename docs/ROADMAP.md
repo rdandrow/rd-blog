@@ -62,10 +62,10 @@ Each finding lists the phase that fixes it.
           mail setup and adds no infrastructure (locally `MAIL_MAILER=log`). Send
           `email_verified_at` in the shared payload so the banner works.
       → Phase 1
-- [ ] **Dead `/dashboard` links.** The route is `/admin/dashboard`, but breadcrumbs
+- [x] **Dead `/dashboard` links.** The route is `/admin/dashboard`, but breadcrumbs
       in five `Admin/BlogPosts/*` pages point to `/dashboard` (404). Use the
       Wayfinder `dashboard()` route. (`SetupTwoFactor.vue`'s post-setup button was
-      fixed with the 2FA setup PR: it now goes where the server says.) → Phase 1
+      fixed with the 2FA setup PR: it now goes where the server says.) → done
 - [x] **`tests/frontend` wasn't covered by Prettier** (62 files unformatted).
       `format:check` now covers `tests/frontend` and `tests/browser`, and the
       reformat is in `.git-blame-ignore-revs`. → done
@@ -121,16 +121,58 @@ Each finding lists the phase that fixes it.
       a 2FA challenge no code can pass: only the setup page replaces unusable
       secrets, and login never reaches it. Seeded data should match real data, and
       the named accounts should never be locked out. → Phase 2
-- [ ] **`BlogPostPolicy::create` returns true for every user.** Only the route's
+- [x] **`BlogPostPolicy::create` returned true for every user.** Only the route's
       `admin` middleware keeps members out. `BlogPostPolicyTest` asserts this
       behavior ("allows all authenticated users to create posts"), so the test
       protects the bug. Decided 2026-12-04: only admins and master admins can
-      create posts. Rewrite the test to that first. → Phase 1
-- [ ] **Admin `BlogPostController::show` has no authorization.** Any admin can view
+      create posts. Rewrite the test to that first. → done: the policy now guards the
+      create form, store, and image upload too, not only the middleware.
+- [x] **Admin `BlogPostController::show` had no authorization.** Any admin could view
       any other admin's drafts. Decided 2026-12-04: only master admins can view or
       edit another admin's drafts. A regular admin sees their own drafts and
       published posts, in `show` and in the admin dashboard's lists. Encode it in
-      `BlogPostPolicy` and scope the admin listings to match. → Phase 1
+      `BlogPostPolicy` and scope the admin listings to match. → done, with these
+      details decided 2026-12-09:
+      - Admins publish without approval, so master admins can edit any post,
+        published ones included (unpublishing is how they take one down). Deleting
+        stays author-only.
+      - Drafts lists every author's drafts for master admins, and your own otherwise.
+        The published list stays your own posts for everyone.
+      - A scheduled post counts as a draft until its publish time
+        (`BlogPost::isLive()`).
+      - Two people can now edit one post, so the edit form sends the version it
+        loaded and a stale save is rejected instead of overwriting the newer one.
+- [ ] **Scheduled posts are in neither admin list.** The published list uses
+      `published()` (publish time reached) and Drafts uses `is_published = false`, so
+      a post with a future `published_at` can only be opened by URL until it goes
+      live. Decide which list shows it, and label it "Scheduled" (the pages say
+      "Published" now). Its admin page also shows "View Live Post", which 404s until
+      then; show that only when `isLive()`. → Phase 1
+- [ ] **Master admins have no link to other authors' live posts.** They can edit or
+      unpublish any post, but the published list is own-only and the public page has
+      no Edit link, so they need the `/admin/blog-posts/{id}/edit` URL. Decide where
+      the link goes (for example, an Edit link on the public post page for whoever can
+      update it). The edit page should also name the author when it isn't you.
+      → Phase 1
+- [ ] **Comments and likes work on posts that aren't live.** `CommentController::store`
+      and `BlogPostLikeController::toggle` look posts up by slug alone, so a member can
+      comment on or like a draft or unpublished post. Use `published()`.
+      `BlogPostLikeTest` asserts likes on drafts ("allows users to like both published
+      and draft posts"). → Phase 1
+- [ ] **A post can claim another post's uploaded image, then delete it.**
+      `featured_image` accepts any string, and `BlogImageService::delete` removes
+      whatever `/storage/...` path the post holds. Accept only http(s) URLs or the
+      post's current path. → Phase 1
+- [ ] **Saving a post without `is_published` is a 500.** The rule is `boolean`, not
+      `required`, but `store` and `update` read the key directly. On update, the old
+      image may already be deleted by then. The app's forms always send it. → Phase 1
+- [ ] **A rejected new post loses its auto-saved draft.** `Create.vue` clears the draft
+      right after sending the form, before the server answers (Inertia's `post` returns
+      no promise, so the `await` doesn't wait). Clear it in `onSuccess`, as `Edit.vue`
+      now does. → Phase 1
+- [ ] **Retitling a live post breaks its links.** `BlogPost`'s `updating` hook
+      regenerates the slug on every title change, with no redirect from the old one.
+      Decide: keep the slug once published, or redirect. → Phase 1
 - [ ] **`/blog` is unpaginated.** `BlogPostService::getAllPublishedPosts` loads every
       published post, with its content, on each request. Decided 2026-12-04: 10 per
       page by default, with a per-page choice of 10, 25, or 50. The server accepts

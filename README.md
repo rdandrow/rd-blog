@@ -73,7 +73,7 @@ app/Http/Resources/
 **Policy-Based Authorization** - Granular access control
 ```php
 app/Policies/
-└── BlogPostPolicy.php     # Owner-based permissions
+└── BlogPostPolicy.php     # Role- and owner-based permissions
 ```
 
 **Model Best Practices**

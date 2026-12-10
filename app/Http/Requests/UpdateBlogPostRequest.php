@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Carbon;
 
 class UpdateBlogPostRequest extends FormRequest
 {
@@ -34,7 +36,17 @@ class UpdateBlogPostRequest extends FormRequest
             'is_featured' => ['boolean'],
             'is_published' => ['boolean'],
             'published_at' => ['nullable', 'date'],
+            // The version the form was loaded with. The author and any master admin can
+            // edit the same post, so a stale form must not overwrite a newer save.
+            'updated_at' => ['bail', 'nullable', 'date', $this->matchesCurrentVersion(...)],
         ];
+    }
+
+    private function matchesCurrentVersion(string $attribute, mixed $value, Closure $fail): void
+    {
+        if (! $this->route('blog_post')->updated_at->equalTo(Carbon::parse($value))) {
+            $fail('This post was changed since you opened it. Copy your changes, reload the page, and apply them again.');
+        }
     }
 
     /**

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
 import type { AppPageProps } from '@/types';
 import { Head, Link, router } from '@inertiajs/vue3';
 
@@ -17,7 +18,6 @@ interface BlogPost {
     author: {
         id: number;
         name: string;
-        email: string;
     } | null;
 }
 
@@ -32,7 +32,7 @@ type PageProps = AppPageProps<{
 const props = defineProps<PageProps>();
 
 const breadcrumbs = [
-    { title: 'Dashboard', href: '/dashboard' },
+    { title: 'Dashboard', href: dashboard().url },
     { title: 'Blog Posts', href: '/admin/blog-posts' },
 ];
 

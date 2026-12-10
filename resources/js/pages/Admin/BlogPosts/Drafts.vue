@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
 import type { AppPageProps } from '@/types';
 import { Head, Link, router } from '@inertiajs/vue3';
 
@@ -18,8 +19,8 @@ interface BlogPost {
     author: {
         id: number;
         name: string;
-        email: string;
     } | null;
+    can: { delete: boolean };
 }
 
 type PageProps = AppPageProps<{
@@ -28,14 +29,17 @@ type PageProps = AppPageProps<{
         links: any[];
         meta: any;
     };
+    showsAllAuthors?: boolean;
 }>;
 
 const props = defineProps<PageProps>();
 
+const heading = props.showsAllAuthors ? 'All Drafts' : 'My Drafts';
+
 const breadcrumbs = [
-    { title: 'Dashboard', href: '/dashboard' },
+    { title: 'Dashboard', href: dashboard().url },
     { title: 'Blog Posts', href: '/admin/blog-posts' },
-    { title: 'My Drafts', href: '/admin/blog-posts/drafts' },
+    { title: heading, href: '/admin/blog-posts/drafts' },
 ];
 
 const formatDate = (dateString: string | null) => {
@@ -55,7 +59,7 @@ const deletePost = (post: BlogPost) => {
 </script>
 
 <template>
-    <Head title="My Drafts" />
+    <Head :title="heading" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
         <!-- Loading state for when posts data is not available -->
@@ -76,10 +80,14 @@ const deletePost = (post: BlogPost) => {
             <div class="flex items-center justify-between">
                 <div>
                     <h1 class="text-2xl font-bold text-foreground">
-                        My Drafts
+                        {{ heading }}
                     </h1>
                     <p class="text-muted-foreground">
-                        View and manage your unpublished blog posts
+                        {{
+                            props.showsAllAuthors
+                                ? "View and edit every author's unpublished blog posts"
+                                : 'View and manage your unpublished blog posts'
+                        }}
                     </p>
                 </div>
 
@@ -133,9 +141,14 @@ const deletePost = (post: BlogPost) => {
                         No drafts yet
                     </h3>
                     <p class="mb-4 text-muted-foreground">
-                        All your unpublished posts will appear here.
+                        {{
+                            props.showsAllAuthors
+                                ? "Every author's unpublished posts will appear here."
+                                : 'All your unpublished posts will appear here.'
+                        }}
                     </p>
                     <Link
+                        v-if="!props.showsAllAuthors"
                         href="/admin/blog-posts/create"
                         class="inline-flex items-center rounded-md bg-primary px-4 py-2 text-primary-foreground transition-colors hover:bg-primary/90"
                     >
@@ -267,6 +280,7 @@ const deletePost = (post: BlogPost) => {
                                 </Link>
 
                                 <button
+                                    v-if="post.can.delete"
                                     @click="deletePost(post)"
                                     class="rounded p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
                                     title="Delete"

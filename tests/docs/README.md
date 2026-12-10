@@ -421,8 +421,8 @@ tests/Unit/
 - `BlogImageServiceTest.php` - 15 tests (file operations, path transformations)
   - **Groups**: `services`, `blog-image-service`, `unit`
 
-**Policies** (24 tests):
-- `BlogPostPolicyTest.php` - 24 tests (authorization rules, access control)
+**Policies**:
+- `BlogPostPolicyTest.php` (authorization rules, access control)
   - **Groups**: `policies`, `authorization`, `blog-post-policy`, `unit`
 
 **Actions/Fortify** (50 tests):

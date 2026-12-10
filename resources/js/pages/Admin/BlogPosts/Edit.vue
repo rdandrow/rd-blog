@@ -8,6 +8,7 @@ import {
     useTagManagement,
 } from '@/composables/useBlogPostForm';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, onMounted, ref } from 'vue';
 
@@ -47,11 +48,6 @@ interface BlogPost {
     reading_time: number;
     created_at: string;
     updated_at: string;
-    author: {
-        id: number;
-        name: string;
-        email: string;
-    };
 }
 
 interface PageProps {
@@ -61,7 +57,7 @@ interface PageProps {
 const props = defineProps<PageProps>();
 
 const breadcrumbs = [
-    { title: 'Dashboard', href: '/dashboard' },
+    { title: 'Dashboard', href: dashboard().url },
     { title: 'Blog Posts', href: '/admin/blog-posts' },
     { title: props.post.title, href: `/admin/blog-posts/${props.post.id}` },
     { title: 'Edit', href: `/admin/blog-posts/${props.post.id}/edit` },
@@ -107,6 +103,8 @@ const form = useForm({
     published_at: props.post.published_at
         ? new Date(props.post.published_at).toISOString().slice(0, 16)
         : null,
+    // The version being edited; the server rejects the save if the post changed since.
+    updated_at: props.post.updated_at,
 });
 
 // Set initial input type based on existing image
@@ -137,6 +135,7 @@ const formDataForAutoSave = computed(() => ({
     is_featured: form.is_featured,
     is_published: form.is_published,
     published_at: form.published_at,
+    updated_at: form.updated_at,
 }));
 
 const {
@@ -232,6 +231,9 @@ const applyDraft = () => {
         form.is_featured = draftData.value.is_featured || false;
         form.is_published = draftData.value.is_published || false;
         form.published_at = draftData.value.published_at || null;
+        // Keep the version the auto-save was based on, so restoring old text over a
+        // newer save is caught too.
+        form.updated_at = draftData.value.updated_at || form.updated_at;
     }
     showDraftRecovery.value = false;
     draftData.value = null;
@@ -257,7 +259,14 @@ onMounted(() => {
     }
 });
 
+// An image upload goes through router.post, which doesn't set form.processing. A second
+// click would send the version the first one just replaced, and be rejected.
+const submitting = ref(false);
+const saving = computed(() => form.processing || submitting.value);
+
 const submit = async () => {
+    if (saving.value) return;
+
     try {
         // Clear all previous errors
         clearGeneralError();
@@ -299,16 +308,23 @@ const submit = async () => {
         // Handle form submission with proper options
         const submitOptions = {
             onSuccess: () => {
-                // Success callback
+                // Only now: a rejected save must not lose the auto-saved draft
+                clearDraft();
+                stopAutoSave();
             },
             onError: (errors: any) => {
                 console.error('Server validation errors:', errors);
                 // Inertia will automatically handle field-specific errors
+                if (errors.updated_at) {
+                    setGeneralError(errors.updated_at);
+                }
             },
             onFinish: () => {
-                // This runs regardless of success or failure
+                submitting.value = false;
             },
         } as any;
+
+        submitting.value = true;
 
         // Handle file uploads differently to ensure all fields are properly sent
         if (form.featured_image_file) {
@@ -327,6 +343,7 @@ const submit = async () => {
                 form.is_published ? '1' : '0',
             );
             formDataToSend.append('published_at', form.published_at || '');
+            formDataToSend.append('updated_at', form.updated_at);
 
             // Add tags as JSON string or individual entries
             if (form.tags && form.tags.length > 0) {
@@ -355,12 +372,6 @@ const submit = async () => {
             );
         } else {
             await form.put(`/admin/blog-posts/${props.post.id}`, submitOptions);
-        }
-
-        // Clear draft on successful submission
-        if (!form.hasErrors) {
-            clearDraft();
-            stopAutoSave();
         }
     } catch (error) {
         console.error('Form submission error:', error);
@@ -943,11 +954,11 @@ const submit = async () => {
 
                     <button
                         type="submit"
-                        :disabled="form.processing"
+                        :disabled="saving"
                         class="inline-flex items-center rounded-md bg-primary px-6 py-2 text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <svg
-                            v-if="form.processing"
+                            v-if="saving"
                             class="mr-2 h-4 w-4 animate-spin"
                             fill="none"
                             stroke="currentColor"
@@ -960,7 +971,7 @@ const submit = async () => {
                                 d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
                             />
                         </svg>
-                        {{ form.processing ? 'Updating...' : 'Update Post' }}
+                        {{ saving ? 'Updating...' : 'Update Post' }}
                     </button>
                 </div>
             </form>

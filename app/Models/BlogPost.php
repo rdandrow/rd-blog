@@ -246,6 +246,14 @@ class BlogPost extends Model
         return $this->hasMany(BlogPostView::class);
     }
 
+    /**
+     * Whether the public can see this post now. Must match scopePublished().
+     */
+    public function isLive(): bool
+    {
+        return $this->is_published && $this->published_at?->lte(now()) === true;
+    }
+
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('is_published', true)

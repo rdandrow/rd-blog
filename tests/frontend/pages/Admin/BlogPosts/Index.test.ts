@@ -111,6 +111,9 @@ describe('Index Page', () => {
             const layout = wrapper.findComponent({ name: 'AppLayout' });
             expect(layout.props('breadcrumbs')).toBeDefined();
             expect(layout.props('breadcrumbs')).toHaveLength(2);
+            expect(layout.props('breadcrumbs')[0].href).toBe(
+                '/admin/dashboard',
+            );
         });
 
         it('should render page heading', () => {
