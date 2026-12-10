@@ -165,9 +165,7 @@ trait CachesBlogData
     {
         return $this->remember('available_tags', function () {
             return BlogPost::published()
-                ->select('tags')
                 ->whereNotNull('tags')
-                ->get()
                 ->pluck('tags')
                 ->flatten()
                 ->unique()
@@ -223,7 +221,7 @@ trait CachesBlogData
                 ->where('is_featured', true);
 
             // Apply filters if provided
-            if (! empty($filters) && method_exists($this, 'applyFilters')) {
+            if (! empty($filters)) {
                 $query = $this->applyFilters($query, $filters);
             }
 
@@ -249,7 +247,7 @@ trait CachesBlogData
                 ->where('is_featured', false);
 
             // Apply filters if provided
-            if (! empty($filters) && method_exists($this, 'applyFilters')) {
+            if (! empty($filters)) {
                 $query = $this->applyFilters($query, $filters);
             }
 

@@ -50,9 +50,17 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
     /**
-     * Get the attributes that should be cast.
+     * Get the attributes that should be cast. Static analysis reads the casts from the
+     * exact shape below, so keep the two the same.
      *
-     * @return array<string, string>
+     * @return array{
+     *     email_verified_at: 'datetime',
+     *     password: 'hashed',
+     *     two_factor_confirmed_at: 'datetime',
+     *     invitation_sent_at: 'datetime',
+     *     invitation_accepted_at: 'datetime',
+     *     last_active_at: 'datetime',
+     * }
      */
     protected function casts(): array
     {
@@ -76,6 +84,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Get the blog posts for the user.
+     *
+     * @return HasMany<BlogPost, $this>
      */
     public function blogPosts(): HasMany
     {
@@ -84,6 +94,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Users that this user is following.
+     *
+     * @return BelongsToMany<User, $this>
      */
     public function following(): BelongsToMany
     {
@@ -93,6 +105,8 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Users that are following this user.
+     *
+     * @return BelongsToMany<User, $this>
      */
     public function followers(): BelongsToMany
     {

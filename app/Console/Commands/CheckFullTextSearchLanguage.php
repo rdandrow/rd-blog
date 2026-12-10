@@ -116,6 +116,6 @@ class CheckFullTextSearchLanguage extends Command
             return null;
         }
 
-        return $matches[1] ?? null;
+        return $matches[1];
     }
 }

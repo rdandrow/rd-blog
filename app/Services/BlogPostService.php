@@ -19,6 +19,10 @@ class BlogPostService
 
     /**
      * Apply search and filter conditions to a query.
+     *
+     * @param  Builder<BlogPost>  $query
+     * @param  array<string, mixed>  $filters
+     * @return Builder<BlogPost>
      */
     public function applyFilters(Builder $query, array $filters): Builder
     {
@@ -62,7 +66,7 @@ class BlogPostService
      */
     protected function isPostgreSqlConnection(Builder $query): bool
     {
-        return $query->getConnection()->getDriverName() === 'pgsql';
+        return $query->getModel()->getConnection()->getDriverName() === 'pgsql';
     }
 
     /**
@@ -129,6 +133,7 @@ class BlogPostService
      * so a post can't repeat on, or go missing between, two pages.
      *
      * @param  array<string, mixed>  $filters
+     * @return Builder<BlogPost>
      */
     private function publishedPostsQuery(array $filters): Builder
     {

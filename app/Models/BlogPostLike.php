@@ -15,11 +15,13 @@ class BlogPostLike extends Model
         'user_id',
     ];
 
+    /** @return BelongsTo<BlogPost, $this> */
     public function blogPost(): BelongsTo
     {
         return $this->belongsTo(BlogPost::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

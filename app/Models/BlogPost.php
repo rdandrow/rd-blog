@@ -80,14 +80,14 @@ class BlogPost extends Model
         static::saved(function () {
             if (static::$cacheInvalidationEnabled) {
                 static::invalidateBlogCache();
-                static::invalidateDashboardCache();
+                self::invalidateDashboardCache();
             }
         });
 
         static::deleted(function () {
             if (static::$cacheInvalidationEnabled) {
                 static::invalidateBlogCache();
-                static::invalidateDashboardCache();
+                self::invalidateDashboardCache();
             }
         });
     }
@@ -234,21 +234,25 @@ class BlogPost extends Model
         return max(1, ceil($wordCount / 200));
     }
 
+    /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /** @return HasMany<Comment, $this> */
     public function comments(): HasMany
     {
         return $this->hasMany(Comment::class)->orderBy('created_at', 'desc');
     }
 
+    /** @return HasMany<BlogPostLike, $this> */
     public function likes(): HasMany
     {
         return $this->hasMany(BlogPostLike::class);
     }
 
+    /** @return HasMany<BlogPostView, $this> */
     public function views(): HasMany
     {
         return $this->hasMany(BlogPostView::class);
@@ -271,6 +275,10 @@ class BlogPost extends Model
         return $this->getOriginal('is_published') && $this->getOriginal('published_at')?->lte(now()) === true;
     }
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('is_published', true)
@@ -279,6 +287,9 @@ class BlogPost extends Model
 
     /**
      * The exact opposite of published(): drafts, and posts whose publish time hasn't come.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
      */
     public function scopeNotLive(Builder $query): Builder
     {
@@ -288,6 +299,10 @@ class BlogPost extends Model
             ->orWhere('published_at', '>', now()));
     }
 
+    /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
     public function scopeFeatured(Builder $query): Builder
     {
         return $query->where('is_featured', true);
