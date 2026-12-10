@@ -58,5 +58,6 @@
       "Bash(gh pr close *)",
       "Bash(gh workflow run *)"
     ]
-  }
+  },
+  "skillListingBudgetFraction": 0.03
 }
