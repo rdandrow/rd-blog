@@ -8,6 +8,8 @@
  */
 
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
 
 describe('Login Rate Limiting', function () {
     it('rate limits failed login attempts', function () {
@@ -82,48 +84,72 @@ describe('Login Rate Limiting', function () {
     })->group('rate-limiting', 'login', 'isolation');
 });
 
-describe('Like Toggling Rate Limiting', function () {
-    it('rate limits like toggling to prevent spam', function () {
-        $user = createTestMember();
+describe('Per-user Rate Limits', function () {
+    /** Send one request that counts against the named limit. */
+    function hitRateLimit(string $name): TestResponse
+    {
+        return match ($name) {
+            'comments, likes, and follows' => test()->post(route('blog.like.toggle', 'no-such-post')),
+            'saving posts' => test()->post(route('admin.blog-posts.store')),
+            'uploading images' => test()->post(route('admin.blog-posts.upload-image')),
+            'creating users' => test()->post(route('admin.users.store')),
+            'changing the password' => test()->put(route('user-password.update')),
+        };
+    }
+
+    it('counts each kind of action separately', function (string $name, int $limit) {
+        $this->actingAs(createTestMasterAdmin());
+
+        foreach (range(1, $limit) as $attempt) {
+            expect(hitRateLimit($name)->status())->not->toBe(429);
+        }
+        hitRateLimit($name)->assertTooManyRequests();
+
+        $others = array_diff([
+            'comments, likes, and follows',
+            'saving posts',
+            'uploading images',
+            'creating users',
+            'changing the password',
+        ], [$name]);
+
+        foreach ($others as $other) {
+            expect(hitRateLimit($other)->status())->not->toBe(429, "{$name} used up the limit for {$other}");
+        }
+    })->with([
+        ['comments, likes, and follows', 10],
+        ['saving posts', 10],
+        ['uploading images', 20],
+        ['creating users', 20],
+        ['changing the password', 6],
+    ])->group('rate-limiting', 'isolation');
+
+    it('counts comments, likes, and follows together', function () {
+        $this->actingAs(createTestMember());
         $post = createPublishedPost();
 
-        // Rapidly toggle likes (20 per minute allowed)
-        $successfulToggles = 0;
-        for ($i = 0; $i < 20; $i++) {
-            $response = $this->actingAs($user)->post(route('blog.like.toggle', $post->slug));
-
-            if ($response->status() === 200 || $response->status() === 302) {
-                $successfulToggles++;
-            } elseif ($response->status() === 429) {
-                break; // Hit rate limit
-            }
+        foreach (range(1, 4) as $attempt) {
+            $this->post(route('blog.like.toggle', $post->slug))->assertRedirect();
+            $this->post(route('user.follow.toggle', $post->user_id))->assertRedirect();
         }
+        $this->post(route('comments.store', $post->slug), ['content' => 'One'])->assertRedirect();
+        $this->post(route('comments.store', $post->slug), ['content' => 'Two'])->assertRedirect();
 
-        // Should allow reasonable number of toggles (up to 20/min)
-        expect($successfulToggles)->toBeGreaterThan(0);
-    })->group('rate-limiting', 'likes');
-});
+        $this->post(route('blog.like.toggle', $post->slug))->assertTooManyRequests();
+        $this->post(route('user.follow.toggle', $post->user_id))->assertTooManyRequests();
+        $this->post(route('comments.store', $post->slug), ['content' => 'Three'])->assertTooManyRequests();
+    })->group('rate-limiting', 'likes', 'follows', 'comments');
 
-describe('Follow/Unfollow Rate Limiting', function () {
-    it('rate limits follow/unfollow actions', function () {
-        $user = createTestMember();
-        $author = createTestAdmin();
+    it('gives every numeric limit on our routes its own prefix', function () {
+        // `throttle:10,1` keys on the user alone, so two routes written that way share a count.
+        $unprefixed = collect(Route::getRoutes()->getRoutes())
+            ->filter(fn ($route) => str_starts_with($route->getActionName(), 'App\\'))
+            ->filter(fn ($route) => collect($route->gatherMiddleware())
+                ->contains(fn ($middleware) => is_string($middleware) && preg_match('/^throttle:\d+(,\d+)?$/', $middleware)))
+            ->map(fn ($route) => $route->uri());
 
-        // Rapidly toggle follow (10 per minute allowed)
-        $successfulToggles = 0;
-        for ($i = 0; $i < 20; $i++) {
-            $response = $this->actingAs($user)->post(route('user.follow.toggle', $author->id));
-
-            if ($response->status() === 200 || $response->status() === 302) {
-                $successfulToggles++;
-            } elseif ($response->status() === 429) {
-                break; // Hit rate limit
-            }
-        }
-
-        // Should allow reasonable number of toggles (up to 10/min)
-        expect($successfulToggles)->toBeGreaterThan(0);
-    })->group('rate-limiting', 'follows');
+        expect($unprefixed)->toBeEmpty();
+    })->group('rate-limiting', 'isolation');
 });
 
 describe('Registration Rate Limiting', function () {

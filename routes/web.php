@@ -33,9 +33,12 @@ Route::post('/invitation/accept/{token}', [InvitationController::class, 'accept'
 Route::middleware(['auth', 'verified', 'ensure.2fa', 'admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('blog-posts/drafts', [BlogPostController::class, 'drafts'])->name('blog-posts.drafts');
 
+    // Every numeric throttle needs its own prefix (the third value): without one it
+    // counts per user across all such routes, so likes could block a password change.
+
     // Image upload for markdown content
     Route::post('blog-posts/upload-image', [BlogPostController::class, 'uploadImage'])
-        ->middleware('throttle:20,1')
+        ->middleware('throttle:20,1,post-image-upload')
         ->name('blog-posts.upload-image');
 
     // Blog post resource routes (store and update have custom rate limiting below)
@@ -44,11 +47,11 @@ Route::middleware(['auth', 'verified', 'ensure.2fa', 'admin'])->prefix('admin')-
 
     // Store and update routes with stricter rate limiting (10 requests per minute)
     Route::post('blog-posts', [BlogPostController::class, 'store'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,post-save')
         ->name('blog-posts.store');
 
     Route::match(['put', 'patch'], 'blog-posts/{blog_post}', [BlogPostController::class, 'update'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:10,1,post-save')
         ->name('blog-posts.update');
 });
 
@@ -61,7 +64,7 @@ Route::middleware(['auth', 'verified', 'ensure.2fa', 'master.admin'])->prefix('a
 
     // User creation and invitation routes with rate limiting (email-sending operations)
     Route::post('/', [UserManagementController::class, 'store'])
-        ->middleware('throttle:20,1')
+        ->middleware('throttle:20,1,user-create')
         ->name('store');
     Route::post('{user}/resend-invitation', [UserManagementController::class, 'resendInvitation'])
         ->middleware('throttle:admin-invitation-resend')
@@ -75,7 +78,7 @@ Route::get('blog/{slug}', [PublicBlogController::class, 'show'])->name('blog.sho
 Route::get('author/{id}', [AuthorProfileController::class, 'show'])->name('author.profile');
 
 // Comment routes (requires authentication with rate limiting)
-Route::middleware(['auth', 'throttle:10,1'])->group(function () {
+Route::middleware(['auth', 'throttle:10,1,social'])->group(function () {
     Route::post('blog/{slug}/comments', [CommentController::class, 'store'])->name('comments.store');
     Route::post('blog/{slug}/like', [BlogPostLikeController::class, 'toggle'])->name('blog.like.toggle');
     Route::post('user/{userId}/follow', [UserFollowController::class, 'toggle'])->name('user.follow.toggle');
@@ -90,8 +93,7 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth'])->group(function () {
     Route::get('/register/setup-two-factor', [RegisterController::class, 'showTwoFactorSetup'])
         ->name('register.setup-two-factor');
-    // Unnamed throttles key on the user alone, so each of these routes gets its own
-    // prefix: otherwise starting setup would use up confirmation attempts.
+    // Separate prefixes, so starting setup doesn't use up confirmation attempts.
     Route::post('/register/setup-two-factor', [RegisterController::class, 'startTwoFactorSetup'])
         ->middleware('throttle:6,1,two-factor-setup')
         ->name('register.setup-two-factor.start');
