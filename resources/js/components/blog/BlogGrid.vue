@@ -11,7 +11,6 @@ interface BlogPost {
     featured_image?: string;
     author: {
         name: string;
-        avatar?: string;
     };
     published_at: string;
     reading_time: number;

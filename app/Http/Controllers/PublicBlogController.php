@@ -133,7 +133,6 @@ class PublicBlogController extends Controller
                 'author' => $post->author ? [
                     'id' => $post->author->id,
                     'name' => $post->author->name,
-                    'avatar' => $post->author->avatar ?? null,
                 ] : null,
                 'published_at' => $post->published_at?->toISOString(),
                 'reading_time' => $post->reading_time,

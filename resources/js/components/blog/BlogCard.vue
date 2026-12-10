@@ -11,7 +11,6 @@ interface BlogPost {
     featured_image?: string;
     author: {
         name: string;
-        avatar?: string;
     };
     published_at: string;
     reading_time: number;
@@ -154,16 +153,7 @@ const getInitials = (name: string) => {
                         <div
                             class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-blue-500 to-purple-500"
                         >
-                            <img
-                                v-if="post.author.avatar"
-                                :src="post.author.avatar"
-                                :alt="post.author.name"
-                                class="h-full w-full rounded-full object-cover"
-                            />
-                            <span
-                                v-else
-                                class="text-xs font-semibold text-white"
-                            >
+                            <span class="text-xs font-semibold text-white">
                                 {{ getInitials(post.author.name) }}
                             </span>
                         </div>

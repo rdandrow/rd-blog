@@ -27,7 +27,6 @@ class BlogPostResource extends JsonResource
             'author' => [
                 'id' => $this->author->id,
                 'name' => $this->author->name,
-                'avatar' => $this->author->avatar ?? null,
             ],
             'published_at' => $this->published_at?->toISOString(),
             'reading_time' => $this->reading_time,

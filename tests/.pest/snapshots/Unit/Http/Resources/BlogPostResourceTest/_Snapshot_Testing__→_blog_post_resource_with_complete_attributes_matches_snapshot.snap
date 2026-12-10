@@ -7,8 +7,7 @@
     "featured_image": "https:\/\/example.com\/complete-featured.jpg",
     "author": {
         "id": 103,
-        "name": "Complete Author",
-        "avatar": "https:\/\/example.com\/complete-avatar.jpg"
+        "name": "Complete Author"
     },
     "published_at": "2026-02-01T08:30:00.000000Z",
     "reading_time": 6,
