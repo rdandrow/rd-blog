@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import MarkdownRender from '@/components/MarkdownRender.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
@@ -27,12 +28,13 @@ interface BlogPost {
 
 interface PageProps {
     post: BlogPost;
+    can: { update: boolean };
 }
 
 const props = defineProps<PageProps>();
 
 const breadcrumbs = [
-    { title: 'Dashboard', href: '/dashboard' },
+    { title: 'Dashboard', href: dashboard().url },
     { title: 'Blog Posts', href: '/admin/blog-posts' },
     { title: props.post.title, href: `/admin/blog-posts/${props.post.id}` },
 ];
@@ -98,6 +100,7 @@ const statusInfo = computed(() => {
                     <!-- Actions -->
                     <div class="ml-4 flex items-center gap-2">
                         <Link
+                            v-if="can.update"
                             :href="`/admin/blog-posts/${post.id}/edit`"
                             class="inline-flex items-center rounded-md bg-secondary px-4 py-2 text-secondary-foreground transition-colors hover:bg-secondary/80"
                         >

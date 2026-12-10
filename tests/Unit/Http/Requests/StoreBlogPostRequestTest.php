@@ -30,16 +30,16 @@ beforeEach(function () {
 });
 
 describe('authorization', function () {
-    test('authorizes authenticated users', function () {
-        // Arrange: Set authenticated user
+    test('authorizes only users who may create posts', function (string $role, bool $allowed) {
+        $this->user->role = $role;
         $this->request->setUserResolver(fn () => $this->user);
 
-        // Act: Check authorization
-        $result = $this->request->authorize();
-
-        // Assert: Returns true
-        expect($result)->toBeTrue();
-    });
+        expect($this->request->authorize())->toBe($allowed);
+    })->with([
+        'master admin' => ['master_admin', true],
+        'admin' => ['admin', true],
+        'member' => ['member', false],
+    ]);
 
     test('denies guest users', function () {
         // Arrange: Set null user (guest)

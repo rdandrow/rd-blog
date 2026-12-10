@@ -8,11 +8,12 @@ import {
     useTagManagement,
 } from '@/composables/useBlogPostForm';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
 import { Head, useForm } from '@inertiajs/vue3';
 import { computed, onMounted, ref } from 'vue';
 
 const breadcrumbs = [
-    { title: 'Dashboard', href: '/dashboard' },
+    { title: 'Dashboard', href: dashboard().url },
     { title: 'Blog Posts', href: '/admin/blog-posts' },
     { title: 'Create Post', href: '/admin/blog-posts/create' },
 ];

@@ -56,6 +56,7 @@ describe('Drafts Page', () => {
                     name: 'John Doe',
                     email: 'john@example.com',
                 },
+                can: { delete: true },
             },
             {
                 id: 2,
@@ -74,6 +75,7 @@ describe('Drafts Page', () => {
                     name: 'John Doe',
                     email: 'john@example.com',
                 },
+                can: { delete: true },
             },
         ],
         links: [
@@ -121,6 +123,9 @@ describe('Drafts Page', () => {
             const layout = wrapper.findComponent({ name: 'AppLayout' });
             expect(layout.props('breadcrumbs')).toBeDefined();
             expect(layout.props('breadcrumbs')).toHaveLength(3);
+            expect(layout.props('breadcrumbs')[0].href).toBe(
+                '/admin/dashboard',
+            );
         });
 
         it('should render page heading', () => {
@@ -129,6 +134,22 @@ describe('Drafts Page', () => {
             });
 
             expect(wrapper.text()).toContain('My Drafts');
+        });
+
+        it('should not call the list "My Drafts" when it has every author', () => {
+            const wrapper = createWrapper({
+                props: { posts: mockPosts, showsAllAuthors: true },
+            });
+
+            expect(wrapper.find('h1').text()).toBe('All Drafts');
+            expect(wrapper.findComponent({ name: 'Head' }).text()).toBe(
+                'All Drafts',
+            );
+            expect(
+                wrapper
+                    .findComponent({ name: 'AppLayout' })
+                    .props('breadcrumbs')[2].title,
+            ).toBe('All Drafts');
         });
 
         it('should render page description', () => {
@@ -314,6 +335,21 @@ describe('Drafts Page', () => {
 
             const deleteButtons = wrapper.findAll('button');
             expect(deleteButtons.length).toBeGreaterThan(0);
+        });
+
+        it('should only offer delete on drafts the user may delete', () => {
+            const [own, other] = mockPosts.data;
+            const wrapper = createWrapper({
+                props: {
+                    posts: {
+                        ...mockPosts,
+                        data: [own, { ...other, can: { delete: false } }],
+                    },
+                },
+            });
+
+            expect(wrapper.findAll('button[title="Delete"]')).toHaveLength(1);
+            expect(wrapper.findAll('a[title="Edit"]')).toHaveLength(2);
         });
     });
 

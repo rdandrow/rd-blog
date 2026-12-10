@@ -8,19 +8,22 @@ use App\Models\User;
 class BlogPostPolicy
 {
     /**
-     * Determine whether the user can view any models.
+     * Determine whether the user can list posts in the admin area.
      */
     public function viewAny(User $user): bool
     {
-        return true; // All authenticated users can view blog posts
+        return $user->isAdmin();
     }
 
     /**
-     * Determine whether the user can view the model.
+     * Determine whether the user can view the model. Until a post is live, only its
+     * author and master admins can see it.
      */
     public function view(User $user, BlogPost $blogPost): bool
     {
-        return true; // All authenticated users can view individual posts
+        return $blogPost->isLive()
+            || $user->id === $blogPost->user_id
+            || $user->isMasterAdmin();
     }
 
     /**
@@ -28,7 +31,7 @@ class BlogPostPolicy
      */
     public function create(User $user): bool
     {
-        return true; // All authenticated users can create blog posts
+        return $user->isAdmin();
     }
 
     /**
@@ -36,7 +39,8 @@ class BlogPostPolicy
      */
     public function update(User $user, BlogPost $blogPost): bool
     {
-        return $user->id === $blogPost->user_id; // Only the author can update
+        return $user->id === $blogPost->user_id
+            || $user->isMasterAdmin();
     }
 
     /**

@@ -71,7 +71,8 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   **Run → Worktree setup**). If the
   `wayfinder()` options in `vite.config.ts` change, update that flag in `lint.yml` too.
 - **Mutation testing:** Pest 4's built-in `vendor/bin/pest --mutate --class='App\Policies' --parallel`
-  (or `--covered-only`), scoped to one namespace. Run `php artisan config:clear`
+  (or `--covered-only`), scoped to one namespace. Don't add `--everything`: it ignores
+  `--class` and mutates the whole app (about 6 minutes). Run `php artisan config:clear`
   first, as the composer scripts do. It needs a coverage driver ("Mutation testing
   requires code coverage to be enabled"): PCOV 1.0.12 is installed in the local
   Homebrew PHP, loaded from php.ini (`extension="pcov.so"`), with no measurable

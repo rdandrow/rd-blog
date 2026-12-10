@@ -25,6 +25,8 @@ class BlogPostController extends Controller
      */
     public function index(): Response
     {
+        $this->authorize('viewAny', BlogPost::class);
+
         $posts = BlogPost::with('author')
             ->where('user_id', Auth::id())
             ->published()
@@ -37,18 +39,28 @@ class BlogPostController extends Controller
     }
 
     /**
-     * Display a listing of draft posts (unpublished) for the authenticated user.
+     * Display a listing of draft posts (unpublished): the user's own, or every
+     * author's for a master admin.
      */
-    public function drafts(): Response
+    public function drafts(Request $request): Response
     {
+        $this->authorize('viewAny', BlogPost::class);
+
+        $user = $request->user();
+
         $drafts = BlogPost::with('author')
-            ->where('user_id', Auth::id())
+            ->when(! $user->isMasterAdmin(), fn ($query) => $query->where('user_id', $user->id))
             ->where('is_published', false)
             ->orderBy('updated_at', 'desc')
-            ->paginate(10);
+            ->paginate(10)
+            ->through(fn (BlogPost $post) => [
+                ...$post->toArray(),
+                'can' => ['delete' => $user->can('delete', $post)],
+            ]);
 
         return Inertia::render('Admin/BlogPosts/Drafts', [
             'posts' => $drafts,
+            'showsAllAuthors' => $user->isMasterAdmin(),
         ]);
     }
 
@@ -57,6 +69,8 @@ class BlogPostController extends Controller
      */
     public function create(): Response
     {
+        $this->authorize('create', BlogPost::class);
+
         return Inertia::render('Admin/BlogPosts/Create');
     }
 
@@ -89,12 +103,15 @@ class BlogPostController extends Controller
     /**
      * Display the specified resource (Admin).
      */
-    public function show(BlogPost $blogPost): Response
+    public function show(Request $request, BlogPost $blogPost): Response
     {
+        $this->authorize('view', $blogPost);
+
         $blogPost->load('author');
 
         return Inertia::render('Admin/BlogPosts/Show', [
             'post' => $blogPost,
+            'can' => ['update' => $request->user()->can('update', $blogPost)],
         ]);
     }
 
@@ -177,6 +194,8 @@ class BlogPostController extends Controller
      */
     public function uploadImage(Request $request): JsonResponse
     {
+        $this->authorize('create', BlogPost::class);
+
         $request->validate([
             'image' => 'required|image|mimes:jpeg,png,gif,webp|max:2048',
         ]);

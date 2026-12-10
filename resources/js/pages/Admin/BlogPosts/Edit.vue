@@ -8,6 +8,7 @@ import {
     useTagManagement,
 } from '@/composables/useBlogPostForm';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { dashboard } from '@/routes';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, onMounted, ref } from 'vue';
 
@@ -61,7 +62,7 @@ interface PageProps {
 const props = defineProps<PageProps>();
 
 const breadcrumbs = [
-    { title: 'Dashboard', href: '/dashboard' },
+    { title: 'Dashboard', href: dashboard().url },
     { title: 'Blog Posts', href: '/admin/blog-posts' },
     { title: props.post.title, href: `/admin/blog-posts/${props.post.id}` },
     { title: 'Edit', href: `/admin/blog-posts/${props.post.id}/edit` },

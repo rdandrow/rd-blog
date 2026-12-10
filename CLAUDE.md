@@ -82,7 +82,7 @@ too.
   right reason, then implement. Bug fixes start with a test that reproduces the bug.
   Styling and copy don't need tests first.
 - **Existing tests were written after the code.** A passing test may lock in a bug
-  (for example, `BlogPostPolicyTest` asserts that any user can create posts). When
+  (for example, `BlogPostPolicyTest` used to assert that any user can create posts). When
   the intended behavior is unclear, ask; don't assume the test is right.
 - **Authorization belongs in policies.** Every admin and owner action needs a policy
   check, even when middleware already guards the route.

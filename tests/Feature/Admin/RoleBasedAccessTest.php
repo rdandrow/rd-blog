@@ -145,7 +145,7 @@ describe('Blog Post Editing Authorization', function () {
         expect($response)->toBeForbidden();
     })->group('blog-posts', 'authorization', 'own-content');
 
-    it('allows master admin to edit only their own posts', function () {
+    it('allows master admin to edit posts by other admins', function () {
         $masterAdmin = createTestMasterAdmin();
         $admin = createTestAdmin();
         $post = BlogPost::factory()->create(['user_id' => $admin->id]);
@@ -153,7 +153,7 @@ describe('Blog Post Editing Authorization', function () {
         $response = $this->actingAs($masterAdmin)
             ->get(route('admin.blog-posts.edit', $post));
 
-        expect($response)->toBeForbidden();
+        expect($response)->toBeSuccessfulInertiaResponse('Admin/BlogPosts/Edit');
     })->group('blog-posts', 'authorization', 'master-admin');
 });
 
