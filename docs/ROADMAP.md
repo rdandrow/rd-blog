@@ -296,13 +296,17 @@ Each finding lists the phase that fixes it.
       - `chore/security-lockfile-refresh`: a targeted `composer update` (Laravel
         12.74, Pest 4.7, PHPUnit 12.5) plus `npm audit fix`, both within existing
         constraints. `composer audit` is clean. → done
-- [ ] **Two moderate npm findings left**, both build or test tooling. The patched
-      version is outside a range their parent pins exactly, so `npm audit fix` can't
-      reach them and `--force` would *downgrade* the parent:
-      `postcss-selector-parser` (exact pin in `@tailwindcss/typography`) and
-      `minimatch` (via `@vue/test-utils` → `js-beautify` → `editorconfig`). Fix
-      either when a parent release unpins it, or with an npm `overrides` entry if the
-      audit step needs to be required sooner. → Phase 3
+- [x] **Known PHP vulnerabilities, December 2026.** `composer audit` listed 27 in 6
+      packages, none of them among GitHub's alerts. A targeted `composer update` within
+      existing constraints cleared them (Laravel 12.77, Guzzle, Carbon, and the passkey
+      libraries). → done
+- [ ] **Three moderate npm findings left**, all build or test tooling. The patched
+      version is outside a range their parent sets, so `npm audit fix` can't reach them
+      and `--force` would *downgrade* the parent: `postcss-selector-parser` (exact pin
+      in `@tailwindcss/typography`), and `minimatch` and `glob` (via `@vue/test-utils` →
+      `js-beautify`; ESLint also brings its own `minimatch`). Fix each when a parent
+      release allows it, or with an npm `overrides` entry if the audit step needs to
+      report moderate findings sooner. → Phase 3
 - [x] 5 stale Dependabot PRs (#21, #22, #23, #34, #36): closed 2026-11-27, because
       every version in them had been superseded. → done
 - [x] **Dependabot was effectively off.** Alerts and security updates were disabled,
