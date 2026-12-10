@@ -90,6 +90,7 @@ class PublicBlogController extends Controller
         $this->blogPostViewTrackingService->trackView($post, $request);
 
         return Inertia::render('BlogPost', [
+            'can' => ['update' => $user?->can('update', $post) ?? false],
             'post' => [
                 'id' => $post->id,
                 'title' => $post->title,

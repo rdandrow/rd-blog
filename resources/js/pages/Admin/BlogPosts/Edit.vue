@@ -8,6 +8,7 @@ import {
     useTagManagement,
 } from '@/composables/useBlogPostForm';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { fromDateTimeInput, toDateTimeInput } from '@/lib/publishDate';
 import { dashboard } from '@/routes';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, onMounted, ref } from 'vue';
@@ -52,6 +53,7 @@ interface BlogPost {
 
 interface PageProps {
     post: BlogPost;
+    otherAuthorName?: string | null;
 }
 
 const props = defineProps<PageProps>();
@@ -100,12 +102,23 @@ const form = useForm({
     tags: [...props.post.tags],
     is_featured: props.post.is_featured,
     is_published: props.post.is_published,
-    published_at: props.post.published_at
-        ? new Date(props.post.published_at).toISOString().slice(0, 16)
-        : null,
+    published_at: toDateTimeInput(props.post.published_at),
     // The version being edited; the server rejects the save if the post changed since.
     updated_at: props.post.updated_at,
 });
+
+// An untouched date goes back exactly as it came: the box drops seconds, and can't tell
+// apart the two 1:30 AMs when daylight saving ends.
+const loadedPublishedAt = props.post.published_at;
+const publishedAtToSend = (value: string | null) =>
+    value === toDateTimeInput(loadedPublishedAt)
+        ? loadedPublishedAt
+        : fromDateTimeInput(value);
+
+form.transform((data) => ({
+    ...data,
+    published_at: publishedAtToSend(data.published_at),
+}));
 
 // Set initial input type based on existing image
 const getInitialImageInputType = (): 'url' | 'file' => {
@@ -342,7 +355,10 @@ const submit = async () => {
                 'is_published',
                 form.is_published ? '1' : '0',
             );
-            formDataToSend.append('published_at', form.published_at || '');
+            formDataToSend.append(
+                'published_at',
+                publishedAtToSend(form.published_at) ?? '',
+            );
             formDataToSend.append('updated_at', form.updated_at);
 
             // Add tags as JSON string or individual entries
@@ -374,6 +390,7 @@ const submit = async () => {
             await form.put(`/admin/blog-posts/${props.post.id}`, submitOptions);
         }
     } catch (error) {
+        submitting.value = false;
         console.error('Form submission error:', error);
 
         // Handle client-side validation errors
@@ -400,7 +417,11 @@ const submit = async () => {
                             Edit Blog Post
                         </h1>
                         <p class="text-muted-foreground">
-                            Update your blog post content and settings
+                            {{
+                                otherAuthorName
+                                    ? `You are editing a post by ${otherAuthorName}`
+                                    : 'Update your blog post content and settings'
+                            }}
                         </p>
                     </div>
                     <div v-if="lastSaved" class="text-sm text-muted-foreground">
@@ -889,6 +910,11 @@ const submit = async () => {
                             v-model="form.published_at"
                             type="datetime-local"
                             class="rounded-md border border-border bg-background px-3 py-2 text-foreground focus:border-transparent focus:ring-2 focus:ring-ring focus:outline-none"
+                        />
+                        <ErrorDisplay
+                            v-if="form.errors.published_at"
+                            :error="form.errors.published_at"
+                            class="mt-2"
                         />
                         <p class="mt-1 text-sm text-muted-foreground">
                             Leave blank to use current publish date, or set a

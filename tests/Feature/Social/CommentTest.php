@@ -37,6 +37,20 @@ describe('Comment Creation', function () {
             ]));
     })->group('comments', 'creation', 'authenticated');
 
+    it('rejects comments on posts that are not live', function (array $state) {
+        $post = createPublishedPost($state);
+
+        $response = authenticatedPost($this->user, route('comments.store', $post->slug), [
+            'content' => 'Too early',
+        ]);
+
+        expect($response)->toBeNotFound();
+        $this->assertDatabaseMissing('comments', ['blog_post_id' => $post->id]);
+    })->with([
+        'draft' => [['is_published' => false, 'published_at' => null]],
+        'scheduled' => [['published_at' => '2999-01-01 00:00:00']],
+    ])->group('comments', 'creation', 'visibility');
+
     it('redirects unauthenticated users to login when attempting to comment', function () {
         $response = $this->post(route('comments.store', $this->post->slug), [
             'content' => 'This is a test comment.',

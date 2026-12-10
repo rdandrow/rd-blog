@@ -247,7 +247,8 @@ class BlogPost extends Model
     }
 
     /**
-     * Whether the public can see this post now. Must match scopePublished().
+     * Whether the public can see this post now. Must match scopePublished()
+     * and scopeNotLive().
      */
     public function isLive(): bool
     {
@@ -258,6 +259,17 @@ class BlogPost extends Model
     {
         return $query->where('is_published', true)
             ->where('published_at', '<=', now());
+    }
+
+    /**
+     * The exact opposite of published(): drafts, and posts whose publish time hasn't come.
+     */
+    public function scopeNotLive(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $query) => $query
+            ->where('is_published', false)
+            ->orWhereNull('published_at')
+            ->orWhere('published_at', '>', now()));
     }
 
     public function scopeFeatured(Builder $query): Builder

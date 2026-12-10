@@ -8,6 +8,7 @@ import {
     useTagManagement,
 } from '@/composables/useBlogPostForm';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { fromDateTimeInput } from '@/lib/publishDate';
 import { dashboard } from '@/routes';
 import { Head, useForm } from '@inertiajs/vue3';
 import { computed, onMounted, ref } from 'vue';
@@ -29,6 +30,11 @@ const form = useForm({
     is_published: false,
     published_at: null as string | null,
 });
+
+form.transform((data) => ({
+    ...data,
+    published_at: fromDateTimeInput(data.published_at),
+}));
 
 // Composables
 const {
@@ -689,6 +695,11 @@ const submit = async () => {
                             v-model="form.published_at"
                             type="datetime-local"
                             class="rounded-md border border-border bg-background px-3 py-2 text-foreground focus:border-transparent focus:ring-2 focus:ring-ring focus:outline-none"
+                        />
+                        <ErrorDisplay
+                            v-if="form.errors.published_at"
+                            :error="form.errors.published_at"
+                            class="mt-2"
                         />
                         <p class="mt-1 text-sm text-muted-foreground">
                             Leave blank to publish now, or set a future date to

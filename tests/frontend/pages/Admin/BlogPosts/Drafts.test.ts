@@ -281,6 +281,49 @@ describe('Drafts Page', () => {
             expect(draftBadges.length).toBeGreaterThan(0);
         });
 
+        it('should label scheduled posts with their publish date', () => {
+            const wrapper = createWrapper({
+                props: {
+                    posts: {
+                        ...mockPosts,
+                        data: [
+                            {
+                                ...mockPosts.data[0],
+                                title: 'Coming soon',
+                                is_published: true,
+                                published_at: '2999-01-15T10:30:00Z',
+                            },
+                        ],
+                    },
+                },
+            });
+
+            const when = new Date('2999-01-15T10:30:00Z').toLocaleString(
+                'en-US',
+                { dateStyle: 'medium', timeStyle: 'short' },
+            );
+            expect(wrapper.text()).toContain(`Scheduled for ${when}`);
+            expect(wrapper.findAll('span').map((s) => s.text())).not.toContain(
+                'Draft',
+            );
+        });
+
+        it('should label a published post with no date as a draft', () => {
+            const wrapper = createWrapper({
+                props: {
+                    posts: {
+                        ...mockPosts,
+                        data: [{ ...mockPosts.data[0], is_published: true }],
+                    },
+                },
+            });
+
+            expect(wrapper.text()).not.toContain('Scheduled');
+            expect(wrapper.findAll('span').map((s) => s.text())).toContain(
+                'Draft',
+            );
+        });
+
         it('should render featured badge for featured posts', () => {
             const wrapper = createWrapper({
                 props: { posts: mockPosts },
@@ -404,7 +447,7 @@ describe('Drafts Page', () => {
             vm.deletePost(mockPosts.data[0]);
 
             expect(global.confirm).toHaveBeenCalledWith(
-                'Are you sure you want to delete this draft?',
+                'Are you sure you want to delete this post?',
             );
             expect(router.delete).toHaveBeenCalledWith('/admin/blog-posts/1');
         });

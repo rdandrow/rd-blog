@@ -132,6 +132,7 @@ describe('Admin BlogPosts Edit', () => {
             errors: {},
             processing: false,
             hasErrors: false,
+            transform: vi.fn(),
             put: vi.fn(),
             clearErrors: vi.fn(),
         };
@@ -485,6 +486,22 @@ describe('Admin BlogPosts Edit', () => {
 
             expect(cancelButton).toBeDefined();
             expect(cancelButton?.exists()).toBe(true);
+        });
+    });
+
+    describe('author', () => {
+        it('should say whose post it is only when it is not yours', () => {
+            const own = mount(Edit, {
+                props: { post: mockPost, otherAuthorName: null },
+            });
+            expect(own.text()).not.toContain('post by');
+
+            const other = mount(Edit, {
+                props: { post: mockPost, otherAuthorName: 'Ada Author' },
+            });
+            expect(other.text()).toContain(
+                'You are editing a post by Ada Author',
+            );
         });
     });
 

@@ -72,10 +72,34 @@ describe('Draft Posts Management', function () {
         $response->assertInertia(fn ($page) => $page->has('posts.data', 2));
     })->group('blog-posts', 'drafts', 'filtering');
 
-    it('hides other admins drafts from regular admins', function () {
+    it('lists every post in exactly one admin list, scheduled ones with the drafts', function () {
+        $admin = createTestAdmin();
+        $live = createPublishedPost(['user_id' => $admin->id]);
+        $draft = createDraftPost(['user_id' => $admin->id, 'updated_at' => now()]);
+        $scheduled = createPublishedPost([
+            'user_id' => $admin->id,
+            'published_at' => now()->addDay(),
+            'updated_at' => now()->subHour(),
+        ]);
+        $publishedWithoutDate = createPublishedPost([
+            'user_id' => $admin->id,
+            'published_at' => null,
+            'updated_at' => now()->subHours(2),
+        ]);
+
+        authenticatedGet($admin, route('admin.blog-posts.index'))
+            ->assertInertia(fn ($page) => $page->where('posts.data', fn ($posts) => $posts->pluck('id')->all() === [$live->id]));
+        authenticatedGet($admin, route('admin.blog-posts.drafts'))
+            ->assertInertia(fn ($page) => $page->where('posts.data', fn ($posts) => $posts->pluck('id')->all() === [
+                $draft->id, $scheduled->id, $publishedWithoutDate->id,
+            ]));
+    })->group('blog-posts', 'drafts', 'scheduled');
+
+    it('hides other admins drafts and scheduled posts from regular admins', function () {
         $admin = createTestAdmin();
         $own = createDraftPost(['user_id' => $admin->id]);
         createDraftPost(['user_id' => createTestAdmin()->id]);
+        createPublishedPost(['user_id' => createTestAdmin()->id, 'published_at' => now()->addDay()]);
 
         authenticatedGet($admin, route('admin.blog-posts.drafts'))
             ->assertInertia(fn ($page) => $page
@@ -209,7 +233,7 @@ describe('Blog Post Creation', function () {
 
         authenticatedPost($admin, route('admin.blog-posts.store'), $postData);
 
-        $posts = BlogPost::where('title', 'Duplicate Title')->get();
+        $posts = BlogPost::where('title', 'Duplicate Title')->orderBy('id')->get();
         expect($posts)->toHaveCount(2)
             ->and($posts[0]->slug)->not->toBe($posts[1]->slug)
             ->and($posts[1]->slug)->toContain('duplicate-title-');
@@ -477,6 +501,41 @@ describe('Blog Post Viewing', function () {
         authenticatedGet($admin, route('admin.blog-posts.drafts'))
             ->assertInertia(fn ($page) => $page->where('posts.data.0.author', $author));
     })->group('blog-posts', 'viewing', 'privacy');
+
+    it('tells the show page whether the post is live', function (string $publishedAt, bool $isLive) {
+        $admin = createTestAdmin();
+        $post = createPublishedPost(['user_id' => $admin->id, 'published_at' => $publishedAt]);
+
+        authenticatedGet($admin, route('admin.blog-posts.show', $post))
+            ->assertInertia(fn ($page) => $page->where('isLive', $isLive));
+    })->with([
+        'live' => ['2020-01-01 00:00:00', true],
+        'scheduled' => ['2999-01-01 00:00:00', false],
+    ])->group('blog-posts', 'viewing', 'scheduled');
+
+    it('names the author on the edit page only when editing someone elses post', function () {
+        $author = createTestAdmin(['name' => 'Ada Author']);
+        $post = createPublishedPost(['user_id' => $author->id]);
+
+        authenticatedGet($author, route('admin.blog-posts.edit', $post))
+            ->assertInertia(fn ($page) => $page->where('otherAuthorName', null));
+        authenticatedGet(createTestMasterAdmin(), route('admin.blog-posts.edit', $post))
+            ->assertInertia(fn ($page) => $page->where('otherAuthorName', 'Ada Author')->missing('post.author'));
+    })->group('blog-posts', 'editing', 'authorization');
+
+    it('stores a publish date sent with a time zone as that exact moment', function () {
+        $admin = createTestAdmin();
+
+        authenticatedPost($admin, route('admin.blog-posts.store'), [
+            'title' => 'Scheduled from New York',
+            'excerpt' => 'Excerpt',
+            'content' => 'Content',
+            'is_published' => true,
+            'published_at' => '2999-01-15T20:00:00.000Z',
+        ])->assertSessionHasNoErrors();
+
+        expect(BlogPost::sole()->published_at->toIso8601ZuluString())->toBe('2999-01-15T20:00:00Z');
+    })->group('blog-posts', 'creation', 'scheduled');
 
     it('lets admins view but not edit another admins live post', function () {
         $post = createPublishedPost(['user_id' => createTestAdmin()->id]);

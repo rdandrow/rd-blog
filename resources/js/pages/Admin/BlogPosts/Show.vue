@@ -28,6 +28,7 @@ interface BlogPost {
 interface PageProps {
     post: BlogPost;
     can: { update: boolean };
+    isLive: boolean;
 }
 
 const props = defineProps<PageProps>();
@@ -48,8 +49,22 @@ const formatDate = (dateString: string) => {
     });
 };
 
+const isScheduled = computed(
+    () =>
+        props.post.is_published &&
+        props.post.published_at !== null &&
+        !props.isLive,
+);
+
 const statusInfo = computed(() => {
-    if (props.post.is_published) {
+    if (isScheduled.value) {
+        return {
+            text: 'Scheduled',
+            class: 'bg-purple-100 text-purple-800',
+            icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
+        };
+    }
+    if (props.isLive) {
         return {
             text: 'Published',
             class: 'bg-green-100 text-green-800',
@@ -87,7 +102,9 @@ const statusInfo = computed(() => {
                             <span>
                                 {{
                                     post.published_at
-                                        ? 'Published ' +
+                                        ? (isScheduled
+                                              ? 'Scheduled for '
+                                              : 'Published ') +
                                           formatDate(post.published_at)
                                         : 'Created ' +
                                           formatDate(post.created_at)
@@ -251,9 +268,9 @@ const statusInfo = computed(() => {
                     </div>
 
                     <div v-if="post.published_at">
-                        <span class="font-medium text-foreground"
-                            >Published:</span
-                        >
+                        <span class="font-medium text-foreground">{{
+                            isScheduled ? 'Scheduled for:' : 'Published:'
+                        }}</span>
                         <span class="ml-2 text-muted-foreground">{{
                             formatDate(post.published_at)
                         }}</span>
@@ -271,7 +288,7 @@ const statusInfo = computed(() => {
             </div>
 
             <!-- Preview Link -->
-            <div v-if="post.is_published" class="mt-8 text-center">
+            <div v-if="isLive" class="mt-8 text-center">
                 <Link
                     :href="`/blog/${post.slug}`"
                     class="inline-flex items-center rounded-lg bg-primary px-6 py-3 text-primary-foreground transition-colors hover:bg-primary/90"

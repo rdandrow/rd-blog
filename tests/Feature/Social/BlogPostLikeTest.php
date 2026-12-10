@@ -80,24 +80,17 @@ describe('Liking Blog Posts', function () {
         expect(BlogPostLike::where('user_id', $this->user->id)->count())->toBe(3);
     })->group('likes', 'toggle', 'authenticated');
 
-    it('allows users to like both published and draft posts', function () {
-        $author = createTestAdmin();
-        $publishedPost = createPublishedPost(['user_id' => $author->id, 'title' => 'Published']);
-        $draftPost = createDraftPost(['user_id' => $author->id, 'title' => 'Draft']);
+    it('rejects likes on posts that are not live', function (array $state) {
+        $post = createPublishedPost($state);
 
-        authenticatedPost($this->user, route('blog.like.toggle', $publishedPost->slug));
-        authenticatedPost($this->user, route('blog.like.toggle', $draftPost->slug));
+        $response = authenticatedPost($this->user, route('blog.like.toggle', $post->slug));
 
-        $this->assertDatabaseHas('blog_post_likes', [
-            'blog_post_id' => $publishedPost->id,
-            'user_id' => $this->user->id,
-        ]);
-
-        $this->assertDatabaseHas('blog_post_likes', [
-            'blog_post_id' => $draftPost->id,
-            'user_id' => $this->user->id,
-        ]);
-    })->group('likes', 'toggle', 'authenticated');
+        expect($response)->toBeNotFound();
+        $this->assertDatabaseMissing('blog_post_likes', ['blog_post_id' => $post->id]);
+    })->with([
+        'draft' => [['is_published' => false, 'published_at' => null]],
+        'scheduled' => [['published_at' => '2999-01-01 00:00:00']],
+    ])->group('likes', 'toggle', 'visibility');
 });
 
 describe('Unliking Blog Posts', function () {

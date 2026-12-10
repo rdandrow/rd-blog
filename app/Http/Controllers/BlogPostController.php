@@ -39,8 +39,8 @@ class BlogPostController extends Controller
     }
 
     /**
-     * Display a listing of draft posts (unpublished): the user's own, or every
-     * author's for a master admin.
+     * Display a listing of posts that aren't live (drafts and scheduled posts): the
+     * user's own, or every author's for a master admin.
      */
     public function drafts(Request $request): Response
     {
@@ -50,7 +50,7 @@ class BlogPostController extends Controller
 
         $drafts = BlogPost::with('author:id,name')
             ->when(! $user->isMasterAdmin(), fn ($query) => $query->where('user_id', $user->id))
-            ->where('is_published', false)
+            ->notLive()
             ->orderBy('updated_at', 'desc')
             ->paginate(10)
             ->through(fn (BlogPost $post) => [
@@ -112,33 +112,22 @@ class BlogPostController extends Controller
         return Inertia::render('Admin/BlogPosts/Show', [
             'post' => $blogPost,
             'can' => ['update' => $request->user()->can('update', $blogPost)],
-        ]);
-    }
-
-    /**
-     * Display a blog post by slug (Public).
-     */
-    public function showBySlug(string $slug): Response
-    {
-        $post = BlogPost::with('author')
-            ->where('slug', $slug)
-            ->where('is_published', true)
-            ->firstOrFail();
-
-        return Inertia::render('BlogPost', [
-            'post' => $post,
+            'isLive' => $blogPost->isLive(),
         ]);
     }
 
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(BlogPost $blogPost): Response
+    public function edit(Request $request, BlogPost $blogPost): Response
     {
         $this->authorize('update', $blogPost);
 
         return Inertia::render('Admin/BlogPosts/Edit', [
-            'post' => $blogPost,
+            'post' => $blogPost->withoutRelations(),
+            'otherAuthorName' => $blogPost->user_id === $request->user()->id
+                ? null
+                : $blogPost->author?->name,
         ]);
     }
 

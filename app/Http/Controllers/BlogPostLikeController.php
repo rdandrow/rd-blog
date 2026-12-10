@@ -19,7 +19,7 @@ class BlogPostLikeController extends Controller
      */
     public function toggle(Request $request, string $slug): RedirectResponse
     {
-        $blogPost = BlogPost::where('slug', $slug)->firstOrFail();
+        $blogPost = BlogPost::published()->where('slug', $slug)->firstOrFail();
         $user = $request->user();
 
         $existingLike = BlogPostLike::where('blog_post_id', $blogPost->id)

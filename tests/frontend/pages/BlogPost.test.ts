@@ -58,7 +58,7 @@ const createMountOptions = (props: any, authUser: any = null) => {
     };
 
     return {
-        props,
+        props: { can: { update: false }, ...props },
         global: {
             mocks: {
                 $page: page,
@@ -107,6 +107,19 @@ describe('BlogPost Page', () => {
 
             expect(wrapper.text()).toContain('Test Blog Post');
             expect(wrapper.find('h1').text()).toBe('Test Blog Post');
+        });
+
+        it('should link to the edit page only for someone who may edit', () => {
+            const editLink = (can: any) =>
+                mount(BlogPost, createMountOptions({ post: mockPost, can }))
+                    .findAllComponents({ name: 'Link' })
+                    .find(
+                        (link) =>
+                            link.props('href') === '/admin/blog-posts/1/edit',
+                    );
+
+            expect(editLink({ update: true })?.text()).toBe('Edit post');
+            expect(editLink({ update: false })).toBeUndefined();
         });
 
         it('should render author name', () => {

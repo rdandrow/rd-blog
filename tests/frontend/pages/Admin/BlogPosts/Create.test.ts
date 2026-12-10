@@ -108,6 +108,7 @@ describe('Admin BlogPosts Create', () => {
             errors: {},
             processing: false,
             hasErrors: false,
+            transform: vi.fn(),
             post: vi.fn(),
             clearErrors: vi.fn(),
         };

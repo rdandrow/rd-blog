@@ -142,23 +142,34 @@ Each finding lists the phase that fixes it.
         (`BlogPost::isLive()`).
       - Two people can now edit one post, so the edit form sends the version it
         loaded and a stale save is rejected instead of overwriting the newer one.
-- [ ] **Scheduled posts are in neither admin list.** The published list uses
+- [x] **Scheduled posts were in neither admin list.** The published list uses
       `published()` (publish time reached) and Drafts uses `is_published = false`, so
       a post with a future `published_at` can only be opened by URL until it goes
       live. Decide which list shows it, and label it "Scheduled" (the pages say
       "Published" now). Its admin page also shows "View Live Post", which 404s until
-      then; show that only when `isLive()`. → Phase 1
-- [ ] **Master admins have no link to other authors' live posts.** They can edit or
+      then; show that only when `isLive()`. → done: Drafts lists everything that isn't
+      live (`notLive()`, the opposite of `published()`), with a "Scheduled" badge and
+      the date.
+- [x] **The publish date was saved in the wrong time zone.** `Create.vue` and `Edit.vue`
+      sent the `datetime-local` value as typed, with no zone, and the server reads it
+      as UTC. An author in New York who picks 3:00 PM goes live at 3:00 PM UTC (10 or
+      11 AM there). `Edit.vue` fills the box with UTC time, which hides it. Convert to
+      and from local time in the forms. → done: `resources/js/lib/publishDate.ts`.
+- [ ] **A scheduled post can be up to an hour late on the home page.** The home page
+      lists, tags, and authors are cached for an hour, and only a save or delete clears
+      them, so nothing does when a publish time arrives. `/blog` and the post itself
+      are on time. Cap the cache time at the next scheduled `published_at`. → Phase 1
+- [x] **Master admins had no link to other authors' live posts.** They can edit or
       unpublish any post, but the published list is own-only and the public page has
       no Edit link, so they need the `/admin/blog-posts/{id}/edit` URL. Decide where
       the link goes (for example, an Edit link on the public post page for whoever can
       update it). The edit page should also name the author when it isn't you.
-      → Phase 1
-- [ ] **Comments and likes work on posts that aren't live.** `CommentController::store`
+      → done: "Edit post" on the public post page, for whoever the policy lets edit.
+- [x] **Comments and likes worked on posts that aren't live.** `CommentController::store`
       and `BlogPostLikeController::toggle` look posts up by slug alone, so a member can
       comment on or like a draft or unpublished post. Use `published()`.
       `BlogPostLikeTest` asserts likes on drafts ("allows users to like both published
-      and draft posts"). → Phase 1
+      and draft posts"). → done: both return 404, and that test is reversed.
 - [ ] **A post can claim another post's uploaded image, then delete it.**
       `featured_image` accepts any string, and `BlogImageService::delete` removes
       whatever `/storage/...` path the post holds. Accept only http(s) URLs or the
@@ -182,7 +193,7 @@ Each finding lists the phase that fixes it.
 - [x] **The 2FA setup route is a closure that calls `new RegisterController()`.**
       Make it a normal controller route; it's fixed along with the rotation bug.
       → Phase 1
-- [ ] **Dead code:** `BlogPostController::showBySlug` (no route uses it). → Phase 2
+- [x] **Dead code:** `BlogPostController::showBySlug` (no route used it). → done: removed
 - [ ] **Profile website edge cases** (`ProfileUpdateRequest::prepareForValidation`):
       - `example.com@evil.com` becomes `https://example.com@evil.com`, which passes
         the `url` rule. `AuthorProfile.vue` shows "example.com@evil.com" as the link
@@ -236,6 +247,10 @@ Each finding lists the phase that fixes it.
         which contradicts the native `JsonResponse|RedirectResponse`.
 
       → Phase 1 test audit
+- [ ] **Two settings test files depend on test order.** `settings/Profile.test.ts` and
+      `settings/TwoFactor.test.ts` fail at random under
+      `npx vitest run --sequence.shuffle tests/frontend/pages`: some tests rely on state
+      an earlier one left behind. They pass in the normal order. → Phase 1 test audit
 - [ ] Tests that exist only for the pruned code (`ExplainQueryCommandTest`,
       `PostgreSQLBatchOperationsTest`, and others) go with it. → Phase 2
 

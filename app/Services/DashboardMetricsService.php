@@ -246,7 +246,7 @@ class DashboardMetricsService
     public function getHighValueMetrics(?User $user = null, ?int $publishedPosts = null): array
     {
         $publishedPostsQuery = BlogPost::published();
-        $draftPostsQuery = BlogPost::query()->where('is_published', false);
+        $draftPostsQuery = BlogPost::notLive();
         $featuredPostsQuery = BlogPost::published()->where('is_featured', true);
 
         if ($user !== null) {
