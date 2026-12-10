@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('admin-invitation-resend', function (Request $request) {
-            return Limit::perMinute(20)->by($request->user()?->id ?? $request->ip());
+            return Limit::perMinute(20)->by($request->user()->id ?? $request->ip());
         });
 
         // Enable query performance monitoring
@@ -77,7 +77,7 @@ class AppServiceProvider extends ServiceProvider
                 : '[REDACTED]';
 
             // Increment query counter (scoped to current HTTP request only)
-            if ($enableN1Detection && $isHttpRequest && $request) {
+            if ($enableN1Detection && $isHttpRequest) {
                 $queryCount = $request->attributes->get('_query_count', 0) + 1;
                 $request->attributes->set('_query_count', $queryCount);
             }
@@ -107,7 +107,7 @@ class AppServiceProvider extends ServiceProvider
 
             // Detect N+1 query problems (>50 queries in a request)
             // Uses a simple counter instead of query log to avoid memory accumulation
-            if ($enableN1Detection && $isHttpRequest && $request && isset($queryCount) && $queryCount > 50) {
+            if ($enableN1Detection && $isHttpRequest && isset($queryCount) && $queryCount > 50) {
                 // Log only once per request when threshold is crossed
                 if (! $request->attributes->get('_n1_logged', false)) {
                     Log::warning('Potential N+1 query problem detected', [

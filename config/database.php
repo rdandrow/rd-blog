@@ -18,6 +18,9 @@ return [
 
     'default' => env('DB_CONNECTION', 'sqlite'),
 
+    // Read by DatabaseSeeder: a number for the same data every time, or "random".
+    'seed' => env('DB_SEED'),
+
     /*
     |--------------------------------------------------------------------------
     | Database Connections

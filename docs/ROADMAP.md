@@ -223,7 +223,9 @@ Each finding lists the phase that fixes it.
 ### Over-engineering for a blog (prune)
 
 - [ ] `app/Database/Concerns/HasBatchOperations.php` (533 lines): included by
-      `BlogPost` and `Comment`, but no app code calls its methods. → Phase 2
+      `BlogPost` and `Comment`, but no app code calls its methods. Removing it empties
+      `phpstan-baseline.neon`, so delete that too. `BlogPost::withoutCacheInvalidation()`
+      goes with it, or must also clear the dashboard cache when it ends. → Phase 2
 - [ ] `ExplainQuery` (637 lines) and `AnalyzeQueryPerformance` console commands, the
       `pg_stat_statements` migration, and `ResetQueryMonitoring` middleware. → Phase 2
 - [ ] Postgres covering and partial-tag index migrations: keep only those that real
@@ -336,14 +338,15 @@ Each finding lists the phase that fixes it.
       then add `pest --coverage --min=<that number>` as a floor, or set
       `coverage: none`. → done: `coverage: none`. A floor would be a new gate with
       no stated need, and the Phase 2 mutation check picks its own driver.
-- [ ] **No PHP static analysis.** Add Larastan, starting around level 5 with a
-      baseline so it fails only on new errors. It would have flagged `decrypt()` on
-      a value that can be null (the 2FA confirm 500). → Phase 1
-- [ ] **No dependency audit in CI.** Add `composer audit` and
-      `npm audit --audit-level=high`. Audit dev dependencies too: the known highs are
-      in dev tooling (the Vite dev server and build plugins), which `--omit=dev`
-      would skip. Start non-blocking (`continue-on-error`), and make it required
-      once Phase 3 clears the existing highs. → Phase 1 (non-blocking), Phase 3 (required)
+- [x] **No PHP static analysis.** Larastan runs at level 5 in the `quality` check, as
+      `composer analyse`. 74 errors at the start, 60 fixed, mostly by giving models
+      their types. The 14 in the baseline are `HasBatchOperations`, which Phase 2
+      deletes. Level 5 doesn't flag a call on a value that can be null (the 2FA confirm
+      500): that needs level 8, one level per PR. → done
+- [ ] **No dependency audit in CI.** The `audit` job runs `composer audit` and
+      `npm audit --audit-level=high`, dev dependencies included, and reports without
+      blocking. Make it required once Phase 3 clears the findings. → Phase 1 part done,
+      Phase 3 (required)
 - [ ] **Migrations are never rolled back in CI.** Add `migrate`, then
       `migrate:rollback`, then `migrate` again, on the CI Postgres, before Phase 2
       removes index migrations. → Phase 2

@@ -1,5 +1,8 @@
 # Blog Application
 
+[![Tests](https://github.com/rdandrow/rd-blog/actions/workflows/tests.yml/badge.svg?branch=develop)](https://github.com/rdandrow/rd-blog/actions/workflows/tests.yml)
+[![Lint](https://github.com/rdandrow/rd-blog/actions/workflows/lint.yml/badge.svg?branch=develop)](https://github.com/rdandrow/rd-blog/actions/workflows/lint.yml)
+
 A modern full-stack blog platform built with Laravel 12 and Vue.js 3, featuring enterprise-grade architecture, type safety, and comprehensive authentication.
 
 ## Tech Stack
@@ -316,7 +319,7 @@ npm run test -- pages/Admin/
 
 GitHub Actions runs two workflows on every pull request, whatever its base branch, and on pushes to `develop` (where all work merges) and `main` (the release branch):
 
-- `lint.yml` (check `quality`): Pint, Prettier, ESLint, and the type check, all check-only.
+- `lint.yml`: the `quality` check runs Pint, Prettier, ESLint, the type check, and PHPStan, all check-only. The `audit` job reports known vulnerabilities in dependencies and never blocks a merge.
 - `tests.yml` (check `ci`): migrations on a PostgreSQL 16 service, the FTS language check, the production build, Pest, and Vitest.
 
 Both checks must pass before a PR can merge into `develop` or `main`.

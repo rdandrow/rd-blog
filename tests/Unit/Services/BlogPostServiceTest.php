@@ -24,15 +24,8 @@ afterEach(function () {
 describe('applyFilters method', function () {
     test('uses PostgreSQL full-text search when driver is pgsql', function () {
         // Arrange: Create a mock query builder on PostgreSQL
-        $connection = Mockery::mock();
-        $connection->shouldReceive('getDriverName')
-            ->once()
-            ->andReturn('pgsql');
-
         $query = Mockery::mock(Builder::class);
-        $query->shouldReceive('getConnection')
-            ->once()
-            ->andReturn($connection);
+        $query->shouldReceive('getModel->getConnection->getDriverName')->andReturn('pgsql');
 
         // Expect whereRaw for PostgreSQL full-text search
         $query->shouldReceive('whereRaw')
@@ -86,15 +79,8 @@ describe('applyFilters method', function () {
 
     test('applies multiple filters simultaneously', function () {
         // Arrange: Create a mock query builder on non-PostgreSQL driver
-        $connection = Mockery::mock();
-        $connection->shouldReceive('getDriverName')
-            ->once()
-            ->andReturn('sqlite');
-
         $query = Mockery::mock(Builder::class);
-        $query->shouldReceive('getConnection')
-            ->once()
-            ->andReturn($connection);
+        $query->shouldReceive('getModel->getConnection->getDriverName')->andReturn('sqlite');
 
         // Expect all filter methods to be called
         $query->shouldReceive('where')

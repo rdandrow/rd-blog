@@ -6,6 +6,7 @@ use App\Database\Concerns\HasBatchOperations;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Comment extends Model
 {
@@ -26,6 +27,8 @@ class Comment extends Model
 
     /**
      * Get the blog post that owns the comment.
+     *
+     * @return BelongsTo<BlogPost, $this>
      */
     public function blogPost(): BelongsTo
     {
@@ -34,6 +37,8 @@ class Comment extends Model
 
     /**
      * Get the user that owns the comment.
+     *
+     * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
     {
@@ -42,6 +47,8 @@ class Comment extends Model
 
     /**
      * Get the parent comment.
+     *
+     * @return BelongsTo<Comment, $this>
      */
     public function parent(): BelongsTo
     {
@@ -50,8 +57,10 @@ class Comment extends Model
 
     /**
      * Get the replies to this comment.
+     *
+     * @return HasMany<Comment, $this>
      */
-    public function replies()
+    public function replies(): HasMany
     {
         return $this->hasMany(Comment::class, 'parent_id')->orderBy('created_at', 'asc');
     }

@@ -170,7 +170,7 @@ class DashboardMetricsService
     {
         $runtimeVersion = $this->getDashboardRuntimeCacheVersion();
         $scope = $user !== null ? 'personal' : 'global';
-        $userId = $user?->id ?? 0;
+        $userId = $user->id ?? 0;
         $viewsFlag = $viewsTrackingEnabled ? 1 : 0;
 
         return sprintf(

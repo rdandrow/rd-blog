@@ -26,7 +26,7 @@ class DatabaseSeeder extends Seeder
         // Configure in .env with DB_SEED:
         //   DB_SEED=20260330  (deterministic)
         //   DB_SEED=random    (non-deterministic)
-        $seedSetting = env('DB_SEED', (string) self::DETERMINISTIC_SEED);
+        $seedSetting = config('database.seed') ?? (string) self::DETERMINISTIC_SEED;
 
         if (is_string($seedSetting) && strtolower($seedSetting) !== 'random') {
             $seed = (int) $seedSetting;
@@ -1401,7 +1401,7 @@ MARKDOWN
                 'slug' => Str::slug($postData['title']),
                 'excerpt' => $postData['excerpt'],
                 'content' => $postData['content'],
-                'featured_image' => $postData['featured_image'] ?? null,
+                'featured_image' => $postData['featured_image'],
                 'tags' => $postData['tags'],
                 'is_featured' => $postData['is_featured'],
                 'is_published' => true,
@@ -1461,12 +1461,7 @@ MARKDOWN
             // Popular posts get more comments
             $isPopular = in_array($post->user_id, [$author1->id, $author2->id, $masterAdmin->id]);
             $commentCount = $isPopular ? fake()->numberBetween(8, 20) : fake()->numberBetween(2, 10);
-            $postPublishedAt = $post->published_at instanceof CarbonInterface
-                ? $post->published_at->copy()
-                : Carbon::parse($post->published_at);
-            $interactionStart = $postPublishedAt->greaterThan($trendWindowStart)
-                ? $postPublishedAt
-                : $trendWindowStart;
+            $interactionStart = $post->published_at->max($trendWindowStart);
 
             // Create top-level comments
             $topLevelComments = collect();
@@ -1517,6 +1512,8 @@ MARKDOWN
         // Create Blog Post Likes
         $this->command->info('Creating blog post likes...');
         foreach ($publishedPosts as $post) {
+            $interactionStart = $post->published_at->max($trendWindowStart);
+
             // Popular posts get more likes
             $isPopular = in_array($post->user_id, [$author1->id, $author2->id, $masterAdmin->id]);
             $likeCount = $isPopular
