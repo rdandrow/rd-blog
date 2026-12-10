@@ -577,7 +577,6 @@ describe('Snapshot Testing', function () {
         // Arrange: Create consistent test data
         $author = new User(['name' => 'Jane Smith', 'email' => 'jane@example.com']);
         $author->id = 100;
-        $author->avatar = 'https://example.com/avatar.jpg';
         
         $post = new BlogPost([
             'title' => 'Snapshot Test Post',
@@ -612,8 +611,7 @@ describe('Snapshot Testing', function () {
     "featured_image": "https://example.com/featured.jpg",
     "author": {
         "id": 100,
-        "name": "Jane Smith",
-        "avatar": "https://example.com/avatar.jpg"
+        "name": "Jane Smith"
     },
     "published_at": "2026-01-08T12:00:00.000000Z",
     "reading_time": 8,

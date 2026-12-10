@@ -7,8 +7,11 @@
  * abuse and ensure system stability.
  */
 
+use App\Models\User;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
 
 describe('Login Rate Limiting', function () {
@@ -94,6 +97,7 @@ describe('Per-user Rate Limits', function () {
             'uploading images' => test()->post(route('admin.blog-posts.upload-image')),
             'creating users' => test()->post(route('admin.users.store')),
             'changing the password' => test()->put(route('user-password.update')),
+            'updating the profile' => test()->patch(route('profile.update')),
         };
     }
 
@@ -111,6 +115,7 @@ describe('Per-user Rate Limits', function () {
             'uploading images',
             'creating users',
             'changing the password',
+            'updating the profile',
         ], [$name]);
 
         foreach ($others as $other) {
@@ -122,6 +127,7 @@ describe('Per-user Rate Limits', function () {
         ['uploading images', 20],
         ['creating users', 20],
         ['changing the password', 6],
+        ['updating the profile', 10],
     ])->group('rate-limiting', 'isolation');
 
     it('counts comments, likes, and follows together', function () {
@@ -154,28 +160,33 @@ describe('Per-user Rate Limits', function () {
 
 describe('Registration Rate Limiting', function () {
     it('rate limits registration attempts from same IP', function () {
-        // Clear any existing rate limits for this test
-        RateLimiter::clear('register:127.0.0.1');
+        $register = fn () => $this->post(route('register.store'), []);
 
-        // Attempt registrations - check after fewer attempts for faster test
-        for ($i = 0; $i < 6; $i++) {
-            $response = $this->post(route('register'), [
-                'name' => "User $i",
-                'email' => "user$i@example.com",
-                'password' => 'password123',
-                'password_confirmation' => 'password123',
-            ]);
-
-            if ($response->status() === 429) {
-                expect(true)->toBeTrue();
-
-                return;
-            }
+        foreach (range(1, 10) as $attempt) {
+            $register()->assertSessionHasErrors('email');
         }
+        $register()->assertTooManyRequests();
 
-        // If we get here without rate limiting after 6 attempts, that's also valid depending on config
-        expect(true)->toBeTrue();
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2']);
+        $register()->assertSessionHasErrors('email');
     })->group('rate-limiting', 'registration');
+
+    it('counts resent verification emails apart from opening the link', function () {
+        Notification::fake();
+        $user = User::factory()->unverified()->create();
+        $this->actingAs($user);
+
+        foreach (range(1, 6) as $attempt) {
+            $this->post(route('verification.send'))->assertRedirect();
+        }
+        $this->post(route('verification.send'))->assertTooManyRequests();
+
+        $this->get(URL::temporarySignedRoute('verification.verify', now()->addHour(), [
+            'id' => $user->id,
+            'hash' => sha1($user->email),
+        ]))->assertRedirect();
+        expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+    })->group('rate-limiting', 'email-verification');
 });
 
 describe('Password Reset Rate Limiting', function () {

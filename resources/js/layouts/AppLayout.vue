@@ -13,7 +13,7 @@ withDefaults(defineProps<Props>(), {
 });
 
 const page = usePage();
-const user = page.props.auth.user as any;
+const user = page.props.auth.user;
 // Show landing layout for guests and members, sidebar for admins
 const showLandingLayout = !user || user?.role === 'member';
 </script>

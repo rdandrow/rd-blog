@@ -73,13 +73,14 @@ class InvitationController extends Controller
                 ->with('error', 'This invitation has expired. Please contact an administrator.');
         }
 
-        // Update user password and mark invitation as accepted
-        $user->update([
+        // Update user password and mark invitation as accepted. Not update(), which
+        // silently drops email_verified_at because it isn't fillable.
+        $user->forceFill([
             'password' => Hash::make($request->password),
             'invitation_accepted_at' => now(),
             'invitation_token' => null, // Clear the token
             'email_verified_at' => now(), // Mark email as verified
-        ]);
+        ])->save();
 
         // Log security event
         Log::info('User invitation accepted', [

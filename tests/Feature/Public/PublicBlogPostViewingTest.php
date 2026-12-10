@@ -596,7 +596,7 @@ describe('Post Metadata Display', function () {
         expect($response)->assertInertia(fn ($page) => $page
             ->where('post.author.id', $author->id)
             ->where('post.author.name', 'John Doe')
-            ->has('post.author.avatar')
+            ->missing('post.author.avatar')
         );
     })->group('public', 'blog-post', 'metadata');
 

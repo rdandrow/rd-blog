@@ -19,7 +19,6 @@ uses(TestCase::class);
 beforeEach(function () {
     $this->author = new User(['name' => 'John Doe']);
     $this->author->id = 1;
-    $this->author->avatar = null;
 
     $this->post = new BlogPost([
         'title' => 'Test Post',
@@ -98,10 +97,10 @@ describe('basic transformation', function () {
         $array = $resource->toArray($request);
 
         // Assert: Author data is correct
-        expect($array['author'])->toHaveKeys(['id', 'name', 'avatar'])
-            ->and($array['author']['id'])->toBe($this->author->id)
-            ->and($array['author']['name'])->toBe('John Doe')
-            ->and($array['author']['avatar'])->toBeNull(); // avatar is null by default
+        expect($array['author'])->toBe([
+            'id' => $this->author->id,
+            'name' => 'John Doe',
+        ]);
     });
 
     test('includes tags array', function () {
@@ -212,27 +211,6 @@ describe('edge cases', function () {
         // Assert: featured_image is null
         expect($array['featured_image'])->toBeNull();
     });
-
-    test('handles null author avatar', function () {
-        // Arrange: Create author (avatar is null by default)
-        $authorNoAvatar = new User;
-        $authorNoAvatar->id = 2;
-        $authorNoAvatar->avatar = null;
-
-        $post = new BlogPost;
-        $post->id = 2;
-        $post->user_id = $authorNoAvatar->id;
-        $post->setRelation('author', $authorNoAvatar);
-
-        $request = Request::create('/api/blog', 'GET');
-        $resource = new BlogPostResource($post);
-
-        // Act: Transform to array
-        $array = $resource->toArray($request);
-
-        // Assert: Author avatar is null
-        expect($array['author']['avatar'])->toBeNull();
-    });
 });
 
 describe('array structure', function () {
@@ -262,8 +240,8 @@ describe('array structure', function () {
 
         // Assert: Author has correct structure
         expect($array['author'])->toBeArray()
-            ->and($array['author'])->toHaveKeys(['id', 'name', 'avatar'])
-            ->and($array['author'])->toHaveCount(3);
+            ->and($array['author'])->toHaveKeys(['id', 'name'])
+            ->and($array['author'])->toHaveCount(2);
     });
 });
 
@@ -388,7 +366,6 @@ describe('Snapshot Testing', function () {
         // Arrange: Create consistent test data
         $author = new User(['name' => 'Jane Smith', 'email' => 'jane@example.com']);
         $author->id = 100;
-        $author->avatar = 'https://example.com/avatar.jpg';
 
         $post = new BlogPost([
             'title' => 'Snapshot Test Post',
@@ -419,7 +396,6 @@ describe('Snapshot Testing', function () {
         // Arrange: Create consistent test data
         $author = new User(['name' => 'Jane Smith', 'email' => 'jane@example.com']);
         $author->id = 100;
-        $author->avatar = 'https://example.com/avatar.jpg';
 
         $post = new BlogPost([
             'title' => 'Snapshot Test Post',
@@ -458,7 +434,6 @@ describe('Snapshot Testing', function () {
         // Arrange: Create post with null optional fields
         $author = new User(['name' => 'No Avatar User', 'email' => 'noavatar@example.com']);
         $author->id = 101;
-        $author->avatar = null;
 
         $post = new BlogPost([
             'title' => 'Post Without Image',
@@ -489,7 +464,6 @@ describe('Snapshot Testing', function () {
         // Arrange: Create post with many tags
         $author = new User(['name' => 'Multi Tag Author', 'email' => 'tags@example.com']);
         $author->id = 102;
-        $author->avatar = 'https://example.com/author2.jpg';
 
         $post = new BlogPost([
             'title' => 'Post With Many Tags',
@@ -520,7 +494,6 @@ describe('Snapshot Testing', function () {
         // Arrange: Create post with all populated attributes
         $author = new User(['name' => 'Complete Author', 'email' => 'complete@example.com']);
         $author->id = 103;
-        $author->avatar = 'https://example.com/complete-avatar.jpg';
 
         $post = new BlogPost([
             'title' => 'Complete Test Post',

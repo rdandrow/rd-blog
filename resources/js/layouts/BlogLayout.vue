@@ -32,8 +32,7 @@ const signOut = () => {
 
 // Computed
 const currentYear = computed(() => new Date().getFullYear());
-const user = computed(() => page.props.auth?.user as any);
-const isLoggedIn = computed(() => !!user.value);
+const user = computed(() => page.props.auth.user);
 const isMember = computed(() => user.value?.role === 'member');
 const isAdmin = computed(
     () =>
@@ -82,7 +81,7 @@ const isAdmin = computed(
                         </div>
 
                         <!-- User Authentication -->
-                        <div v-if="isLoggedIn" class="flex items-center gap-3">
+                        <div v-if="user" class="flex items-center gap-3">
                             <!-- Dashboard link for admins -->
                             <Link
                                 v-if="isAdmin"
@@ -175,7 +174,7 @@ const isAdmin = computed(
 
                     <!-- Mobile User Menu -->
                     <div
-                        v-if="isLoggedIn"
+                        v-if="user"
                         class="mt-4 space-y-1 border-t border-border pt-4"
                     >
                         <!-- User info -->

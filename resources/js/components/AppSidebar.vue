@@ -27,7 +27,7 @@ import { computed } from 'vue';
 import AppLogo from './AppLogo.vue';
 
 const page = usePage();
-const user = computed(() => page.props.auth?.user as any);
+const user = computed(() => page.props.auth.user);
 const isMasterAdmin = computed(() => user.value?.role === 'master_admin');
 
 const mainNavItems = computed<NavItem[]>(() => {

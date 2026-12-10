@@ -91,7 +91,48 @@ describe('Invitation Acceptance', function () {
         expect(Hash::check('secure-password-12345', $user->password))->toBeTrue();
         expect($user->invitation_accepted_at)->not->toBeNull();
         expect($user->invitation_token)->toBeNull();
+        // The link only went to this address, so opening it proves the address.
+        expect($user->email_verified_at)->not->toBeNull();
     })->group('invitation', 'guest');
+
+    it('cannot vouch for an address it was not sent to', function () {
+        $user = User::factory()->withTwoFactor()->create([
+            'invitation_token' => hash('sha256', $token = Str::random(64)),
+            'invitation_sent_at' => now(),
+            'invitation_accepted_at' => null,
+        ]);
+
+        // Got in by resetting the password instead, then changed the address.
+        $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => 'someone-else@example.com',
+        ]);
+        auth()->logout();
+        $this->post(route('invitation.accept', $token), [
+            'password' => 'secure-password-12345',
+            'password_confirmation' => 'secure-password-12345',
+        ])->assertSessionHas('error');
+
+        expect($user->refresh()->email)->toBe('someone-else@example.com')
+            ->and($user->email_verified_at)->toBeNull()
+            ->and($user->invitation_token)->toBeNull()
+            // Or the admin lists would show it as pending, then expired, forever.
+            ->and($user->invitation_sent_at)->toBeNull();
+    })->group('invitation', 'guest', 'email-verification');
+
+    it('stays on record as accepted when the email changes later', function () {
+        $user = User::factory()->withTwoFactor()->create([
+            'invitation_sent_at' => now()->subWeek(),
+            'invitation_accepted_at' => now()->subDays(6),
+        ]);
+
+        $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => 'new@example.com',
+        ]);
+
+        expect($user->refresh()->invitation_sent_at)->not->toBeNull();
+    })->group('invitation', 'email-verification');
 
     it('requires password confirmation to match', function () {
         $user = User::factory()->create([

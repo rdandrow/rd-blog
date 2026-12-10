@@ -9,21 +9,19 @@ describe('UserInfo', () => {
         name: 'John Doe',
         email: 'john@example.com',
         role: 'member',
-        avatar: 'https://example.com/avatar.jpg',
+        website: null,
+        bio: null,
         email_verified_at: '2024-01-01',
-        created_at: '2024-01-01',
-        updated_at: '2024-01-01',
     };
 
-    const mockUserWithoutAvatar: User = {
+    const otherUser: User = {
         id: 2,
         name: 'Jane Smith',
         email: 'jane@example.com',
         role: 'member',
-        avatar: undefined,
+        website: null,
+        bio: null,
         email_verified_at: '2024-01-01',
-        created_at: '2024-01-01',
-        updated_at: '2024-01-01',
     };
 
     describe('rendering', () => {
@@ -58,46 +56,15 @@ describe('UserInfo', () => {
             expect(wrapper.text()).toContain('john@example.com');
         });
 
-        it('should render avatar image when avatar exists', () => {
+        it('should render initials', () => {
             const wrapper = mount(UserInfo, {
                 props: {
-                    user: mockUser,
-                },
-            });
-
-            const img = wrapper.find('img');
-            expect(img.exists()).toBe(true);
-            expect(img.attributes('src')).toBe(
-                'https://example.com/avatar.jpg',
-            );
-            expect(img.attributes('alt')).toBe('John Doe');
-        });
-
-        it('should render initials fallback when no avatar', () => {
-            const wrapper = mount(UserInfo, {
-                props: {
-                    user: mockUserWithoutAvatar,
+                    user: otherUser,
                 },
             });
 
             // Should have fallback text content
             expect(wrapper.html()).toContain('JS');
-        });
-
-        it('should render initials fallback when avatar is empty string', () => {
-            const userWithEmptyAvatar: User = {
-                ...mockUser,
-                avatar: '',
-            };
-
-            const wrapper = mount(UserInfo, {
-                props: {
-                    user: userWithEmptyAvatar,
-                },
-            });
-
-            // Should show initials
-            expect(wrapper.html()).toContain('JD');
         });
 
         it('should have correct text styling', () => {
@@ -162,7 +129,7 @@ describe('UserInfo', () => {
 
             expect(wrapper.text()).toContain('John Doe');
 
-            await wrapper.setProps({ user: mockUserWithoutAvatar });
+            await wrapper.setProps({ user: otherUser });
 
             expect(wrapper.text()).toContain('Jane Smith');
             expect(wrapper.text()).not.toContain('John Doe');
@@ -276,32 +243,6 @@ describe('UserInfo', () => {
             const avatar = wrapper.find('.h-8.w-8');
             expect(avatar.exists()).toBe(true);
             expect(avatar.classes()).toContain('rounded-lg');
-        });
-
-        it('should handle avatar loading failure gracefully', () => {
-            const wrapper = mount(UserInfo, {
-                props: {
-                    user: mockUser,
-                },
-            });
-
-            // Avatar component should always have fallback
-            expect(wrapper.html()).toBeTruthy();
-        });
-    });
-
-    describe('accessibility', () => {
-        it('should have alt text for avatar image', () => {
-            const wrapper = mount(UserInfo, {
-                props: {
-                    user: mockUser,
-                },
-            });
-
-            const img = wrapper.find('img');
-            if (img.exists()) {
-                expect(img.attributes('alt')).toBe('John Doe');
-            }
         });
     });
 });

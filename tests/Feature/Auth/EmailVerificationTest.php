@@ -36,7 +36,7 @@ describe('Email Verification', function () {
 
         Event::assertDispatched(Verified::class);
         expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
-        $response->assertRedirect('/admin/dashboard?verified=1');
+        $response->assertRedirect('/?verified=1');
     })->group('auth', 'email-verification', 'authenticated');
 
     it('denies verification with invalid hash', function () {
@@ -73,7 +73,7 @@ describe('Email Verification', function () {
         expect($user->fresh()->hasVerifiedEmail())->toBeFalse();
     })->group('auth', 'email-verification', 'validation');
 
-    it('redirects verified users to dashboard from verification prompt', function () {
+    it('redirects verified users to the home page from verification prompt', function () {
         $user = User::factory()->admin()->create();
 
         Event::fake();
@@ -81,7 +81,7 @@ describe('Email Verification', function () {
         $response = $this->actingAs($user)->get(route('verification.notice'));
 
         Event::assertNotDispatched(Verified::class);
-        $response->assertRedirect('/admin/dashboard');
+        $response->assertRedirect('/');
     })->group('auth', 'email-verification', 'authenticated');
 });
 
@@ -97,7 +97,7 @@ test('already verified user visiting verification link is redirected without fir
     );
 
     $this->actingAs($user)->get($verificationUrl)
-        ->assertRedirect('/admin/dashboard?verified=1');
+        ->assertRedirect('/?verified=1');
 
     Event::assertNotDispatched(Verified::class);
     expect($user->fresh()->hasVerifiedEmail())->toBeTrue();

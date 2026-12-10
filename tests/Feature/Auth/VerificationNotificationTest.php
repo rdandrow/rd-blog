@@ -8,7 +8,7 @@
  */
 
 use App\Models\User;
-use Illuminate\Auth\Notifications\VerifyEmail;
+use App\Notifications\VerifyEmail;
 use Illuminate\Support\Facades\Notification;
 
 describe('Verification Notification', function () {
@@ -31,7 +31,7 @@ describe('Verification Notification', function () {
 
         $this->actingAs($user)
             ->post(route('verification.send'))
-            ->assertRedirect(route('dashboard', absolute: false));
+            ->assertRedirect('/');
 
         Notification::assertNothingSent();
     })->group('auth', 'verification-notification', 'authenticated');

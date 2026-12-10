@@ -47,6 +47,10 @@ vi.mock('@/routes', () => ({
     register: vi.fn(() => '/register'),
 }));
 
+vi.mock('@/routes/blog', () => ({
+    verifyEmail: vi.fn((slug: string) => `/blog/${slug}/verify-email`),
+}));
+
 // Helper function to create mount options with proper $page mock
 const createMountOptions = (props: any, authUser: any = null) => {
     const page = {
@@ -65,6 +69,12 @@ const createMountOptions = (props: any, authUser: any = null) => {
             },
         },
     };
+};
+
+const verifiedUser = {
+    id: 1,
+    name: 'Test User',
+    email_verified_at: '2024-01-01T00:00:00Z',
 };
 
 describe('BlogPost Page', () => {
@@ -298,7 +308,7 @@ describe('BlogPost Page', () => {
 
     describe('likes functionality', () => {
         it('should show like button for authenticated users', () => {
-            const authUser = { id: 1, name: 'Test User' };
+            const authUser = verifiedUser;
             const wrapper = mount(
                 BlogPost,
                 createMountOptions({ post: mockPost }, authUser),
@@ -309,7 +319,7 @@ describe('BlogPost Page', () => {
         });
 
         it('should display correct likes count', () => {
-            const authUser = { id: 1, name: 'Test User' };
+            const authUser = verifiedUser;
             const wrapper = mount(
                 BlogPost,
                 createMountOptions({ post: mockPost }, authUser),
@@ -331,7 +341,7 @@ describe('BlogPost Page', () => {
 
         it('should show liked state when user has liked', () => {
             const likedPost = { ...mockPost, user_has_liked: true };
-            const authUser = { id: 1, name: 'Test User' };
+            const authUser = verifiedUser;
             const wrapper = mount(
                 BlogPost,
                 createMountOptions({ post: likedPost }, authUser),
@@ -342,7 +352,7 @@ describe('BlogPost Page', () => {
         });
 
         it('should show unliked state when user has not liked', () => {
-            const authUser = { id: 1, name: 'Test User' };
+            const authUser = verifiedUser;
             const wrapper = mount(
                 BlogPost,
                 createMountOptions({ post: mockPost }, authUser),
@@ -354,7 +364,7 @@ describe('BlogPost Page', () => {
 
         it('should call toggleLike when like button clicked', async () => {
             const { router } = await import('@inertiajs/vue3');
-            const authUser = { id: 1, name: 'Test User' };
+            const authUser = verifiedUser;
             const wrapper = mount(
                 BlogPost,
                 createMountOptions({ post: mockPost }, authUser),
@@ -401,7 +411,7 @@ describe('BlogPost Page', () => {
 
     describe('author follow functionality', () => {
         it('should show follow button for authenticated users', () => {
-            const authUser = { id: 1, name: 'Test User' };
+            const authUser = verifiedUser;
             const wrapper = mount(
                 BlogPost,
                 createMountOptions({ post: mockPost }, authUser),
@@ -417,7 +427,7 @@ describe('BlogPost Page', () => {
 
         it('should show "Following" when already following', () => {
             const followingPost = { ...mockPost, is_following_author: true };
-            const authUser = { id: 1, name: 'Test User' };
+            const authUser = verifiedUser;
             const wrapper = mount(
                 BlogPost,
                 createMountOptions({ post: followingPost }, authUser),
@@ -430,7 +440,7 @@ describe('BlogPost Page', () => {
         });
 
         it('should show "Follow" when not following', () => {
-            const authUser = { id: 1, name: 'Test User' };
+            const authUser = verifiedUser;
             const wrapper = mount(
                 BlogPost,
                 createMountOptions({ post: mockPost }, authUser),
@@ -444,7 +454,7 @@ describe('BlogPost Page', () => {
 
         it('should call toggleFollow when follow button clicked', async () => {
             const { router } = await import('@inertiajs/vue3');
-            const authUser = { id: 1, name: 'Test User' };
+            const authUser = verifiedUser;
             const wrapper = mount(
                 BlogPost,
                 createMountOptions({ post: mockPost }, authUser),
@@ -500,7 +510,7 @@ describe('BlogPost Page', () => {
         });
 
         it('should show comment form for authenticated users', () => {
-            const authUser = { id: 1, name: 'Test User' };
+            const authUser = verifiedUser;
             const wrapper = mount(
                 BlogPost,
                 createMountOptions({ post: mockPost }, authUser),
@@ -521,8 +531,42 @@ describe('BlogPost Page', () => {
             expect(wrapper.text()).toContain('to leave a comment');
         });
 
+        it('asks for a verified email before anything can be typed', () => {
+            const wrapper = mount(
+                BlogPost,
+                createMountOptions(
+                    {
+                        post: {
+                            ...mockPost,
+                            comments: [
+                                {
+                                    id: 1,
+                                    content: 'Test comment',
+                                    created_at: '2024-01-15T11:00:00Z',
+                                    user: { id: 2, name: 'Commenter' },
+                                },
+                            ],
+                        },
+                    },
+                    { ...verifiedUser, email_verified_at: null },
+                ),
+            );
+
+            const verifyLink = wrapper
+                .findAllComponents({ name: 'Link' })
+                .find(
+                    (link) =>
+                        link.props('href') ===
+                        '/blog/test-blog-post/verify-email',
+                );
+            expect(verifyLink?.text()).toBe('Verify your email');
+            expect(wrapper.find('textarea').exists()).toBe(false);
+            expect(wrapper.text()).not.toContain('Reply');
+            expect(wrapper.text()).not.toContain('Log in');
+        });
+
         it('should show character count for comment textarea', () => {
-            const authUser = { id: 1, name: 'Test User' };
+            const authUser = verifiedUser;
             const wrapper = mount(
                 BlogPost,
                 createMountOptions({ post: mockPost }, authUser),
@@ -533,7 +577,7 @@ describe('BlogPost Page', () => {
 
         it('should disable submit when comment is empty', async () => {
             const { useForm } = await import('@inertiajs/vue3');
-            const authUser = { id: 1, name: 'Test User' };
+            const authUser = verifiedUser;
 
             (useForm as any).mockReturnValue({
                 content: '',
@@ -621,7 +665,7 @@ describe('BlogPost Page', () => {
                     },
                 ],
             };
-            const authUser = { id: 1, name: 'Test User' };
+            const authUser = verifiedUser;
             const wrapper = mount(
                 BlogPost,
                 createMountOptions({ post: postWithComments }, authUser),
@@ -793,7 +837,7 @@ describe('BlogPost Page', () => {
         });
 
         it('should have proper labels for form inputs', () => {
-            const authUser = { id: 1, name: 'Test User' };
+            const authUser = verifiedUser;
             const wrapper = mount(
                 BlogPost,
                 createMountOptions({ post: mockPost }, authUser),

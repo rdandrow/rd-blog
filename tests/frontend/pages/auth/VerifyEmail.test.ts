@@ -1,5 +1,5 @@
 import VerifyEmail from '@/pages/auth/VerifyEmail.vue';
-import { mount } from '@vue/test-utils';
+import { mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 // Mock dependencies
@@ -28,6 +28,10 @@ vi.mock('@/routes/verification', () => ({
 
 vi.mock('@/routes', () => ({
     logout: vi.fn(() => '/logout'),
+}));
+
+vi.mock('@/routes/profile', () => ({
+    edit: vi.fn(() => '/settings/profile'),
 }));
 
 vi.mock('@/layouts/AuthLayout.vue', () => ({
@@ -78,6 +82,12 @@ vi.mock('@/components/ui/spinner', () => ({
     },
 }));
 
+const linkTo = (wrapper: VueWrapper, href: string) =>
+    wrapper
+        .findAllComponents({ name: 'TextLink' })
+        .find((link) => link.props('href') === href)!;
+const logoutLink = (wrapper: VueWrapper) => linkTo(wrapper, '/logout');
+
 describe('VerifyEmail Page', () => {
     describe('rendering', () => {
         it('should render page title', () => {
@@ -95,7 +105,7 @@ describe('VerifyEmail Page', () => {
             expect(authLayout.exists()).toBe(true);
             expect(authLayout.props('title')).toBe('Verify email');
             expect(authLayout.props('description')).toBe(
-                'Please verify your email address by clicking on the link we just emailed to you.',
+                'Click the link we emailed to you. If you can’t find it, send a new one.',
             );
         });
 
@@ -206,11 +216,19 @@ describe('VerifyEmail Page', () => {
         });
     });
 
+    it('links to the profile, to correct a mistyped address', () => {
+        const wrapper = mount(VerifyEmail);
+
+        expect(linkTo(wrapper, '/settings/profile').text()).toBe(
+            'Change email address',
+        );
+    });
+
     describe('logout link', () => {
         it('should render logout link', () => {
             const wrapper = mount(VerifyEmail);
 
-            const textLink = wrapper.findComponent({ name: 'TextLink' });
+            const textLink = logoutLink(wrapper);
             expect(textLink.exists()).toBe(true);
             expect(textLink.text()).toBe('Log out');
         });
@@ -218,28 +236,28 @@ describe('VerifyEmail Page', () => {
         it('should use correct logout route', () => {
             const wrapper = mount(VerifyEmail);
 
-            const textLink = wrapper.findComponent({ name: 'TextLink' });
+            const textLink = logoutLink(wrapper);
             expect(textLink.props('href')).toBe('/logout');
         });
 
         it('should render as button element', () => {
             const wrapper = mount(VerifyEmail);
 
-            const textLink = wrapper.findComponent({ name: 'TextLink' });
+            const textLink = logoutLink(wrapper);
             expect(textLink.props('as')).toBe('button');
         });
 
         it('should have small text styling', () => {
             const wrapper = mount(VerifyEmail);
 
-            const textLink = wrapper.findComponent({ name: 'TextLink' });
+            const textLink = logoutLink(wrapper);
             expect(textLink.props('class')).toContain('text-sm');
         });
 
         it('should center logout link', () => {
             const wrapper = mount(VerifyEmail);
 
-            const textLink = wrapper.findComponent({ name: 'TextLink' });
+            const textLink = logoutLink(wrapper);
             expect(textLink.props('class')).toContain('mx-auto');
             expect(textLink.props('class')).toContain('block');
         });
@@ -279,7 +297,7 @@ describe('VerifyEmail Page', () => {
         it('should have descriptive logout link text', () => {
             const wrapper = mount(VerifyEmail);
 
-            const textLink = wrapper.findComponent({ name: 'TextLink' });
+            const textLink = logoutLink(wrapper);
             expect(textLink.text()).toBe('Log out');
         });
     });

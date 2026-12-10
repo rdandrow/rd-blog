@@ -190,6 +190,11 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     whatever order the page sent.
   - Some seeded posts use an Unsplash image that no longer exists
     (`ERR_BLOCKED_BY_ORB`); it isn't a regression.
+  - Load the page again for each theme before a screenshot. Switching `colorScheme` on an
+    open page catches elements with `transition-colors` in the old theme's colors, so
+    links can look invisible.
+  - Emailed links are in `storage/logs/laravel.log` once the queue worker has run. Queued
+    ones use `APP_URL`, so it must be `http://127.0.0.1:8000` or their signature fails.
   - Before `vite.config.ts` gave Vitest its own hot file, every `npm run test:run`
     deleted `public/hot` while Vite kept running. If it recurs, that's the cause.
 

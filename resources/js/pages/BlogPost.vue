@@ -238,8 +238,11 @@
                     Comments ({{ post.comments?.length || 0 }})
                 </h2>
 
-                <!-- Comment Form (for authenticated users) -->
-                <div v-if="$page.props.auth.user" class="mb-8">
+                <!-- Comment Form (for users who may post) -->
+                <div
+                    v-if="$page.props.auth.user?.email_verified_at"
+                    class="mb-8"
+                >
                     <form @submit.prevent="submitMainComment" class="space-y-4">
                         <div>
                             <label
@@ -273,6 +276,22 @@
                             }}
                         </button>
                     </form>
+                </div>
+
+                <!-- The server would refuse the comment, and the text would be lost -->
+                <div
+                    v-else-if="$page.props.auth.user"
+                    class="mb-8 rounded-md bg-gray-100 p-4 dark:bg-gray-800"
+                >
+                    <p class="text-sm text-gray-700 dark:text-gray-300">
+                        <Link
+                            :href="verifyEmail(post.slug)"
+                            class="font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                        >
+                            Verify your email
+                        </Link>
+                        to leave a comment
+                    </p>
                 </div>
 
                 <!-- Login prompt for guests -->
@@ -356,7 +375,7 @@
                         <!-- Reply Button -->
                         <button
                             v-if="
-                                $page.props.auth.user &&
+                                $page.props.auth.user?.email_verified_at &&
                                 replyingTo !== comment.id
                             "
                             @click="startReply(comment.id)"
@@ -486,6 +505,7 @@
 <script setup lang="ts">
 import MarkdownRender from '@/components/MarkdownRender.vue';
 import { login, register } from '@/routes';
+import { verifyEmail } from '@/routes/blog';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -608,7 +628,7 @@ const deleteComment = (commentId: number) => {
 };
 
 const canDeleteComment = (comment: Comment) => {
-    const user = page.props.auth?.user as any;
+    const user = page.props.auth.user;
     if (!user) return false;
 
     // User can delete their own comments, or admins can delete any comment

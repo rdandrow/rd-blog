@@ -50,6 +50,7 @@ class HandleInertiaRequests extends Middleware
                     'role' => $request->user()->role,
                     'website' => $request->user()->website,
                     'bio' => $request->user()->bio,
+                    'email_verified_at' => $request->user()->email_verified_at?->toISOString(),
                 ] : null,
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
