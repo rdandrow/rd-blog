@@ -39,7 +39,7 @@ describe('PostgreSQL Query Optimizations', function () {
 
         // Perform search
         $service = new BlogPostService;
-        $results = $service->getAllPublishedPosts(['search' => 'Laravel']);
+        $results = $service->getPublishedPosts(['search' => 'Laravel']);
 
         $queries = DB::getQueryLog();
         DB::disableQueryLog();
@@ -72,7 +72,7 @@ describe('PostgreSQL Query Optimizations', function () {
         $service = new BlogPostService;
 
         // Should handle C++ without errors
-        $results = $service->getAllPublishedPosts(['search' => 'C++']);
+        $results = $service->getPublishedPosts(['search' => 'C++']);
 
         expect($results)->toHaveCount(1)
             ->and($results->first()->title)->toBe('C++ Programming Guide');
@@ -92,9 +92,9 @@ describe('PostgreSQL Query Optimizations', function () {
         $service = new BlogPostService;
 
         // All these should find the post (case-insensitive)
-        $lowercase = $service->getAllPublishedPosts(['search' => 'postgresql']);
-        $uppercase = $service->getAllPublishedPosts(['search' => 'POSTGRESQL']);
-        $mixed = $service->getAllPublishedPosts(['search' => 'PostgreSQL']);
+        $lowercase = $service->getPublishedPosts(['search' => 'postgresql']);
+        $uppercase = $service->getPublishedPosts(['search' => 'POSTGRESQL']);
+        $mixed = $service->getPublishedPosts(['search' => 'PostgreSQL']);
 
         expect($lowercase)->toHaveCount(1)
             ->and($uppercase)->toHaveCount(1)
@@ -135,7 +135,7 @@ describe('PostgreSQL Query Optimizations', function () {
         ]);
 
         $service = new BlogPostService;
-        $results = $service->getAllPublishedPosts(['search' => 'TypeScript']);
+        $results = $service->getPublishedPosts(['search' => 'TypeScript']);
 
         // Should find all three posts
         expect($results)->toHaveCount(3);
@@ -175,7 +175,7 @@ describe('PostgreSQL Query Optimizations', function () {
         $service = new BlogPostService;
 
         // Search for Laravel + filter by admin + filter by Laravel tag
-        $results = $service->getAllPublishedPosts([
+        $results = $service->getPublishedPosts([
             'search' => 'Laravel',
             'author' => $admin->id,
             'tag' => 'Laravel',
@@ -212,12 +212,12 @@ describe('Query Performance Benchmarks', function () {
 
         // Warm up application-level cache so the subsequent query reflects
         // only DB work, not cache population overhead.
-        $service->getAllPublishedPosts(['search' => 'optimization']);
+        $service->getPublishedPosts(['search' => 'optimization']);
 
         // Count queries for the actual search call — this is environment-independent
         // and a meaningful performance guarantee: full-text search must not cause N+1.
         DB::enableQueryLog();
-        $results = $service->getAllPublishedPosts(['search' => 'optimization']);
+        $results = $service->getPublishedPosts(['search' => 'optimization']);
         $queryCount = count(DB::getQueryLog());
         DB::disableQueryLog();
 
@@ -225,11 +225,11 @@ describe('Query Performance Benchmarks', function () {
         expect($results)->toHaveCount(1)
             ->and($results->first()->title)->toBe('Laravel Performance Optimization');
 
-        // Full-text search across 50+ posts must resolve in a single query (or two
-        // at most if a count query is issued alongside). An N+1 would produce 50+.
+        // Full-text search across 50+ posts must resolve in three queries: the count,
+        // the page of posts, and their authors. An N+1 would produce 50+.
         // We deliberately avoid wall-clock thresholds here — they are inherently
         // flaky across CI runners, container cold starts, and parallel test workers.
-        expect($queryCount)->toBeLessThanOrEqual(2);
+        expect($queryCount)->toBeLessThanOrEqual(3);
     })->group('performance', 'postgresql', 'benchmark');
 
 });

@@ -98,6 +98,59 @@ describe('Profile Update', function () {
         expect($user->refresh()->website)->toBe('https://old.example');
     })->group('settings', 'profile', 'validation');
 
+    it('rejects a website that hides its real destination or is not a web page', function (string $website, string $message) {
+        $user = User::factory()->withTwoFactor()->create(['website' => 'https://old.example']);
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'website' => $website,
+            ])
+            ->assertSessionHasErrors(['website' => $message]);
+
+        expect($user->refresh()->website)->toBe('https://old.example');
+    })->with([
+        'user info without a protocol' => ['example.com@evil.com', 'The website address can\'t have an "@" before the site name.'],
+        'user info' => ['https://example.com@evil.com', 'The website address can\'t have an "@" before the site name.'],
+        'user name and password' => ['HTTPS://example.com:secret@evil.com/path', 'The website address can\'t have an "@" before the site name.'],
+        'an email link' => ['mailto:me@example.com', 'The website address can\'t have an "@" before the site name.'],
+        'ftp' => ['ftp://example.com', 'Enter a web address, such as https://example.com.'],
+        'a script' => ['javascript:alert(1)', 'Enter a web address, such as https://example.com.'],
+    ])->group('settings', 'profile', 'validation');
+
+    it('accepts a website with an "@" after the site name, or a port', function (string $website, string $saved) {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'website' => $website,
+            ])
+            ->assertSessionHasNoErrors();
+
+        expect($user->refresh()->website)->toBe($saved);
+    })->with([
+        'a profile path' => ['medium.com/@me', 'https://medium.com/@me'],
+        'a query' => ['https://example.com?contact=me@example.com', 'https://example.com?contact=me@example.com'],
+        'a site name with accents' => ['münchen.de/stadt', 'https://münchen.de/stadt'],
+        'an emoji site name' => ['https://i❤.ws', 'https://i❤.ws'],
+        'a port' => ['example.com:8080', 'https://example.com:8080'],
+    ])->group('settings', 'profile', 'validation');
+
+    it('rejects a website that is not text', function () {
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'website' => ['example.com'],
+            ])
+            ->assertSessionHasErrors('website');
+    })->group('settings', 'profile', 'validation');
+
     it('clears the website when the field is emptied', function () {
         $user = User::factory()->withTwoFactor()->create(['website' => 'https://old.example']);
 

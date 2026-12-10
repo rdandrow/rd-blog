@@ -1,15 +1,23 @@
 <script setup lang="ts">
+import BlogPagination from '@/components/blog/BlogPagination.vue';
 import SearchSidebar from '@/components/SearchSidebar.vue';
 import UserDropdown from '@/components/UserDropdown.vue';
 import { formatDate } from '@/composables/useBlogUtils';
 import { useSearchState } from '@/composables/useSearchState';
 import { dashboard, login, register } from '@/routes';
-import type { AppPageProps, Author, BlogPost, SearchFilters } from '@/types';
+import type {
+    AppPageProps,
+    Author,
+    BlogPost,
+    Paginated,
+    SearchFilters,
+} from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, toRefs } from 'vue';
+import { computed } from 'vue';
 
 interface BlogPageProps extends AppPageProps {
-    posts: BlogPost[];
+    posts: Paginated<BlogPost>;
+    perPageOptions: number[];
     featured_posts: BlogPost[];
     filters?: SearchFilters;
     availableTags?: string[];
@@ -17,9 +25,9 @@ interface BlogPageProps extends AppPageProps {
     canRegister?: boolean;
 }
 
-// Get page props with type safety and reactive destructuring
 const page = usePage<BlogPageProps>();
-const { posts, featured_posts } = toRefs(page.props);
+const posts = computed(() => page.props.posts);
+const featured_posts = computed(() => page.props.featured_posts);
 
 // Computed properties with defaults for optional values
 const filters = computed(() => page.props.filters ?? {});
@@ -27,9 +35,13 @@ const availableTags = computed(() => page.props.availableTags ?? []);
 const availableAuthors = computed(() => page.props.availableAuthors ?? []);
 const canRegister = computed(() => page.props.canRegister ?? true);
 
-const regularPosts = computed(() =>
-    posts.value.filter((post) => !post.is_featured),
-);
+// The default per-page choice stays out of the URL
+const perPageParams = (perPage: number): Record<string, number> =>
+    perPage === page.props.perPageOptions[0] ? {} : { per_page: perPage };
+
+const changePerPage = (perPage: number) => {
+    router.get('/blog', { ...filters.value, ...perPageParams(perPage) });
+};
 
 const pageTitle = computed(() => 'Blog - Latest Articles & Insights');
 
@@ -238,13 +250,16 @@ const signOut = () => {
         </section>
 
         <!-- Latest Posts -->
-        <section class="py-16">
+        <section
+            v-if="posts.data.length > 0 || featured_posts.length === 0"
+            class="py-16"
+        >
             <div class="container mx-auto px-4">
                 <h3 class="mb-8 text-2xl font-bold">Recent Posts</h3>
 
                 <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                     <article
-                        v-for="post in regularPosts"
+                        v-for="post in posts.data"
                         :key="post.id"
                         v-memo="[post.id, post.title, post.featured_image]"
                         class="group cursor-pointer"
@@ -333,6 +348,17 @@ const signOut = () => {
                         </a>
                     </article>
                 </div>
+
+                <p v-if="posts.data.length === 0" class="text-muted-foreground">
+                    No posts found.
+                </p>
+
+                <BlogPagination
+                    class="mt-12"
+                    :page="posts"
+                    :per-page-options="page.props.perPageOptions"
+                    @update:per-page="changePerPage"
+                />
             </div>
         </section>
 
@@ -370,6 +396,7 @@ const signOut = () => {
             :available-tags="availableTags"
             :available-authors="availableAuthors"
             current-route="/blog"
+            :persist-params="perPageParams(posts.per_page)"
             @close="closeSearch"
         />
     </div>

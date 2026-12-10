@@ -105,14 +105,16 @@ Each finding lists the phase that fixes it.
       `UserFactory::withTwoFactor()` now stores encrypted values the way Fortify
       does; its plain-text ones made Fortify's 2FA endpoints 500 before doing
       anything. → done (with the 2FA setup PR)
-- [ ] **Unrelated routes share one rate-limit counter per user.** An unnamed
+- [x] **Unrelated routes share one rate-limit counter per user.** An unnamed
       `throttle:N,M` keys on the user ID alone, so the comment/like/follow group
       (`throttle:10,1`), the admin user routes (`throttle:20,1`), and the password
       update (`routes/settings.php`, `throttle:6,1`) all count against each other:
       six likes in a minute and the next password change gets a 429. Give each
       group its own prefix (`throttle:10,1,social`) or a named limiter, with a
       test that one group's use doesn't block another. The 2FA routes already
-      have prefixes. → Phase 1
+      have prefixes. → done: a prefix each for social actions, saving posts, image
+      uploads, creating users, and the password, and a test that fails on any route
+      that adds a numeric limit without one.
 - [ ] **Role-based home redirect is copied in three places** (`LoginResponse`,
       `RegisterResponse`, `RegisterController::homeFor`). Extract it once. → Phase 2
 - [ ] **`DashboardSeeder` writes plain-text 2FA secrets** (`Str::random(32)`), which
@@ -183,20 +185,24 @@ Each finding lists the phase that fixes it.
       right after sending the form, before the server answers (Inertia's `post` returns
       no promise, so the `await` doesn't wait). Clear it in `onSuccess`, as `Edit.vue`
       now does. → done
-- [ ] **Retitling a live post breaks its links.** `BlogPost`'s `updating` hook
+- [x] **Retitling a live post breaks its links.** `BlogPost`'s `updating` hook
       regenerates the slug on every title change, with no redirect from the old one.
-      Decide: keep the slug once published, or redirect. → Phase 1
-- [ ] **`/blog` is unpaginated.** `BlogPostService::getAllPublishedPosts` loads every
+      Decide: keep the slug once published, or redirect. → done: decided 2026-12-10 to
+      keep it. The link follows the title until the post goes live, then never changes,
+      even if the post is unpublished and retitled (`blog_posts.slug_locked`).
+- [x] **`/blog` is unpaginated.** `BlogPostService::getAllPublishedPosts` loaded every
       published post, with its content, on each request. Decided 2026-12-04: 10 per
       page by default, with a per-page choice of 10, 25, or 50. The server accepts
       only those values (anything else falls back to 10), the choice stays in the
       URL (`?per_page=25`) and in the pagination links, and the list query stops
-      selecting each post's full content. → Phase 1
+      selecting each post's full content. → done. Decided 2026-12-10: the newest four
+      featured posts lead page 1 only, and any others go in the list by date (a fifth
+      featured post used to appear nowhere).
 - [x] **The 2FA setup route is a closure that calls `new RegisterController()`.**
       Make it a normal controller route; it's fixed along with the rotation bug.
       → Phase 1
 - [x] **Dead code:** `BlogPostController::showBySlug` (no route used it). → done: removed
-- [ ] **Profile website edge cases** (`ProfileUpdateRequest::prepareForValidation`):
+- [x] **Profile website edge cases** (`ProfileUpdateRequest::prepareForValidation`):
       - `example.com@evil.com` becomes `https://example.com@evil.com`, which passes
         the `url` rule. `AuthorProfile.vue` shows "example.com@evil.com" as the link
         text while the link goes to evil.com.
@@ -205,7 +211,7 @@ Each finding lists the phase that fixes it.
 
       Reject URLs with user info, and only allow http(s). Both cases behaved the
       same before the field became `type="text"` (found by the review of #93's
-      replacement branch). → Phase 1
+      replacement branch). → done. An "@" after the site name (`medium.com/@me`) still works.
 - [x] **Image uploads could overwrite each other.** `BlogImageService::upload` names files
       `<millisecond timestamp>_<slug>.<ext>`, so two uploads with the same name in the
       same millisecond get the same path, and the second replaces the first. It shows

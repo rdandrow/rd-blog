@@ -92,6 +92,13 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   seen here: `now()` without `travelTo`, cache state leaking
   (`CACHE_STORE=array` is per process and `--parallel` splits processes), DB queries
   without `orderBy`, and seeded Faker data.
+- **Testing traps:**
+  - Pest datasets: nested closures (`fn () => fn () => ...`) break. Pass a string and
+    `match` on it in the test.
+  - `UploadedFile::fake()` guesses the type from the file name. Test content sniffing
+    with a real `UploadedFile`. `Storage::fake` can throw where the real disk returns
+    false.
+  - CI runs in UTC, so pin `vi.stubEnv('TZ', 'America/New_York')` in date tests.
 
 ## Plan
 
@@ -173,6 +180,16 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     stamps, relative dates.
   - Guests get no hamburger menu at phone width, and the search panel isn't a `dialog`.
     Read real names from `error-context.md` under `$BROWSER_OUT/results/`.
+  - Scratch checks that share a role need `--workers=1`: in parallel they share a Laravel
+    session, and one page consumes the other's flashed validation errors.
+  - `browser.newContext()` inherits the file's `storageState`. For a real guest pass
+    `{ storageState: { cookies: [], origins: [] } }`.
+  - Run checks by name (`npx playwright test pages.check`): a bare run also picks up
+    leftover gitignored `_scratch-*` files.
+  - The server returns query strings sorted by key, so match `?per_page=25&search=x`
+    whatever order the page sent.
+  - Some seeded posts use an Unsplash image that no longer exists
+    (`ERR_BLOCKED_BY_ORB`); it isn't a regression.
   - Before `vite.config.ts` gave Vitest its own hot file, every `npm run test:run`
     deleted `public/hot` while Vite kept running. If it recurs, that's the cause.
 

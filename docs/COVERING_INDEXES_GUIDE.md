@@ -46,7 +46,7 @@ php artisan migrate
 **Indexes Created:**
 
 1. **blog_posts_published_covering_index** (CRITICAL - 15-20x faster)
-   - Used by: `BlogPostService::getFeaturedPosts()`, `getRecentPosts()`, `getAllPublishedPosts()`
+   - Used by: `BlogPostService::getFeaturedPosts()`, `getRecentPosts()`, `getPublishedPosts()`
    - Pattern: `WHERE is_published = true ORDER BY published_at DESC`
    - Covers: All display fields (title, slug, excerpt, etc.)
 

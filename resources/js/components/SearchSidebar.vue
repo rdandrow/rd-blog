@@ -9,6 +9,8 @@ interface Props {
     availableTags: string[];
     availableAuthors: Author[];
     currentRoute?: string;
+    // Query parameters that aren't filters, kept when filters change
+    persistParams?: Record<string, number>;
 }
 
 interface Emits {
@@ -17,6 +19,7 @@ interface Emits {
 
 const props = withDefaults(defineProps<Props>(), {
     currentRoute: '/',
+    persistParams: () => ({}),
 });
 
 const emit = defineEmits<Emits>();
@@ -53,13 +56,17 @@ const applyFilters = () => {
         params.author = selectedAuthor.value;
     }
 
-    router.get(props.currentRoute, params, {
-        preserveState: false,
-        preserveScroll: false,
-        onSuccess: () => {
-            emit('close');
+    router.get(
+        props.currentRoute,
+        { ...params, ...props.persistParams },
+        {
+            preserveState: false,
+            preserveScroll: false,
+            onSuccess: () => {
+                emit('close');
+            },
         },
-    });
+    );
 };
 
 // Clear all filters
@@ -70,7 +77,7 @@ const clearFilters = () => {
 
     router.get(
         props.currentRoute,
-        {},
+        { ...props.persistParams },
         {
             preserveState: false,
             preserveScroll: false,

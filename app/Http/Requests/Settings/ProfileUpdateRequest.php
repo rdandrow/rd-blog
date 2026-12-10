@@ -14,13 +14,10 @@ class ProfileUpdateRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        if ($this->filled('website') && $this->website) {
-            // Auto-prepend https:// if no protocol is provided
-            if (! preg_match('/^https?:\/\//i', $this->website)) {
-                $this->merge([
-                    'website' => 'https://'.$this->website,
-                ]);
-            }
+        $website = $this->input('website');
+
+        if (is_string($website) && $website !== '' && ! preg_match('~^https?://~i', $website)) {
+            $this->merge(['website' => 'https://'.$website]);
         }
     }
 
@@ -41,8 +38,28 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
-            'website' => ['nullable', 'url', 'max:255'],
+            'website' => [
+                'nullable',
+                'bail',
+                'url:http,https',
+                // https://example.com@evil.com reads like example.com but opens evil.com
+                'not_regex:~^https?://[^/?#]*@~i',
+                'max:255',
+            ],
             'bio' => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+
+    /**
+     * Get the error messages for the defined validation rules.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'website.url' => 'Enter a web address, such as https://example.com.',
+            'website.not_regex' => 'The website address can\'t have an "@" before the site name.',
         ];
     }
 }

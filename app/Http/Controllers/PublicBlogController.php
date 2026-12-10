@@ -6,6 +6,7 @@ use App\Http\Resources\BlogPostResource;
 use App\Models\BlogPost;
 use App\Services\BlogPostService;
 use App\Services\BlogPostViewTrackingService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -23,7 +24,7 @@ class PublicBlogController extends Controller
      */
     public function index(Request $request): Response
     {
-        $filters = $request->only(['search', 'tag', 'author']);
+        $filters = $this->filters($request);
 
         $data = $this->blogPostService->getLandingPageData($filters);
 
@@ -40,20 +41,51 @@ class PublicBlogController extends Controller
     /**
      * Display the blog listing page.
      */
-    public function list(Request $request): Response
+    public function list(Request $request): Response|RedirectResponse
     {
-        $filters = $request->only(['search', 'tag', 'author']);
+        $filters = $this->filters($request);
 
-        $data = $this->blogPostService->getBlogListingData($filters);
+        // Only the offered values count; anything else gets the default
+        $perPage = collect(BlogPostService::PER_PAGE_OPTIONS)
+            ->first(fn (int $option) => $request->query('per_page') === (string) $option);
+
+        $data = $this->blogPostService->getBlogListingData($filters, $perPage ?? BlogPostService::PER_PAGE_OPTIONS[0]);
+
+        $posts = $data['posts']->appends([...$filters, 'per_page' => $perPage]);
+
+        // An old link to a page that no longer exists
+        if ($posts->currentPage() > $posts->lastPage()) {
+            return redirect()->to($posts->url($posts->lastPage()));
+        }
 
         return Inertia::render('BlogSimple', [
             'canRegister' => Features::enabled(Features::registration()),
-            'posts' => BlogPostResource::collection($data['posts'])->collection->map->toArray($request)->all(),
+            'posts' => $posts->through(fn (BlogPost $post) => BlogPostResource::make($post)->resolve($request)),
+            'perPageOptions' => BlogPostService::PER_PAGE_OPTIONS,
             'featured_posts' => BlogPostResource::collection($data['featured_posts'])->collection->map->toArray($request)->all(),
             'filters' => $filters,
             'availableTags' => $data['available_tags'],
             'availableAuthors' => $data['available_authors'],
         ]);
+    }
+
+    /**
+     * The usable filters from the query string. Anything malformed is ignored.
+     *
+     * @return array<string, string>
+     */
+    private function filters(Request $request): array
+    {
+        $filters = array_filter(
+            $request->only(['search', 'tag', 'author']),
+            fn (mixed $value) => is_string($value) && mb_check_encoding($value, 'UTF-8') && ! str_contains($value, "\0"),
+        );
+
+        if (filter_var($filters['author'] ?? null, FILTER_VALIDATE_INT) === false) {
+            unset($filters['author']);
+        }
+
+        return $filters;
     }
 
     /**

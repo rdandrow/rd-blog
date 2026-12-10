@@ -889,4 +889,29 @@ describe('AuthorProfile Page', () => {
             expect(excerptParagraphs.length).toBeGreaterThan(0);
         });
     });
+
+    it.each([
+        ['https://janedoe.com', 'janedoe.com'],
+        ['https://medium.com/@jane?tab=about', 'medium.com/@jane?tab=about'],
+        // These read like example.com but open evil.com
+        ['https://example.com@evil.com', 'evil.com'],
+        [
+            'https://example.com\u2215path.evil.com',
+            'example.xn--compath-ef0d.evil.com',
+        ],
+        ['https://not a url', 'https://not a url'],
+    ])('shows where the website %s really goes', (website, text) => {
+        const wrapper = mount(
+            AuthorProfile,
+            createMountOptions({
+                author: { ...mockAuthor, website },
+                posts: [],
+                isFollowing: false,
+            }),
+        );
+
+        const link = wrapper.get('a[target="_blank"]');
+        expect(link.text()).toBe(text);
+        expect(link.attributes('href')).toBe(website);
+    });
 });

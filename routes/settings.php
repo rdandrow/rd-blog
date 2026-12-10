@@ -16,7 +16,7 @@ Route::middleware(['auth', 'verified', 'ensure.2fa'])->group(function () {
     Route::get('settings/password', [PasswordController::class, 'edit'])->name('user-password.edit');
 
     Route::put('settings/password', [PasswordController::class, 'update'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:6,1,password-update')
         ->name('user-password.update');
 
     Route::get('settings/appearance', function () {

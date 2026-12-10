@@ -178,7 +178,7 @@ describe('Large Dataset Handling', function () {
 
             expect($response->status())->toBe(200);
             $response->assertInertia(fn ($page) => $page
-                ->has('posts')
+                ->has('posts.data', 10)
             );
         })->group('performance', 'queries');
 
