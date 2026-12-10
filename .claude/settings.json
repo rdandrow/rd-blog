@@ -47,6 +47,16 @@
       "Bash(gh pr diff*)",
       "Bash(gh run list*)",
       "Bash(gh run view*)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git -C * push)",
+      "Bash(git -C * push *)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr edit *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh pr close *)",
+      "Bash(gh workflow run *)"
     ]
   }
 }
