@@ -1,6 +1,6 @@
 import TwoFactor from '@/pages/settings/TwoFactor.vue';
 import { mount } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
@@ -122,6 +122,11 @@ vi.mock('lucide-vue-next', () => ({
 }));
 
 describe('TwoFactor Settings Page', () => {
+    // Reset, not clear: clearing keeps the setup state the previous test set.
+    beforeEach(() => {
+        vi.resetAllMocks();
+    });
+
     describe('rendering', () => {
         it('should render page title', () => {
             const wrapper = mount(TwoFactor, {

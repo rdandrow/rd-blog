@@ -154,11 +154,11 @@ describe('useAppearance', () => {
 
     describe('useAppearance composable', () => {
         it('should initialize with default system appearance', async () => {
-            const { appearance } = useAppearance();
+            // The value is shared by the whole app, so load a fresh copy of the module.
+            vi.resetModules();
+            const fresh = await import('@/composables/useAppearance');
+            const { appearance } = fresh.useAppearance();
 
-            await nextTick();
-
-            // Before mount, defaults to system
             expect(appearance.value).toBe('system');
         });
 
