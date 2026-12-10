@@ -42,6 +42,7 @@ class BlogPost extends Model
         'is_featured' => 'boolean',
         'is_published' => 'boolean',
         'published_at' => 'datetime',
+        'slug_locked' => 'boolean',
     ];
 
     protected static function boot(): void
@@ -59,8 +60,12 @@ class BlogPost extends Model
         });
 
         static::updating(function (self $post) {
+            // Once a post has been live its link never changes. Unpublishing clears
+            // published_at, so record it here, while the old values still show it.
+            $post->slug_locked = $post->slug_locked || $post->wasLive();
+
             // Regenerate slug if title changed and no custom slug provided
-            if ($post->isDirty('title') && ! $post->isDirty('slug')) {
+            if ($post->isDirty('title') && ! $post->isDirty('slug') && ! $post->slug_locked) {
                 $post->slug = static::generateUniqueSlug($post->title, $post->id);
             }
 
@@ -253,6 +258,14 @@ class BlogPost extends Model
     public function isLive(): bool
     {
         return $this->is_published && $this->published_at?->lte(now()) === true;
+    }
+
+    /**
+     * isLive(), but for the saved values, before any unsaved changes.
+     */
+    private function wasLive(): bool
+    {
+        return $this->getOriginal('is_published') && $this->getOriginal('published_at')?->lte(now()) === true;
     }
 
     public function scopePublished(Builder $query): Builder
