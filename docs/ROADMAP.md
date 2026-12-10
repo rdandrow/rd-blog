@@ -155,10 +155,10 @@ Each finding lists the phase that fixes it.
       as UTC. An author in New York who picks 3:00 PM goes live at 3:00 PM UTC (10 or
       11 AM there). `Edit.vue` fills the box with UTC time, which hides it. Convert to
       and from local time in the forms. → done: `resources/js/lib/publishDate.ts`.
-- [ ] **A scheduled post can be up to an hour late on the home page.** The home page
+- [x] **A scheduled post could be up to an hour late on the home page.** The home page
       lists, tags, and authors are cached for an hour, and only a save or delete clears
       them, so nothing does when a publish time arrives. `/blog` and the post itself
-      are on time. Cap the cache time at the next scheduled `published_at`. → Phase 1
+      are on time. Cap the cache time at the next scheduled `published_at`. → done
 - [x] **Master admins had no link to other authors' live posts.** They can edit or
       unpublish any post, but the published list is own-only and the public page has
       no Edit link, so they need the `/admin/blog-posts/{id}/edit` URL. Decide where
@@ -170,17 +170,19 @@ Each finding lists the phase that fixes it.
       comment on or like a draft or unpublished post. Use `published()`.
       `BlogPostLikeTest` asserts likes on drafts ("allows users to like both published
       and draft posts"). → done: both return 404, and that test is reversed.
-- [ ] **A post can claim another post's uploaded image, then delete it.**
+- [x] **A post could claim another post's uploaded image, then delete it.**
       `featured_image` accepts any string, and `BlogImageService::delete` removes
       whatever `/storage/...` path the post holds. Accept only http(s) URLs or the
-      post's current path. → Phase 1
-- [ ] **Saving a post without `is_published` is a 500.** The rule is `boolean`, not
+      post's current path. → done, with a 255-character limit (the column's length; a
+      longer URL was a 500).
+- [x] **Saving a post without `is_published` was a 500.** The rule is `boolean`, not
       `required`, but `store` and `update` read the key directly. On update, the old
-      image may already be deleted by then. The app's forms always send it. → Phase 1
-- [ ] **A rejected new post loses its auto-saved draft.** `Create.vue` clears the draft
+      image may already be deleted by then. The app's forms always send it. → done: it's
+      required.
+- [x] **A rejected new post lost its auto-saved draft.** `Create.vue` clears the draft
       right after sending the form, before the server answers (Inertia's `post` returns
       no promise, so the `await` doesn't wait). Clear it in `onSuccess`, as `Edit.vue`
-      now does. → Phase 1
+      now does. → done
 - [ ] **Retitling a live post breaks its links.** `BlogPost`'s `updating` hook
       regenerates the slug on every title change, with no redirect from the old one.
       Decide: keep the slug once published, or redirect. → Phase 1
@@ -204,12 +206,14 @@ Each finding lists the phase that fixes it.
       Reject URLs with user info, and only allow http(s). Both cases behaved the
       same before the field became `type="text"` (found by the review of #93's
       replacement branch). → Phase 1
-- [ ] **Image uploads can overwrite each other.** `BlogImageService::upload` names files
+- [x] **Image uploads could overwrite each other.** `BlogImageService::upload` names files
       `<millisecond timestamp>_<slug>.<ext>`, so two uploads with the same name in the
       same millisecond get the same path, and the second replaces the first. It shows
       up as an intermittent failure of `BlogPostImageUploadTest > generates unique
       filenames` in sequential runs (seen while verifying #88; develop has it too). Use
-      a random component (`Str::ulid()`, or `$file->hashName()`). → Phase 1
+      a random component (`Str::ulid()`, or `$file->hashName()`). → done: a ULID. The
+      extension now comes from the file's content, because the browser's was kept, so an
+      image named `page.html` would have been served as a web page.
 
 ### Over-engineering for a blog (prune)
 

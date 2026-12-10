@@ -218,6 +218,7 @@ describe('image validation', function () {
             $validator = Validator::make([
                 'title' => 'Test Title',
                 'excerpt' => 'Test excerpt',
+                'is_published' => false,
                 'content' => 'Test content',
                 'featured_image_file' => $file,
             ], $rules);
@@ -251,6 +252,7 @@ describe('image validation', function () {
         $validator = Validator::make([
             'title' => 'Test Title',
             'excerpt' => 'Test excerpt',
+            'is_published' => false,
             'content' => 'Test content',
             'featured_image' => 'https://example.com/image.jpg',
         ], $rules);
@@ -444,6 +446,7 @@ describe('edge cases', function () {
         $validator = Validator::make([
             'title' => 'Updated Title',
             'excerpt' => 'Updated excerpt',
+            'is_published' => false,
             'content' => 'Updated content',
         ], $rules);
 
@@ -457,6 +460,7 @@ describe('edge cases', function () {
         $validator = Validator::make([
             'title' => 'Test Title',
             'excerpt' => 'Test excerpt',
+            'is_published' => false,
             'content' => 'Test content',
             'remove_current_image' => true,
         ], $rules);
@@ -471,6 +475,7 @@ describe('edge cases', function () {
         $validator = Validator::make([
             'title' => str_repeat('a', 255),
             'excerpt' => str_repeat('b', 500),
+            'is_published' => false,
             'content' => 'Test content',
             'tags' => [str_repeat('c', 50)],
         ], $rules);
@@ -504,6 +509,7 @@ describe('edge cases', function () {
         $validator = Validator::make([
             'title' => 'Test Title',
             'excerpt' => 'Test excerpt',
+            'is_published' => false,
             'content' => 'Test content',
             'featured_image' => 'https://example.com/old.jpg',
             'featured_image_file' => $file,
@@ -519,6 +525,7 @@ describe('edge cases', function () {
         $validator = Validator::make([
             'title' => 'Test Title',
             'excerpt' => 'Test excerpt',
+            'is_published' => false,
             'content' => 'Test content',
             'published_at' => '2026-01-06 10:30:00',
         ], $rules);

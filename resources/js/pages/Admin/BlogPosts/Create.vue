@@ -168,19 +168,23 @@ const applyDraft = () => {
     }
     showDraftRecovery.value = false;
     draftData.value = null;
+    startAutoSave();
 };
 
 const dismissDraft = () => {
     clearDraft();
     showDraftRecovery.value = false;
     draftData.value = null;
+    startAutoSave();
 };
 
 onMounted(() => {
     // Check for existing draft
     loadDraft();
-    // Start auto-save
-    startAutoSave();
+    // A found draft waits for an answer first, or auto-save would overwrite it
+    if (!showDraftRecovery.value) {
+        startAutoSave();
+    }
 });
 
 const submit = async () => {
@@ -224,8 +228,12 @@ const submit = async () => {
 
         // Handle form submission based on whether we have a file upload
         const submitOptions = {
-            onSuccess: () => {
-                // Success callback
+            onSuccess: (page: any) => {
+                // Only when the post was saved. A lost session redirects to the login
+                // page, which also counts as a success.
+                if (page.component !== 'Admin/BlogPosts/Show') return;
+                clearDraft();
+                stopAutoSave();
             },
             onError: (errors: any) => {
                 console.error('Validation errors:', errors);
@@ -242,12 +250,6 @@ const submit = async () => {
         }
 
         await form.post('/admin/blog-posts', submitOptions);
-
-        // Clear draft on successful submission
-        if (!form.hasErrors) {
-            clearDraft();
-            stopAutoSave();
-        }
     } catch (error) {
         console.error('Form submission error:', error);
 

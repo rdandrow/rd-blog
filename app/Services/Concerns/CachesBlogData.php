@@ -40,7 +40,7 @@ trait CachesBlogData
      */
     protected function remember(string $key, callable $callback, ?int $ttl = null): mixed
     {
-        $ttl = $ttl ?? $this->cacheTtl;
+        $expiresAt = $this->expiryBeforeNextPublish($ttl ?? $this->cacheTtl);
         $driver = config('cache.default');
 
         try {
@@ -48,7 +48,7 @@ trait CachesBlogData
             if (Cache::supportsTags()) {
                 $fullKey = $this->cachePrefix.$key;
 
-                return Cache::tags(['blog_posts'])->remember($fullKey, $ttl, $callback);
+                return Cache::tags(['blog_posts'])->remember($fullKey, $expiresAt, $callback);
             }
 
             // Fallback: Use versioned cache keys for instant invalidation
@@ -56,7 +56,7 @@ trait CachesBlogData
             $version = BlogPost::getCacheVersion();
             $versionedKey = $this->cachePrefix."v{$version}:".$key;
 
-            return Cache::remember($versionedKey, $ttl, $callback);
+            return Cache::remember($versionedKey, $expiresAt, $callback);
         } catch (\Throwable $exception) {
             // Keep request paths alive when cache infrastructure is unavailable.
             Log::warning('Blog cache read-through failed; falling back to direct callback execution.', [
@@ -68,6 +68,29 @@ trait CachesBlogData
 
             return $callback();
         }
+    }
+
+    /**
+     * When a value cached now must expire: after $ttl seconds, or when the next scheduled
+     * post goes live if that's sooner. Nothing is saved at that moment, so no model event
+     * clears the cache.
+     *
+     * Returned as a closure because the cache only calls it on a miss, so a hit costs no
+     * query. $now is taken first, so a post that goes live while the value is being built
+     * still counts as upcoming, and the value isn't kept.
+     */
+    private function expiryBeforeNextPublish(int $ttl): \Closure
+    {
+        $now = now();
+
+        return function () use ($now, $ttl) {
+            $expiresAt = $now->copy()->addSeconds($ttl);
+            $nextPublish = BlogPost::where('is_published', true)
+                ->where('published_at', '>', $now)
+                ->min('published_at');
+
+            return $nextPublish ? $expiresAt->min($nextPublish) : $expiresAt;
+        };
     }
 
     /**

@@ -190,6 +190,7 @@ const handleImageTypeChange = (type: 'url' | 'file') => {
     imageInputType.value = type;
 
     if (type === 'url') {
+        form.featured_image_file = null;
         resetImage();
     } else {
         form.featured_image = null;
@@ -320,14 +321,17 @@ const submit = async () => {
 
         // Handle form submission with proper options
         const submitOptions = {
-            onSuccess: () => {
-                // Only now: a rejected save must not lose the auto-saved draft
+            onSuccess: (page: any) => {
+                // Only when the post was saved. A lost session redirects to the login
+                // page, which also counts as a success.
+                if (page.component !== 'Admin/BlogPosts/Show') return;
                 clearDraft();
                 stopAutoSave();
             },
             onError: (errors: any) => {
                 console.error('Server validation errors:', errors);
-                // Inertia will automatically handle field-specific errors
+                // router.post (image uploads) doesn't fill the form's errors by itself
+                form.setError(errors);
                 if (errors.updated_at) {
                     setGeneralError(errors.updated_at);
                 }
@@ -634,9 +638,9 @@ const submit = async () => {
                             <input
                                 id="featured_image_url"
                                 :value="
-                                    isExternalUrl(form.featured_image)
-                                        ? form.featured_image
-                                        : ''
+                                    isLocalFilePath(form.featured_image)
+                                        ? ''
+                                        : (form.featured_image ?? '')
                                 "
                                 @input="handleUrlInput"
                                 type="url"

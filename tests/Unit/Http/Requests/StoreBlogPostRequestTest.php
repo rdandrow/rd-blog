@@ -171,6 +171,7 @@ describe('image validation', function () {
             $validator = Validator::make([
                 'title' => 'Test Title',
                 'excerpt' => 'Test excerpt',
+                'is_published' => false,
                 'content' => 'Test content',
                 'featured_image_file' => $file,
             ], $rules);
@@ -204,6 +205,7 @@ describe('image validation', function () {
         $validator = Validator::make([
             'title' => 'Test Title',
             'excerpt' => 'Test excerpt',
+            'is_published' => false,
             'content' => 'Test content',
             'featured_image' => 'https://example.com/image.jpg',
         ], $rules);
@@ -267,6 +269,7 @@ describe('optional fields', function () {
         $validator = Validator::make([
             'title' => 'Test Title',
             'excerpt' => 'Test excerpt',
+            'is_published' => false,
             'content' => 'Test content',
             'featured_image' => null,
         ], $rules);
@@ -281,6 +284,7 @@ describe('optional fields', function () {
         $validator = Validator::make([
             'title' => 'Test Title',
             'excerpt' => 'Test excerpt',
+            'is_published' => false,
             'content' => 'Test content',
             'tags' => null,
         ], $rules);
@@ -370,6 +374,7 @@ describe('edge cases', function () {
         $validator = Validator::make([
             'title' => 'Test Title',
             'excerpt' => 'Test excerpt',
+            'is_published' => false,
             'content' => 'Test content',
         ], $rules);
 
@@ -383,6 +388,7 @@ describe('edge cases', function () {
         $validator = Validator::make([
             'title' => str_repeat('a', 255),
             'excerpt' => 'Test excerpt',
+            'is_published' => false,
             'content' => 'Test content',
         ], $rules);
 
@@ -396,6 +402,7 @@ describe('edge cases', function () {
         $validator = Validator::make([
             'title' => 'Test Title',
             'excerpt' => str_repeat('a', 500),
+            'is_published' => false,
             'content' => 'Test content',
         ], $rules);
 
@@ -409,6 +416,7 @@ describe('edge cases', function () {
         $validator = Validator::make([
             'title' => 'Test Title',
             'excerpt' => 'Test excerpt',
+            'is_published' => false,
             'content' => 'Test content',
             'tags' => [str_repeat('a', 50)],
         ], $rules);
@@ -423,6 +431,7 @@ describe('edge cases', function () {
         $validator = Validator::make([
             'title' => 'Test Title',
             'excerpt' => 'Test excerpt',
+            'is_published' => false,
             'content' => 'Test content',
             'tags' => ['php', 'laravel', 'testing', 'unit-tests'],
         ], $rules);
@@ -452,6 +461,7 @@ describe('edge cases', function () {
         $validator = Validator::make([
             'title' => 'Test Title',
             'excerpt' => 'Test excerpt',
+            'is_published' => false,
             'content' => 'Test content',
             'published_at' => '2026-01-06 10:30:00',
         ], $rules);
