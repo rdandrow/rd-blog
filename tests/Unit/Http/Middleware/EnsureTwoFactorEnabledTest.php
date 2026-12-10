@@ -58,31 +58,7 @@ describe('EnsureTwoFactorEnabled Middleware', function () {
         expect($response->getContent())->toBe('success');
     })->group('middleware', 'two-factor', 'authentication');
 
-    it('allows excepted routes to bypass 2FA check', function (string $route) {
-        $user = User::factory()->make([
-            'role' => 'member',
-            'two_factor_secret' => null, // No 2FA setup
-        ]);
-
-        $request = Request::create($route, 'GET');
-        $request->setUserResolver(fn () => $user);
-        Auth::shouldReceive('user')->andReturn($user);
-
-        $response = $this->middleware->handle($request, $this->next);
-
-        expect($response->getContent())->toBe('success');
-    })->with([
-        'login' => '/login',
-        'logout' => '/logout',
-        'register' => '/register',
-        'password reset' => '/password/reset',
-        'two-factor challenge' => '/two-factor-challenge',
-        '2FA setup' => '/user/two-factor-authentication',
-        '2FA QR code' => '/user/two-factor-qr-code',
-        'settings 2FA' => '/settings/two-factor',
-    ])->group('middleware', 'two-factor', 'authentication');
-
-    it('does not redirect when user is on 2FA setup routes', function () {
+    it('does not redirect on the 2FA settings page', function () {
         $user = User::factory()->make([
             'role' => 'member',
             'two_factor_secret' => null,

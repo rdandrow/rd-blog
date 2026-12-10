@@ -287,6 +287,18 @@ describe('2FA setup confirmation', function () {
         expect($next->viewData('page')['clearHistory'])->toBeTrue();
     });
 
+    it('encrypts the recovery step even when it is the first page loaded', function () {
+        // Above, the scan step already turned encryption on for the whole test.
+        $user = userWithPendingTwoFactor(['two_factor_confirmed_at' => now()]);
+
+        $recovery = $this->actingAs($user)->withSession(['two_factor_just_confirmed' => true])
+            ->get(route('register.setup-two-factor'));
+
+        expect($recovery->viewData('page'))
+            ->props->step->toBe('recovery')
+            ->encryptHistory->toBeTrue();
+    });
+
     it('continues an admin to the dashboard after the recovery codes', function () {
         $user = userWithPendingTwoFactor(['role' => 'admin']);
         $code = (new Google2FA)->getCurrentOtp(decrypt($user->two_factor_secret));

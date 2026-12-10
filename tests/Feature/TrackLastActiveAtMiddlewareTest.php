@@ -41,6 +41,17 @@ describe('TrackLastActiveAt Middleware', function () {
         expect($user->fresh()->last_active_at->greaterThan($stale))->toBeTrue();
     });
 
+    test('waits exactly five minutes between writes', function (int $secondsAgo, bool $writes) {
+        $this->freezeSecond();
+        $before = now()->subSeconds($secondsAgo);
+        $user = User::factory()->create(['last_active_at' => $before]);
+        Auth::setUser($user);
+
+        runTrackLastActiveAt();
+
+        expect($user->fresh()->last_active_at->equalTo($before))->toBe(! $writes);
+    })->with([[299, false], [300, true]]);
+
     test('does not touch updated_at when refreshing last_active_at', function () {
         $user = User::factory()->create([
             'last_active_at' => now()->subHour(),

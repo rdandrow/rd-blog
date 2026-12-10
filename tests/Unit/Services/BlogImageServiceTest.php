@@ -154,23 +154,25 @@ describe('delete method', function () {
     test('ignores external urls with https', function () {
         // Arrange: Setup storage fake
         Storage::fake('public');
+        Storage::disk('public')->put('blog-images/image.jpg', 'content');
 
         // Act: Attempt to delete external URL
         $this->service->delete('https://example.com/image.jpg');
 
-        // Assert: No exception thrown, method handles gracefully
-        expect(true)->toBeTrue(); // Test passes if no exception
+        // Assert: Nothing of ours was deleted
+        Storage::disk('public')->assertExists('blog-images/image.jpg');
     });
 
     test('handles null image path gracefully', function () {
         // Arrange: Setup storage fake
         Storage::fake('public');
+        Storage::disk('public')->put('blog-images/image.jpg', 'content');
 
         // Act: Attempt to delete null path
         $this->service->delete(null);
 
-        // Assert: No exception thrown
-        expect(true)->toBeTrue();
+        // Assert: Nothing of ours was deleted
+        Storage::disk('public')->assertExists('blog-images/image.jpg');
     });
 });
 

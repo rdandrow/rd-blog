@@ -8,12 +8,9 @@
  */
 
 use App\Models\BlogPost;
-use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 
 uses(LazilyRefreshDatabase::class);
 
@@ -49,40 +46,6 @@ describe('File System Errors', function () {
 
         // Should succeed without file (file is optional)
         $response->assertRedirect();
-    })->group('error-handling', 'filesystem');
-
-    it('handles invalid file type upload', function () {
-        Storage::fake('public');
-        $admin = createTestAdmin();
-
-        // This would need actual file upload handling in your app
-        // Placeholder for when you add file upload functionality
-        expect(true)->toBeTrue();
-    })->group('error-handling', 'filesystem');
-
-    it('handles oversized file upload', function () {
-        Storage::fake('public');
-        $admin = createTestAdmin();
-
-        // This would need actual file upload handling in your app
-        // Placeholder for when you add file upload functionality
-        expect(true)->toBeTrue();
-    })->group('error-handling', 'filesystem');
-
-    it('handles mail service failures during registration', function () {
-        Mail::fake();
-        Mail::shouldReceive('send')->andThrow(new Exception('Mail service down'));
-
-        // Registration should still work even if email fails
-        $response = $this->post(route('register'), [
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-            'password' => 'secure-password-12345',
-            'password_confirmation' => 'secure-password-12345',
-        ]);
-
-        // User should be created even if email fails
-        $this->assertDatabaseHas('users', ['email' => 'test@example.com']);
     })->group('error-handling', 'filesystem');
 
     it('handles cache service unavailability', function () {

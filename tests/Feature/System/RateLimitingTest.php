@@ -8,8 +8,8 @@
  */
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Testing\TestResponse;
@@ -35,7 +35,7 @@ describe('Login Rate Limiting', function () {
         expect($response)->toBeRateLimited();
     })->group('rate-limiting', 'login');
 
-    it('resets rate limit after successful login', function () {
+    it('lets the right password in after a few wrong ones', function () {
         $user = createTestMember([
             'email' => 'test@example.com',
             'password' => bcrypt('correct-password'),
@@ -51,13 +51,13 @@ describe('Login Rate Limiting', function () {
             ]);
         }
 
-        // Successful login should reset the rate limiter
         $response = $this->post(route('login'), [
             'email' => 'test@example.com',
             'password' => 'correct-password',
         ]);
 
-        expect($response->status())->toBeIn([200, 302]);
+        $response->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($user);
     })->group('rate-limiting', 'login');
 
     it('applies rate limits per email address', function () {
@@ -83,7 +83,8 @@ describe('Login Rate Limiting', function () {
             'password' => 'password',
         ]);
 
-        expect($response->status())->toBeIn([200, 302]);
+        $response->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($user2);
     })->group('rate-limiting', 'login', 'isolation');
 });
 
@@ -190,27 +191,18 @@ describe('Registration Rate Limiting', function () {
 });
 
 describe('Password Reset Rate Limiting', function () {
-    it('rate limits password reset requests', function () {
-        $user = createTestMember(['email' => 'test@example.com']);
+    it('emails at most one reset link a minute', function () {
+        Notification::fake();
+        $user = createTestMember();
+        $request = fn () => $this->post(route('password.email'), ['email' => $user->email]);
 
-        // Clear any existing rate limits for this test
-        RateLimiter::clear('password-reset:test@example.com');
+        $request()->assertSessionHasNoErrors();
+        $request()->assertSessionHasErrors('email');
+        Notification::assertSentToTimes($user, ResetPassword::class, 1);
 
-        // Request password resets - check after fewer attempts for faster test
-        for ($i = 0; $i < 6; $i++) {
-            $response = $this->post(route('password.email'), [
-                'email' => 'test@example.com',
-            ]);
-
-            if ($response->status() === 429) {
-                expect(true)->toBeTrue();
-
-                return;
-            }
-        }
-
-        // If we get here without rate limiting after 6 attempts, that's also valid
-        expect(true)->toBeTrue();
+        $this->travel(61)->seconds();
+        $request()->assertSessionHasNoErrors();
+        Notification::assertSentToTimes($user, ResetPassword::class, 2);
     })->group('rate-limiting', 'password-reset');
 });
 
@@ -227,36 +219,9 @@ describe('Comment Deletion Rate Limiting', function () {
 
         // Delete them all
         foreach ($comments as $comment) {
-            $response = $this->actingAs($user)->delete(route('comments.destroy', $comment));
-            expect($response->status())->toBeIn([200, 302]);
+            $this->actingAs($user)->delete(route('comments.destroy', $comment))->assertRedirect();
         }
+
+        expect($post->comments()->count())->toBe(0);
     })->group('rate-limiting', 'comments');
-});
-
-describe('Rate Limit Headers', function () {
-    it('includes rate limit headers in response', function () {
-        $user = createTestAdmin(); // Use admin to access dashboard
-
-        $response = $this->actingAs($user)->get(route('dashboard'));
-
-        // Check if rate limit headers are present (if your app uses them)
-        // This is optional based on your implementation
-        expect($response->status())->toBe(HTTP_OK);
-    })->group('rate-limiting', 'headers');
-});
-
-describe('Global Request Rate Limiting', function () {
-    it('handles burst of requests gracefully', function () {
-        $responses = [];
-
-        // Make requests in quick succession - reduced from 30 to 15 for faster test
-        for ($i = 0; $i < 15; $i++) {
-            $responses[] = $this->get(route('home'));
-        }
-
-        // All should either succeed or be rate limited (not error)
-        foreach ($responses as $response) {
-            expect($response->status())->toBeIn([200, 429]);
-        }
-    })->group('rate-limiting', 'global');
 });

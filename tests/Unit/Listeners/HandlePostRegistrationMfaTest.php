@@ -29,16 +29,6 @@ describe('HandlePostRegistrationMfa Listener', function () {
             ->and(session()->get('setup_2fa_after_registration'))->toBeTrue();
     })->group('listeners', 'events', 'two-factor', 'registration');
 
-    it('handles Registered event correctly', function () {
-        $user = User::factory()->make(['role' => 'member']);
-        $event = new Registered($user);
-
-        // Should not throw exception
-        $this->listener->handle($event);
-
-        expect(true)->toBeTrue();
-    })->group('listeners', 'events', 'two-factor', 'registration');
-
     it('works with different user types', function (array $userData) {
         $user = User::factory()->make($userData);
         $event = new Registered($user);
@@ -68,13 +58,7 @@ describe('HandlePostRegistrationMfa Listener', function () {
 });
 
 describe('HandlePostRegistrationMfa Event Binding', function () {
-    it('is registered to listen for Registered event', function () {
-        Event::fake();
-
-        $user = User::factory()->make(['role' => 'member']);
-
-        event(new Registered($user));
-
-        Event::assertDispatched(Registered::class);
+    it('listens for registration, through listener discovery', function () {
+        Event::fake()->assertListening(Registered::class, HandlePostRegistrationMfa::class);
     })->group('listeners', 'events', 'integration');
 });
