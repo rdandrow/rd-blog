@@ -39,6 +39,35 @@ describe('Create page auto-save', () => {
         forms.length = 0;
     });
 
+    it('does not overwrite a found draft before it is restored or dismissed', async () => {
+        const save = () => localStorage.getItem(localStorage.key(0)!);
+        vi.useFakeTimers();
+        try {
+            const first = mount(Create);
+            forms[0].title = 'The long earlier draft';
+            vi.advanceTimersByTime(30000);
+            first.unmount();
+
+            const wrapper = mount(Create);
+            await flushPromises();
+            forms[1].title = 'Something new';
+            vi.advanceTimersByTime(30000);
+            expect(save()).toContain('The long earlier draft');
+
+            const restore = wrapper
+                .findAll('button')
+                .find((button) => button.text().includes('Restore'));
+            await restore!.trigger('click');
+            expect(forms[1].title).toBe('The long earlier draft');
+
+            forms[1].title = 'Restored, then changed';
+            vi.advanceTimersByTime(30000);
+            expect(save()).toContain('Restored, then changed');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('keeps the auto-saved draft until the server accepts the post', async () => {
         vi.useFakeTimers();
         try {
@@ -64,7 +93,11 @@ describe('Create page auto-save', () => {
                 'Changed after the rejection',
             );
 
-            options.onSuccess();
+            // A lost session redirects to the login page, which has no errors either
+            options.onSuccess({ component: 'auth/Login' });
+            expect(localStorage).toHaveLength(1);
+
+            options.onSuccess({ component: 'Admin/BlogPosts/Show' });
             expect(localStorage).toHaveLength(0);
             vi.advanceTimersByTime(60000);
             expect(localStorage).toHaveLength(0);

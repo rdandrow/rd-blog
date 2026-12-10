@@ -5,6 +5,7 @@ namespace App\Services;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 class BlogImageService
 {
@@ -15,9 +16,14 @@ class BlogImageService
     {
         // The extension comes from the content: the browser can claim any name, and an image
         // saved as .html would be served as a web page.
-        $name = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
+        // Cut long names: the stored path has to fit the column.
+        $name = Str::limit(Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)), 100, '');
         $filename = Str::ulid().'_'.$name.'.'.$file->extension();
         $path = $file->storeAs('blog-images', $filename, 'public');
+
+        if ($path === false) {
+            throw new RuntimeException('The image could not be stored.');
+        }
 
         return '/storage/'.$path;
     }
@@ -56,9 +62,11 @@ class BlogImageService
     ): ?string {
         // Priority 1: New file uploaded
         if ($newFile) {
+            // Upload first, so a failed upload doesn't cost the current image
+            $newImagePath = $this->upload($newFile);
             $this->delete($currentImagePath);
 
-            return $this->upload($newFile);
+            return $newImagePath;
         }
 
         // Priority 2: Explicit removal requested

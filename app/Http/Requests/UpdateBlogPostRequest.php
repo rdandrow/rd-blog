@@ -67,7 +67,7 @@ class UpdateBlogPostRequest extends FormRequest
             'excerpt.required' => 'The blog post excerpt is required.',
             'excerpt.max' => 'The excerpt may not be greater than 500 characters.',
             'content.required' => 'The blog post content is required.',
-            'featured_image.url' => 'The image must be a web address starting with http:// or https://.',
+            'featured_image.url' => 'Enter a valid web address starting with http:// or https://. Write spaces as %20.',
             'featured_image_file.image' => 'The file must be an image.',
             'featured_image_file.max' => 'The image may not be greater than 2MB.',
             'tags.array' => 'Tags must be an array.',

@@ -19,6 +19,7 @@ vi.mock('@inertiajs/vue3', async () => {
                 processing: false,
                 clearErrors: vi.fn(),
                 transform: vi.fn(),
+                setError: (errors: any) => Object.assign(form.errors, errors),
                 put: vi.fn(),
             });
             forms.push(form);
@@ -125,7 +126,11 @@ describe('Edit page: the post changed since the form was loaded', () => {
         options.onError({ updated_at: conflict });
         expect(localStorage.getItem(key)).not.toBeNull();
 
-        options.onSuccess();
+        // A lost session redirects to the login page, which has no errors either
+        options.onSuccess({ component: 'auth/Login' });
+        expect(localStorage.getItem(key)).not.toBeNull();
+
+        options.onSuccess({ component: 'Admin/BlogPosts/Show' });
         expect(localStorage.getItem(key)).toBeNull();
     });
 
@@ -148,6 +153,44 @@ describe('Edit page: the post changed since the form was loaded', () => {
         await wrapper.find('form').trigger('submit');
         await flushPromises();
         expect(router.post).toHaveBeenCalledTimes(2);
+    });
+
+    it('shows field errors when the form uploads an image', async () => {
+        const { wrapper, form } = mountEdit();
+        form.featured_image_file = new File(['x'], 'x.png', {
+            type: 'image/png',
+        });
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        const options = vi.mocked(router.post).mock.calls[0][2] as any;
+        options.onError({ title: 'The title is too long.' });
+        await flushPromises();
+        expect(wrapper.text()).toContain('The title is too long.');
+    });
+
+    it('drops a chosen file when switching back to an image address', async () => {
+        const { wrapper, form } = mountEdit();
+        const [url, file] = wrapper.findAll('input[type="radio"]');
+        await file.trigger('change');
+        form.featured_image_file = new File(['x'], 'x.png');
+
+        await url.trigger('change');
+
+        expect(form.featured_image_file).toBeNull();
+    });
+
+    it('shows an image address as it is typed, but not an upload path', async () => {
+        const { wrapper, form } = mountEdit();
+        const box = wrapper.find('#featured_image_url');
+
+        await box.setValue('h');
+        expect((box.element as HTMLInputElement).value).toBe('h');
+        expect(form.featured_image).toBe('h');
+
+        form.featured_image = '/storage/blog-images/x.png';
+        await flushPromises();
+        expect((box.element as HTMLInputElement).value).toBe('');
     });
 
     it('saves the version along with an auto-save', async () => {

@@ -33,6 +33,28 @@ describe('upload method', function () {
         $paths->each(fn ($path) => Storage::disk('public')->assertExists(str_replace('/storage/', '', $path)));
     });
 
+    test('keeps the path within the 255-character column for a long file name', function () {
+        Storage::fake('public');
+
+        $path = $this->service->upload(UploadedFile::fake()->image(str_repeat('a', 210).'.jpg', 1, 1));
+
+        expect(strlen($path))->toBeLessThanOrEqual(255);
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $path));
+    });
+
+    test('reports a failed write and keeps the current image', function () {
+        Storage::fake('public');
+        Storage::disk('public')->put('current.png', 'x');
+        // What the real disk does when it's full: it returns false ('throw' => false)
+        $file = Mockery::mock(UploadedFile::fake()->image('new.jpg', 1, 1));
+        $file->shouldReceive('storeAs')->once()->andReturn(false);
+
+        expect(fn () => $this->service->handleUpdate($file, null, false, '/storage/current.png'))
+            ->toThrow(RuntimeException::class, 'could not be stored');
+
+        Storage::disk('public')->assertExists('current.png');
+    });
+
     test('takes the extension from the file content, not the name', function () {
         Storage::fake('public');
         // Not UploadedFile::fake(): it guesses the type from the name
