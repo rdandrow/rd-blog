@@ -13,9 +13,10 @@ class BlogImageService
      */
     public function upload(UploadedFile $file): string
     {
-        $extension = $file->getClientOriginalExtension();
-        $timestamp = round(microtime(true) * 1000); // Use milliseconds for uniqueness
-        $filename = $timestamp.'_'.Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)).'.'.$extension;
+        // The extension comes from the content: the browser can claim any name, and an image
+        // saved as .html would be served as a web page.
+        $name = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
+        $filename = Str::ulid().'_'.$name.'.'.$file->extension();
         $path = $file->storeAs('blog-images', $filename, 'public');
 
         return '/storage/'.$path;

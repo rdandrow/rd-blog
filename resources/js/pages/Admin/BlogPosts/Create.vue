@@ -225,7 +225,9 @@ const submit = async () => {
         // Handle form submission based on whether we have a file upload
         const submitOptions = {
             onSuccess: () => {
-                // Success callback
+                // Only now: a rejected post must not lose the auto-saved draft
+                clearDraft();
+                stopAutoSave();
             },
             onError: (errors: any) => {
                 console.error('Validation errors:', errors);
@@ -242,12 +244,6 @@ const submit = async () => {
         }
 
         await form.post('/admin/blog-posts', submitOptions);
-
-        // Clear draft on successful submission
-        if (!form.hasErrors) {
-            clearDraft();
-            stopAutoSave();
-        }
     } catch (error) {
         console.error('Form submission error:', error);
 

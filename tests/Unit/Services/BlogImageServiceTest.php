@@ -21,7 +21,29 @@ afterEach(function () {
 });
 
 describe('upload method', function () {
-    test('generates unique filename with timestamp', function () {
+    test('gives two uploads with the same name in the same millisecond different paths', function () {
+        Storage::fake('public');
+        $this->travelTo(now());
+
+        $paths = collect(range(1, 20))->map(
+            fn () => $this->service->upload(UploadedFile::fake()->image('same.jpg', 1, 1))
+        );
+
+        expect($paths->unique())->toHaveCount(20);
+        $paths->each(fn ($path) => Storage::disk('public')->assertExists(str_replace('/storage/', '', $path)));
+    });
+
+    test('takes the extension from the file content, not the name', function () {
+        Storage::fake('public');
+        // Not UploadedFile::fake(): it guesses the type from the name
+        $path = tempnam(sys_get_temp_dir(), 'gif');
+        file_put_contents($path, base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'));
+        $gif = new UploadedFile($path, 'page.html', 'text/html', test: true);
+
+        expect($this->service->upload($gif))->toEndWith('_page.gif');
+    });
+
+    test('generates a unique filename from the original name', function () {
         // Arrange: Mock Storage facade and UploadedFile
         Storage::fake('public');
 
@@ -30,10 +52,10 @@ describe('upload method', function () {
         // Act: Upload file
         $path = $this->service->upload($file);
 
-        // Assert: Path contains timestamp pattern and correct structure
+        // Assert: Path is a ULID plus the original name
         expect($path)
             ->toStartWith('/storage/blog-images/')
-            ->toMatch('/\/storage\/blog-images\/\d+_test-image\.jpg$/');
+            ->toMatch('/^\/storage\/blog-images\/[0-9A-Z]{26}_test-image\.jpg$/');
 
         // Verify file was stored
         Storage::disk('public')->assertExists(str_replace('/storage/', '', $path));
@@ -74,7 +96,7 @@ describe('upload method', function () {
         // Act: Upload file
         $path = $this->service->upload($file);
 
-        // Assert: Path follows /storage/blog-images/timestamp_name.ext pattern
+        // Assert: Path follows /storage/blog-images/ulid_name.ext pattern
         expect($path)
             ->toStartWith('/storage/')
             ->toContain('blog-images/')

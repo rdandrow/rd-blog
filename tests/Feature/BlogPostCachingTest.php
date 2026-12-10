@@ -6,6 +6,7 @@ use App\Services\BlogPostService;
 use App\Services\Concerns\CachesBlogData;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 beforeEach(function () {
@@ -85,7 +86,7 @@ describe('BlogPostService Caching', function () {
                 ->with(['blog_posts'])
                 ->andReturn(new class
                 {
-                    public function remember(string $key, int $ttl, callable $callback): mixed
+                    public function remember(string $key, mixed $ttl, callable $callback): mixed
                     {
                         throw new RuntimeException('Redis unavailable');
                     }
@@ -262,6 +263,62 @@ describe('BlogPostService Caching', function () {
             $posts = $this->service->getRecentPosts(6);
 
             expect($posts)->toHaveCount(6);
+        });
+
+        it('shows a scheduled post as soon as its publish time arrives', function () {
+            $this->travelTo('2026-01-15 14:59:00');
+            $author = User::factory()->create(['name' => 'New Author']);
+            $scheduled = fn (array $attributes) => BlogPost::factory()->create([
+                'user_id' => $author->id,
+                'is_published' => true,
+                'published_at' => '2026-01-15 15:00:00',
+                'tags' => ['Fresh'],
+                ...$attributes,
+            ]);
+            $recent = $scheduled(['is_featured' => false]);
+            $featured = $scheduled(['is_featured' => true]);
+            $later = $scheduled(['is_featured' => false, 'published_at' => '2026-01-15 15:30:00']);
+
+            $before = $this->service->getLandingPageData();
+            expect($before['recent_posts'])->toBeEmpty()
+                ->and($before['featured_posts'])->toBeEmpty()
+                ->and($before['available_tags'])->toBeEmpty()
+                ->and($before['available_authors'])->toBeEmpty();
+
+            $this->travelTo('2026-01-15 15:00:01');
+            $after = $this->service->getLandingPageData();
+            expect($after['recent_posts']->modelKeys())->toBe([$recent->id])
+                ->and($after['featured_posts']->modelKeys())->toBe([$featured->id])
+                ->and($after['available_tags']->all())->toBe(['Fresh'])
+                ->and($after['available_authors']->pluck('name')->all())->toBe(['New Author']);
+
+            $this->travelTo('2026-01-15 15:30:01');
+            expect($this->service->getRecentPosts()->modelKeys())->toBe([$later->id, $recent->id]);
+        });
+
+        it('keeps the cache for its full hour when nothing is scheduled sooner', function () {
+            $this->travelTo('2026-01-15 12:00:00');
+            BlogPost::factory()->create([
+                'is_published' => true, 'is_featured' => false, 'published_at' => '2026-01-15 18:00:00',
+            ]);
+            BlogPost::factory()->draft()->create(['published_at' => '2026-01-15 12:10:00']);
+            $this->service->getRecentPosts();
+
+            $countQueries = function (): int {
+                DB::flushQueryLog();
+                DB::enableQueryLog();
+                $this->service->getRecentPosts();
+
+                // Not the cache store's own queries, when it's the database
+                return collect(DB::getQueryLog())
+                    ->filter(fn ($query) => str_contains($query['query'], '"blog_posts"'))
+                    ->count();
+            };
+
+            $this->travelTo('2026-01-15 12:59:00');
+            expect($countQueries())->toBe(0);
+            $this->travelTo('2026-01-15 13:00:01');
+            expect($countQueries())->toBeGreaterThan(0);
         });
 
         it('caches posts with tag filters', function () {

@@ -430,6 +430,58 @@ describe('Blog Post Editing', function () {
         Storage::disk('public')->assertExists('blog-images/new.png');
     })->group('blog-posts', 'editing', 'conflict');
 
+    it('rejects a featured image that is not a web address', function (string $image) {
+        $admin = createTestAdmin();
+        Storage::disk('public')->put('blog-images/theirs.png', 'x');
+        createPublishedPost(['featured_image' => '/storage/blog-images/theirs.png']);
+        $post = createDraftPost(['user_id' => $admin->id, 'featured_image' => null]);
+        $data = ['title' => 'T', 'excerpt' => 'E', 'content' => 'C', 'is_published' => false, 'featured_image' => $image];
+
+        authenticatedPost($admin, route('admin.blog-posts.store'), $data)
+            ->assertSessionHasErrors('featured_image');
+        authenticatedPut($admin, route('admin.blog-posts.update', $post), $data)
+            ->assertSessionHasErrors('featured_image');
+
+        expect($post->refresh()->featured_image)->toBeNull()
+            ->and(BlogPost::where('title', 'T')->exists())->toBeFalse();
+    })->with([
+        'another posts upload' => '/storage/blog-images/theirs.png',
+        'script' => 'javascript:alert(1)',
+        'not a url' => 'picture.png',
+        'longer than the column' => 'https://example.com/'.str_repeat('a', 250),
+    ])->group('blog-posts', 'editing', 'images');
+
+    it('keeps the posts own uploaded image on save, and accepts a new web address', function () {
+        $admin = createTestAdmin();
+        Storage::disk('public')->put('blog-images/mine.png', 'x');
+        $post = createDraftPost(['user_id' => $admin->id, 'featured_image' => '/storage/blog-images/mine.png']);
+        $save = fn (string $image) => authenticatedPut($admin, route('admin.blog-posts.update', $post), [
+            'title' => 'T', 'excerpt' => 'E', 'content' => 'C', 'is_published' => false, 'featured_image' => $image,
+        ])->assertSessionHasNoErrors();
+
+        $save('/storage/blog-images/mine.png');
+        expect($post->refresh()->featured_image)->toBe('/storage/blog-images/mine.png');
+        Storage::disk('public')->assertExists('blog-images/mine.png');
+
+        $save('https://example.com/new.png');
+        expect($post->refresh()->featured_image)->toBe('https://example.com/new.png');
+        Storage::disk('public')->assertMissing('blog-images/mine.png');
+    })->group('blog-posts', 'editing', 'images');
+
+    it('requires is_published, before touching the image', function () {
+        $admin = createTestAdmin();
+        Storage::disk('public')->put('blog-images/mine.png', 'x');
+        $post = createDraftPost(['user_id' => $admin->id, 'featured_image' => '/storage/blog-images/mine.png']);
+        $data = ['title' => 'T', 'excerpt' => 'E', 'content' => 'C'];
+
+        authenticatedPost($admin, route('admin.blog-posts.store'), $data)
+            ->assertSessionHasErrors('is_published');
+        authenticatedPut($admin, route('admin.blog-posts.update', $post), [...$data, 'remove_current_image' => true])
+            ->assertSessionHasErrors('is_published');
+
+        Storage::disk('public')->assertExists('blog-images/mine.png');
+    })->group('blog-posts', 'editing', 'validation');
+
     it('accepts a save from a form that has the current version', function () {
         $this->travelTo(now()->startOfSecond());
         $admin = createTestAdmin();
