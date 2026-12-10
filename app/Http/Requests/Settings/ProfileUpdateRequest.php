@@ -42,9 +42,8 @@ class ProfileUpdateRequest extends FormRequest
                 'nullable',
                 'bail',
                 'url:http,https',
-                // Only plain site names: https://example.com@evil.com, or a character that
-                // looks like a slash, reads like example.com but opens evil.com
-                'regex:~^https?://[\p{L}\p{M}\p{N}._-]+(:\d+)?([/?#]|$)~iu',
+                // https://example.com@evil.com reads like example.com but opens evil.com
+                'not_regex:~^https?://[^/?#]*@~i',
                 'max:255',
             ],
             'bio' => ['nullable', 'string', 'max:1000'],
@@ -60,7 +59,7 @@ class ProfileUpdateRequest extends FormRequest
     {
         return [
             'website.url' => 'Enter a web address, such as https://example.com.',
-            'website.regex' => 'The site name in a web address can only have letters, numbers, dots, and hyphens.',
+            'website.not_regex' => 'The website address can\'t have an "@" before the site name.',
         ];
     }
 }

@@ -104,3 +104,14 @@ it('replaces an empty link even after the post has been live', function () {
 
     expect(retitle($post, 'Second Title')->slug)->toBe('second-title');
 });
+
+it('replaces an empty link on the next save, even when the title stays the same', function () {
+    $post = createDraftPost(['title' => '🎉🎉']);
+    BlogPost::whereKey($post->id)->update(['slug' => '']);
+
+    expect(retitle($post, '🎉🎉', ['is_published' => true])->slug)->toBe('post');
+});
+
+it('uses a title of "0" as the link', function () {
+    expect(BlogPost::generateUniqueSlug('0'))->toBe('0');
+});

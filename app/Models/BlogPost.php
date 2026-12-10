@@ -64,8 +64,9 @@ class BlogPost extends Model
             // published_at, so record it here, while the old values still show it.
             $post->slug_locked = $post->slug_locked || $post->wasLive();
 
-            // Regenerate slug if title changed and no custom slug provided
-            if ($post->isDirty('title') && ! $post->isDirty('slug') && (! $post->slug_locked || $post->slug === '')) {
+            // Regenerate slug if title changed and no custom slug provided. An empty one
+            // never worked as a link, so replace it whenever possible.
+            if ($post->slug === '' || ($post->isDirty('title') && ! $post->isDirty('slug') && ! $post->slug_locked)) {
                 $post->slug = static::generateUniqueSlug($post->title, $post->id);
             }
 
@@ -201,7 +202,8 @@ class BlogPost extends Model
     public static function generateUniqueSlug(string $title, ?int $excludeId = null): string
     {
         // A title with nothing to transliterate (emoji, some scripts) gives an empty slug
-        $slug = Str::slug($title) ?: 'post';
+        $slug = Str::slug($title);
+        $slug = $slug === '' ? 'post' : $slug;
         $originalSlug = $slug;
         $counter = 1;
 

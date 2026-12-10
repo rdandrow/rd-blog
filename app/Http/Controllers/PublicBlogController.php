@@ -76,7 +76,10 @@ class PublicBlogController extends Controller
      */
     private function filters(Request $request): array
     {
-        $filters = array_filter($request->only(['search', 'tag', 'author']), is_string(...));
+        $filters = array_filter(
+            $request->only(['search', 'tag', 'author']),
+            fn (mixed $value) => is_string($value) && mb_check_encoding($value, 'UTF-8') && ! str_contains($value, "\0"),
+        );
 
         if (filter_var($filters['author'] ?? null, FILTER_VALIDATE_INT) === false) {
             unset($filters['author']);

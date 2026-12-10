@@ -152,4 +152,7 @@ it('ignores malformed filters', function (string $route, array $query) {
     'a list of authors' => [['author' => ['1']]],
     'a list of searches' => [['search' => ['x']]],
     'a list of tags' => [['tag' => ['x']]],
+    'a search that is not valid text' => [['search' => "\xFF"]],
+    'a tag that is not valid text' => [['tag' => "\xFF"]],
+    'a null byte' => [['tag' => "a\0b"]],
 ]);
