@@ -108,6 +108,8 @@ const form = useForm({
     published_at: props.post.published_at
         ? new Date(props.post.published_at).toISOString().slice(0, 16)
         : null,
+    // The version being edited; the server rejects the save if the post changed since.
+    updated_at: props.post.updated_at,
 });
 
 // Set initial input type based on existing image
@@ -138,6 +140,7 @@ const formDataForAutoSave = computed(() => ({
     is_featured: form.is_featured,
     is_published: form.is_published,
     published_at: form.published_at,
+    updated_at: form.updated_at,
 }));
 
 const {
@@ -233,6 +236,9 @@ const applyDraft = () => {
         form.is_featured = draftData.value.is_featured || false;
         form.is_published = draftData.value.is_published || false;
         form.published_at = draftData.value.published_at || null;
+        // Keep the version the auto-save was based on, so restoring old text over a
+        // newer save is caught too.
+        form.updated_at = draftData.value.updated_at || form.updated_at;
     }
     showDraftRecovery.value = false;
     draftData.value = null;
@@ -305,6 +311,9 @@ const submit = async () => {
             onError: (errors: any) => {
                 console.error('Server validation errors:', errors);
                 // Inertia will automatically handle field-specific errors
+                if (errors.updated_at) {
+                    setGeneralError(errors.updated_at);
+                }
             },
             onFinish: () => {
                 // This runs regardless of success or failure
@@ -328,6 +337,7 @@ const submit = async () => {
                 form.is_published ? '1' : '0',
             );
             formDataToSend.append('published_at', form.published_at || '');
+            formDataToSend.append('updated_at', form.updated_at);
 
             // Add tags as JSON string or individual entries
             if (form.tags && form.tags.length > 0) {

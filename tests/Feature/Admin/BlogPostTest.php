@@ -379,6 +379,51 @@ describe('Blog Post Editing', function () {
         ]);
     })->group('blog-posts', 'editing', 'unauthorized');
 
+    it('rejects a save from a form loaded before the post changed', function () {
+        $admin = createTestAdmin();
+        Storage::disk('public')->put('blog-images/new.png', 'x');
+        $post = createDraftPost([
+            'user_id' => $admin->id,
+            'title' => 'Edited by a master admin',
+            'featured_image' => '/storage/blog-images/new.png',
+            'updated_at' => now(),
+        ]);
+
+        $response = authenticatedPut($admin, route('admin.blog-posts.update', $post), [
+            'title' => 'Stale title',
+            'excerpt' => $post->excerpt,
+            'content' => $post->content,
+            'featured_image' => '/storage/blog-images/old.png',
+            'is_published' => true,
+            'updated_at' => now()->subMinute()->toJSON(),
+        ]);
+
+        $response->assertSessionHasErrors('updated_at');
+        $post->refresh();
+        expect($post->title)->toBe('Edited by a master admin')
+            ->and($post->is_published)->toBeFalse()
+            ->and($post->featured_image)->toBe('/storage/blog-images/new.png');
+        Storage::disk('public')->assertExists('blog-images/new.png');
+    })->group('blog-posts', 'editing', 'conflict');
+
+    it('accepts a save from a form that has the current version', function () {
+        $this->travelTo(now()->startOfSecond());
+        $admin = createTestAdmin();
+        $post = createDraftPost(['user_id' => $admin->id, 'updated_at' => now()->subHour()]);
+
+        authenticatedPut($admin, route('admin.blog-posts.update', $post), [
+            'title' => 'Fresh title',
+            'excerpt' => $post->excerpt,
+            'content' => $post->content,
+            'is_published' => false,
+            'updated_at' => $post->toArray()['updated_at'],
+        ])->assertSessionHasNoErrors();
+
+        $post->refresh();
+        expect($post->title)->toBe('Fresh title')
+            ->and($post->updated_at->equalTo(now()))->toBeTrue();
+    })->group('blog-posts', 'editing', 'conflict');
+
     it('lets master admins unpublish another admins post without taking it over', function () {
         $author = createTestAdmin();
         $post = createPublishedPost(['user_id' => $author->id]);
@@ -418,6 +463,20 @@ describe('Blog Post Viewing', function () {
         'draft' => [['is_published' => false, 'published_at' => null]],
         'scheduled' => [['is_published' => true, 'published_at' => '2999-01-01 00:00:00']],
     ])->group('blog-posts', 'viewing', 'unauthorized');
+
+    it('sends only the authors id and name to admin pages', function () {
+        $admin = createTestAdmin();
+        $live = createPublishedPost(['user_id' => $admin->id]);
+        createDraftPost(['user_id' => $admin->id]);
+        $author = ['id' => $admin->id, 'name' => $admin->name];
+
+        authenticatedGet($admin, route('admin.blog-posts.show', $live))
+            ->assertInertia(fn ($page) => $page->where('post.author', $author));
+        authenticatedGet($admin, route('admin.blog-posts.index'))
+            ->assertInertia(fn ($page) => $page->where('posts.data.0.author', $author));
+        authenticatedGet($admin, route('admin.blog-posts.drafts'))
+            ->assertInertia(fn ($page) => $page->where('posts.data.0.author', $author));
+    })->group('blog-posts', 'viewing', 'privacy');
 
     it('lets admins view but not edit another admins live post', function () {
         $post = createPublishedPost(['user_id' => createTestAdmin()->id]);
@@ -492,6 +551,21 @@ describe('Policy checks behind the admin middleware', function () {
         'create form' => ['GET', 'admin.blog-posts.create'],
         'store' => ['POST', 'admin.blog-posts.store'],
         'image upload' => ['POST', 'admin.blog-posts.upload-image'],
+    ])->group('blog-posts', 'authorization');
+
+    it('denies an author demoted to member managing their old post', function (string $method, string $route) {
+        $this->withoutMiddleware(EnsureUserIsAdmin::class);
+        $member = createTestMember();
+        $post = createPublishedPost(['user_id' => $member->id]);
+
+        $response = $this->actingAs($member)->call($method, route($route, $post));
+
+        expect($response)->toBeForbidden();
+        $this->assertModelExists($post);
+    })->with([
+        'edit form' => ['GET', 'admin.blog-posts.edit'],
+        'update' => ['PUT', 'admin.blog-posts.update'],
+        'delete' => ['DELETE', 'admin.blog-posts.destroy'],
     ])->group('blog-posts', 'authorization');
 });
 

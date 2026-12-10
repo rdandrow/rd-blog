@@ -19,7 +19,6 @@ interface BlogPost {
     author: {
         id: number;
         name: string;
-        email: string;
     } | null;
     can: { delete: boolean };
 }
@@ -142,9 +141,14 @@ const deletePost = (post: BlogPost) => {
                         No drafts yet
                     </h3>
                     <p class="mb-4 text-muted-foreground">
-                        All your unpublished posts will appear here.
+                        {{
+                            props.showsAllAuthors
+                                ? "Every author's unpublished posts will appear here."
+                                : 'All your unpublished posts will appear here.'
+                        }}
                     </p>
                     <Link
+                        v-if="!props.showsAllAuthors"
                         href="/admin/blog-posts/create"
                         class="inline-flex items-center rounded-md bg-primary px-4 py-2 text-primary-foreground transition-colors hover:bg-primary/90"
                     >

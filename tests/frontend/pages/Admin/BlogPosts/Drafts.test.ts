@@ -204,6 +204,20 @@ describe('Drafts Page', () => {
             expect(wrapper.text()).toContain('No drafts yet');
         });
 
+        it('should not call the empty list "yours" when it has every author', () => {
+            const wrapper = createWrapper({
+                props: {
+                    posts: { data: [], links: [], meta: {} },
+                    showsAllAuthors: true,
+                },
+            });
+
+            expect(wrapper.text()).toContain(
+                "Every author's unpublished posts will appear here.",
+            );
+            expect(wrapper.text()).not.toContain('Create Your First Post');
+        });
+
         it('should show create post link in empty state', () => {
             const wrapper = createWrapper({
                 props: { posts: { data: [], links: [], meta: {} } },

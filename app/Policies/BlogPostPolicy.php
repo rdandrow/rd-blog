@@ -39,8 +39,8 @@ class BlogPostPolicy
      */
     public function update(User $user, BlogPost $blogPost): bool
     {
-        return $user->id === $blogPost->user_id
-            || $user->isMasterAdmin();
+        return $user->isMasterAdmin()
+            || ($user->isAdmin() && $user->id === $blogPost->user_id);
     }
 
     /**
@@ -48,7 +48,7 @@ class BlogPostPolicy
      */
     public function delete(User $user, BlogPost $blogPost): bool
     {
-        return $user->id === $blogPost->user_id; // Only the author can delete
+        return $user->isAdmin() && $user->id === $blogPost->user_id; // Only the author can delete
     }
 
     /**

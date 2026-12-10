@@ -77,20 +77,13 @@ describe('create method', function () {
 });
 
 describe('update method', function () {
-    it('allows post author to update their own post', function () {
-        // Arrange: Create user and their post
-        $user = new User;
-        $user->id = 1;
-        $post = new BlogPost;
-        $post->user_id = 1;
-        $policy = new BlogPostPolicy;
-
-        // Act: Check update authorization
-        $result = $policy->update($user, $post);
-
-        // Assert: Author can update their post
-        expect($result)->toBeTrue();
-    });
+    it('allows authors to update their own posts only while they are admins', function (string $role, bool $allowed) {
+        expect((new BlogPostPolicy)->update(policyUser(1, $role), policyPost('published')))->toBe($allowed);
+    })->with([
+        'master admin' => ['master_admin', true],
+        'admin' => ['admin', true],
+        'demoted to member' => ['member', false],
+    ]);
 
     it('denies non-authors from updating posts', function () {
         // Arrange: Create user and post owned by different user
@@ -128,20 +121,13 @@ describe('update method', function () {
 });
 
 describe('delete method', function () {
-    it('allows post author to delete their own post', function () {
-        // Arrange: Create user and their post
-        $user = new User;
-        $user->id = 1;
-        $post = new BlogPost;
-        $post->user_id = 1;
-        $policy = new BlogPostPolicy;
-
-        // Act: Check delete authorization
-        $result = $policy->delete($user, $post);
-
-        // Assert: Author can delete their post
-        expect($result)->toBeTrue();
-    });
+    it('allows authors to delete their own posts only while they are admins', function (string $role, bool $allowed) {
+        expect((new BlogPostPolicy)->delete(policyUser(1, $role), policyPost('published')))->toBe($allowed);
+    })->with([
+        'master admin' => ['master_admin', true],
+        'admin' => ['admin', true],
+        'demoted to member' => ['member', false],
+    ]);
 
     it('denies non-authors from deleting posts', function () {
         // Arrange: Create user and post owned by different user

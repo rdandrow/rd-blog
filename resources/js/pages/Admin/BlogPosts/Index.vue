@@ -18,7 +18,6 @@ interface BlogPost {
     author: {
         id: number;
         name: string;
-        email: string;
     } | null;
 }
 

@@ -27,7 +27,7 @@ class BlogPostController extends Controller
     {
         $this->authorize('viewAny', BlogPost::class);
 
-        $posts = BlogPost::with('author')
+        $posts = BlogPost::with('author:id,name')
             ->where('user_id', Auth::id())
             ->published()
             ->orderBy('created_at', 'desc')
@@ -48,7 +48,7 @@ class BlogPostController extends Controller
 
         $user = $request->user();
 
-        $drafts = BlogPost::with('author')
+        $drafts = BlogPost::with('author:id,name')
             ->when(! $user->isMasterAdmin(), fn ($query) => $query->where('user_id', $user->id))
             ->where('is_published', false)
             ->orderBy('updated_at', 'desc')
@@ -107,7 +107,7 @@ class BlogPostController extends Controller
     {
         $this->authorize('view', $blogPost);
 
-        $blogPost->load('author');
+        $blogPost->load('author:id,name');
 
         return Inertia::render('Admin/BlogPosts/Show', [
             'post' => $blogPost,
@@ -157,8 +157,8 @@ class BlogPostController extends Controller
             currentImagePath: $blogPost->featured_image
         );
 
-        // Remove the flag from data to be saved
-        unset($validated['remove_current_image']);
+        // Remove the fields that only steer the update from the data to be saved
+        unset($validated['remove_current_image'], $validated['updated_at']);
 
         $blogPost->update([
             ...$validated,

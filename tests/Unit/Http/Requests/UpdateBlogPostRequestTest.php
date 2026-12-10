@@ -18,7 +18,7 @@ uses(TestCase::class);
  * @group unit
  */
 beforeEach(function () {
-    $this->author = new User;
+    $this->author = new User(['role' => 'admin']);
     $this->author->id = 1;
     $this->nonAuthor = new User;
     $this->nonAuthor->id = 2;
