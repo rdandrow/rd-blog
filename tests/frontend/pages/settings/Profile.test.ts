@@ -143,8 +143,9 @@ vi.mock('@/layouts/settings/Layout.vue', () => ({
 }));
 
 describe('Profile Settings Page', () => {
+    // Reset, not clear: clearing keeps the usePage value the previous test set.
     beforeEach(() => {
-        vi.clearAllMocks();
+        vi.resetAllMocks();
     });
 
     describe('rendering', () => {

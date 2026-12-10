@@ -246,20 +246,13 @@ Each finding lists the phase that fixes it.
       Keep it only if it adds something over `pest --mutate`. The 0.35 bump is
       unverified: it couldn't run without a coverage driver, and PCOV is installed
       locally now (see the profile's **Mutation testing**). → Phase 2
-- [ ] **Leftover references** (moved to `use` imports by the Pint 1.32 reformat, not
-      caused by it):
-      - `tests/Feature/System/MiddlewareTest.php` calls
-        `withoutMiddleware(App\Http\Middleware\VerifyCsrfToken::class)`, and that class
-        doesn't exist. Use `Illuminate\Foundation\Http\Middleware\ValidateCsrfToken`
-        or drop the call.
-      - The `LoginResponse` and `RegisterResponse` docblocks say `@return Response`,
-        which contradicts the native `JsonResponse|RedirectResponse`.
-
-      → Phase 1 test audit
-- [ ] **Two settings test files depend on test order.** `settings/Profile.test.ts` and
-      `settings/TwoFactor.test.ts` fail at random under
-      `npx vitest run --sequence.shuffle tests/frontend/pages`: some tests rely on state
-      an earlier one left behind. They pass in the normal order. → Phase 1 test audit
+- [x] **Leftover references:** `MiddlewareTest` named a CSRF class that doesn't exist, so
+      its "rejects POST requests without CSRF token" test checked nothing; it now gets
+      a real 419. The `LoginResponse` and `RegisterResponse` docblocks no longer
+      contradict their return types. → done
+- [x] **Tests that depended on order.** `settings/Profile.test.ts`,
+      `settings/TwoFactor.test.ts`, and `useAppearance.test.ts` kept state from the
+      test before. The whole frontend suite passes with `--sequence.shuffle`. → done
 - [ ] Tests that exist only for the pruned code (`ExplainQueryCommandTest`,
       `PostgreSQLBatchOperationsTest`, and others) go with it. → Phase 2
 
@@ -399,6 +392,11 @@ middleware tests survive mutation testing.
    means the tests pin current behavior: `BlogPostPolicy` scored 100% while its test
    asserts the `create` bug, so check the assertions against the decisions above
    too.
+   Done 2026-12-10: policies score 100%. What's left elsewhere changes nothing a user
+   could see, or is a constant that coverage can't track (checked by hand). New tests
+   request every route behind `ensure.2fa`, `admin`, and `master.admin`, and check that
+   every `admin` and `settings` address has the middleware it needs. The audit also removed 13 of the 14 paths excepted from the
+   2FA check, which no route could reach, and a listener registered twice.
 2. Rewrite tests that assert current behavior instead of intended behavior. Start
    with `BlogPostPolicyTest`.
 3. Fix each bug test-first, starting with the 2FA rotation.

@@ -4,8 +4,6 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
-use App\Listeners\HandlePostRegistrationMfa;
-use Illuminate\Auth\Events\Registered;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -42,7 +40,6 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
-        $this->configureEvents();
     }
 
     /**
@@ -115,14 +112,5 @@ class FortifyServiceProvider extends ServiceProvider
                 ->first(fn ($route) => $route->getName() === 'register.store')
                 ?->middleware('throttle:register');
         });
-    }
-
-    /**
-     * Configure event listeners.
-     */
-    private function configureEvents(): void
-    {
-        // Listen for user registration to handle MFA setup
-        $this->app['events']->listen(Registered::class, HandlePostRegistrationMfa::class);
     }
 }

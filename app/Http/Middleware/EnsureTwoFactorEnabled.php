@@ -10,26 +10,6 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureTwoFactorEnabled
 {
     /**
-     * Routes that should be excluded from 2FA enforcement.
-     */
-    protected array $except = [
-        'login',
-        'logout',
-        'register',
-        'register/*',
-        'password/*',
-        'email/*',
-        'two-factor-challenge',
-        'two-factor-challenge/*',
-        'user/two-factor-authentication',
-        'user/two-factor-qr-code',
-        'user/two-factor-secret-key',
-        'user/two-factor-recovery-codes',
-        'user/confirmed-two-factor-authentication',
-        'settings/two-factor',
-    ];
-
-    /**
      * Handle an incoming request.
      *
      * @param  Closure(Request): (Response)  $next
@@ -43,11 +23,10 @@ class EnsureTwoFactorEnabled
             return $next($request);
         }
 
-        // Skip if route is in the exception list
-        foreach ($this->except as $pattern) {
-            if ($request->is($pattern) || $request->routeIs($pattern)) {
-                return $next($request);
-            }
+        // The settings page where 2FA is turned on. Nothing else needs an exception: the
+        // login, registration, and setup routes don't use this middleware.
+        if ($request->is('settings/two-factor')) {
+            return $next($request);
         }
 
         // If user is authenticated but doesn't have 2FA enabled

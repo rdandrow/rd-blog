@@ -11,6 +11,7 @@ use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Models\User;
 use App\Notifications\UserInvitation;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
@@ -133,6 +134,47 @@ describe('Invitation Acceptance', function () {
 
         expect($user->refresh()->invitation_sent_at)->not->toBeNull();
     })->group('invitation', 'email-verification');
+
+    it('needs a password of at least 14 characters', function (?string $password, bool $accepted) {
+        $user = User::factory()->create([
+            'invitation_token' => hash('sha256', $token = Str::random(64)),
+            'invitation_sent_at' => now(),
+            'invitation_accepted_at' => null,
+        ]);
+
+        $this->post(route('invitation.accept', $token), array_filter([
+            'password' => $password,
+            'password_confirmation' => $password,
+        ]));
+
+        expect($user->refresh()->invitation_accepted_at !== null)->toBe($accepted);
+    })->with([
+        'missing' => [null, false],
+        '13 characters' => [str_repeat('a', 13), false],
+        '14 characters' => [str_repeat('a', 14), true],
+    ])->group('invitation', 'guest', 'validation');
+
+    it('records who accepted, and from where', function () {
+        Log::spy();
+        $user = User::factory()->admin()->create([
+            'invitation_token' => hash('sha256', $token = Str::random(64)),
+            'invitation_sent_at' => now()->subHour()->startOfSecond(),
+            'invitation_accepted_at' => null,
+        ]);
+
+        $this->post(route('invitation.accept', $token), [
+            'password' => 'secure-password-12345',
+            'password_confirmation' => 'secure-password-12345',
+        ]);
+
+        Log::shouldHaveReceived('info')->with('User invitation accepted', [
+            'user_id' => $user->id,
+            'user_email' => $user->email,
+            'user_role' => 'admin',
+            'invitation_sent_at' => $user->invitation_sent_at->toISOString(),
+            'ip_address' => '127.0.0.1',
+        ])->once();
+    })->group('invitation', 'guest', 'logging');
 
     it('requires password confirmation to match', function () {
         $user = User::factory()->create([
