@@ -35,16 +35,12 @@ const availableTags = computed(() => page.props.availableTags ?? []);
 const availableAuthors = computed(() => page.props.availableAuthors ?? []);
 const canRegister = computed(() => page.props.canRegister ?? true);
 
-// The per-page choice for links that don't come from the server; the default stays out
-// of the URL
-const perPageParams = computed((): Record<string, number> =>
-    posts.value.per_page === page.props.perPageOptions[0]
-        ? {}
-        : { per_page: posts.value.per_page },
-);
+// The default per-page choice stays out of the URL
+const perPageParams = (perPage: number): Record<string, number> =>
+    perPage === page.props.perPageOptions[0] ? {} : { per_page: perPage };
 
 const changePerPage = (perPage: number) => {
-    router.get('/blog', { ...filters.value, per_page: perPage });
+    router.get('/blog', { ...filters.value, ...perPageParams(perPage) });
 };
 
 const pageTitle = computed(() => 'Blog - Latest Articles & Insights');
@@ -400,7 +396,7 @@ const signOut = () => {
             :available-tags="availableTags"
             :available-authors="availableAuthors"
             current-route="/blog"
-            :persist-params="perPageParams"
+            :persist-params="perPageParams(posts.per_page)"
             @close="closeSearch"
         />
     </div>

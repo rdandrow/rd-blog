@@ -130,3 +130,26 @@ it("does not load the posts' full content", function () {
         ->and($postQueries)->not->toBeEmpty()
         ->and($postQueries->filter(fn (string $sql) => preg_match('/^select \*|"content"/', $sql)))->toBeEmpty();
 });
+
+it('redirects a page past the end to the last page, keeping the query', function (string $page) {
+    createListedPosts(26, ['tags' => ['Laravel']]);
+
+    $response = $this->get(route('blog', ['tag' => 'Laravel', 'per_page' => '25', 'page' => $page]));
+
+    $response->assertRedirect(route('blog', ['tag' => 'Laravel', 'per_page' => '25', 'page' => 2]));
+})->with(['3', (string) PHP_INT_MAX]);
+
+it('ignores malformed filters', function (string $route, array $query) {
+    createListedPosts(2);
+
+    $this->get(route($route, $query))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('filters', [])
+            ->has($route === 'blog' ? 'posts.data' : 'posts', 2));
+})->with(['blog', 'home'])->with([
+    'an author that is not a number' => [['author' => 'abc']],
+    'an author too large for an id' => [['author' => '99999999999999999999']],
+    'a list of authors' => [['author' => ['1']]],
+    'a list of searches' => [['search' => ['x']]],
+    'a list of tags' => [['tag' => ['x']]],
+]);

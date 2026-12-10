@@ -10,7 +10,8 @@ return new class extends Migration
      * Run the migrations.
      *
      * Existing live posts need no backfill: the first save after a post goes live
-     * sets this.
+     * sets this. Posts unpublished before this ran can't be told from drafts, so they
+     * stay unlocked.
      */
     public function up(): void
     {

@@ -111,10 +111,11 @@ describe('Profile Update', function () {
 
         expect($user->refresh()->website)->toBe('https://old.example');
     })->with([
-        'user info without a protocol' => ['example.com@evil.com', 'The website address can\'t have an "@" before the site name.'],
-        'user info' => ['https://example.com@evil.com', 'The website address can\'t have an "@" before the site name.'],
-        'user name and password' => ['HTTPS://example.com:secret@evil.com/path', 'The website address can\'t have an "@" before the site name.'],
-        'an email link' => ['mailto:me@example.com', 'The website address can\'t have an "@" before the site name.'],
+        'user info without a protocol' => ['example.com@evil.com', 'The site name in a web address can only have letters, numbers, dots, and hyphens.'],
+        'user info' => ['https://example.com@evil.com', 'The site name in a web address can only have letters, numbers, dots, and hyphens.'],
+        'user name and password' => ['HTTPS://example.com:secret@evil.com/path', 'The site name in a web address can only have letters, numbers, dots, and hyphens.'],
+        'a character that looks like a slash' => ["https://example.com\u{2215}path.evil.com", 'The site name in a web address can only have letters, numbers, dots, and hyphens.'],
+        'an email link' => ['mailto:me@example.com', 'The site name in a web address can only have letters, numbers, dots, and hyphens.'],
         'ftp' => ['ftp://example.com', 'Enter a web address, such as https://example.com.'],
         'a script' => ['javascript:alert(1)', 'Enter a web address, such as https://example.com.'],
     ])->group('settings', 'profile', 'validation');
@@ -134,6 +135,7 @@ describe('Profile Update', function () {
     })->with([
         'a profile path' => ['medium.com/@me', 'https://medium.com/@me'],
         'a query' => ['https://example.com?contact=me@example.com', 'https://example.com?contact=me@example.com'],
+        'a site name with accents' => ['münchen.de/stadt', 'https://münchen.de/stadt'],
         'a port' => ['example.com:8080', 'https://example.com:8080'],
     ])->group('settings', 'profile', 'validation');
 

@@ -81,3 +81,26 @@ it('updates the link of a scheduled post only until its publish time', function 
 
     expect(retitle($post, 'Third Title')->slug)->toBe('second-title');
 });
+
+it('gives a post a working link when its title has no letters or digits to use', function () {
+    $author = createTestAdmin();
+
+    foreach (['🎉🎉', '🚀'] as $title) {
+        $this->actingAs($author)->post(route('admin.blog-posts.store'), [
+            'title' => $title,
+            'excerpt' => 'Excerpt',
+            'content' => 'Content',
+            'is_published' => true,
+        ])->assertSessionHasNoErrors();
+    }
+
+    expect(BlogPost::orderBy('id')->pluck('slug')->all())->toBe(['post', 'post-1']);
+    $this->get('/blog/post-1')->assertOk();
+});
+
+it('replaces an empty link even after the post has been live', function () {
+    $post = createPublishedPost(['title' => '🎉🎉']);
+    BlogPost::whereKey($post->id)->update(['slug' => '']);
+
+    expect(retitle($post, 'Second Title')->slug)->toBe('second-title');
+});

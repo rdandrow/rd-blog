@@ -104,13 +104,11 @@ Application-level caching with automatic invalidation:
 
 ```php
 // Cached query example
-public function getPublishedPosts(array $filters = []): LengthAwarePaginator
+protected function cacheAvailableAuthors(): Collection
 {
-    return $this->remember('all_published_posts', function() use ($filters) {
-        return BlogPost::published()
-            ->with(['user'])
-            ->orderBy('published_at', 'desc')
-            ->get();
+    return $this->remember('available_authors', function () {
+        return User::whereHas('blogPosts', fn ($query) => $query->published())
+            ->get(['id', 'name']);
     });
 }
 ```

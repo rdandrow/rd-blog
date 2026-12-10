@@ -95,6 +95,10 @@ describe('BlogSimple', () => {
             tag: 'Vue',
             per_page: 25,
         });
+
+        await mountPage({ perPage: 25 }).get('#posts-per-page').setValue('10');
+
+        expect(router.get).toHaveBeenLastCalledWith('/blog', {});
     });
 
     it('keeps the per-page choice when filters are applied or cleared', async () => {

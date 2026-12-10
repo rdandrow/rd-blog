@@ -120,7 +120,8 @@ class BlogPostService
     {
         return $this->publishedPostsQuery($filters)
             ->whereNotIn('id', $exceptIds)
-            ->paginate($perPage);
+            // Capped because a huge page number overflows the database's offset
+            ->paginate($perPage, page: min(LengthAwarePaginator::resolveCurrentPage(), 1_000_000));
     }
 
     /**
