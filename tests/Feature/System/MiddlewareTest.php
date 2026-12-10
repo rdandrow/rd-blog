@@ -80,20 +80,21 @@ describe('Role-Based Middleware', function () {
 });
 
 describe('Every protected route', function () {
-    // Route model binding runs before our middleware, and answers 404 for a missing record.
-    beforeEach(function () {
-        createPublishedPost(['id' => 1, 'user_id' => createTestAdmin(['id' => 1])->id]);
-    });
-
-    /** GET, POST, ... each route under the middleware, with 1 for every parameter. */
+    /** Request each route under the middleware, with its first method (GET, POST, ...). */
     function requestEachRouteWith(string $middleware, callable $check): void
     {
+        // Real records: route model binding runs before our middleware, and answers 404
+        // for a missing one.
+        $post = createPublishedPost();
+        $parameters = ['{blog_post}' => $post->id, '{user}' => $post->user_id];
+
         $routes = collect(Route::getRoutes()->getRoutes())
             ->filter(fn ($route) => in_array($middleware, $route->gatherMiddleware(), true));
         expect($routes)->not->toBeEmpty();
 
         foreach ($routes as $route) {
-            $url = '/'.preg_replace('/\{[^}]+\}/', '1', $route->uri());
+            $url = '/'.strtr($route->uri(), $parameters);
+            expect($url)->not->toContain('{');
             $check(test()->call($route->methods()[0], $url), $route);
         }
     }
@@ -129,18 +130,27 @@ describe('Every protected route', function () {
         'master admin routes, admin' => ['master.admin', 'admin'],
     ])->group('middleware', 'roles', 'authorization');
 
-    it('is behind a role check whenever it is an admin page', function () {
-        $unguarded = collect(Route::getRoutes()->getRoutes())
-            ->filter(fn ($route) => str_starts_with($route->uri(), 'admin'))
-            ->reject(fn ($route) => array_intersect(['admin', 'master.admin'], $route->gatherMiddleware()))
+    it('has the middleware its address calls for', function (string $prefix, array $oneOf) {
+        $routes = collect(Route::getRoutes()->getRoutes())
+            ->filter(fn ($route) => str($route->uri())->is([$prefix, $prefix.'/*']));
+        $missing = $routes
+            ->reject(fn ($route) => array_intersect($oneOf, $route->gatherMiddleware()))
             ->map(fn ($route) => $route->uri());
 
-        expect($unguarded)->toBeEmpty();
-    })->group('middleware', 'roles', 'authorization');
+        expect($routes)->not->toBeEmpty()
+            ->and($missing)->toBeEmpty();
+    })->with([
+        'admin pages: a role' => ['admin', ['admin', 'master.admin']],
+        'admin pages: 2FA' => ['admin', ['ensure.2fa']],
+        'user management: master admin' => ['admin/users', ['master.admin']],
+        'settings: 2FA' => ['settings', ['ensure.2fa']],
+    ])->group('middleware', 'roles', 'authorization');
 });
 
 describe('Request Transformation Middleware', function () {
     it('rejects POST requests without a CSRF token', function () {
+        // Query first: that migrates the database, which asks for confirmation in production.
+        User::count();
         // Laravel skips the check while the environment is "testing".
         $this->app['env'] = 'production';
 

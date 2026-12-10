@@ -16,10 +16,6 @@ beforeEach(function () {
     $this->service = new BlogImageService;
 });
 
-afterEach(function () {
-    Storage::fake(); // Ensure storage is reset between tests
-});
-
 describe('upload method', function () {
     test('gives two uploads with the same name in the same millisecond different paths', function () {
         Storage::fake('public');
@@ -152,27 +148,19 @@ describe('delete method', function () {
     });
 
     test('ignores external urls with https', function () {
-        // Arrange: Setup storage fake
-        Storage::fake('public');
-        Storage::disk('public')->put('blog-images/image.jpg', 'content');
+        // Assert: Storage is never touched
+        Storage::shouldReceive('disk')->never();
 
-        // Act: Attempt to delete external URL
-        $this->service->delete('https://example.com/image.jpg');
-
-        // Assert: Nothing of ours was deleted
-        Storage::disk('public')->assertExists('blog-images/image.jpg');
+        // Act: Attempt to delete an external URL, even one that looks like ours
+        $this->service->delete('https://example.com/storage/blog-images/image.jpg');
     });
 
     test('handles null image path gracefully', function () {
-        // Arrange: Setup storage fake
-        Storage::fake('public');
-        Storage::disk('public')->put('blog-images/image.jpg', 'content');
+        // Assert: Storage is never touched
+        Storage::shouldReceive('disk')->never();
 
         // Act: Attempt to delete null path
         $this->service->delete(null);
-
-        // Assert: Nothing of ours was deleted
-        Storage::disk('public')->assertExists('blog-images/image.jpg');
     });
 });
 

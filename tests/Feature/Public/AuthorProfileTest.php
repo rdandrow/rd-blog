@@ -30,7 +30,6 @@ describe('Viewing Author Profiles', function () {
     it('allows authenticated users to view author profile pages', function () {
         $member = createTestMember();
         $author = createTestAdmin();
-        createTestMember()->following()->attach($author->id); // Someone else does.
 
         $response = $this->actingAs($member)->get(route('author.profile', $author->id));
 
@@ -445,6 +444,7 @@ describe('Following Status', function () {
     it('shows is_following as false when user is not following author', function () {
         $member = createTestMember();
         $author = createTestAdmin();
+        createTestMember()->following()->attach($author->id); // Someone else does.
 
         $response = $this->actingAs($member)->get(route('author.profile', $author->id));
 

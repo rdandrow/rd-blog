@@ -279,42 +279,10 @@ Feature tests verify complete user-facing functionality including HTTP requests,
 #### System Tests (`tests/Feature/System/`)
 
 ##### `System/MiddlewareTest.php`
-- **Purpose**: Middleware execution and functionality
-- **Structure**: 5 describe blocks
-  - Middleware Execution Order (7 tests)
-  - Role-Based Middleware (5 tests)
-  - Two-Factor Authentication Middleware (3 tests)
-  - Request Transformation Middleware (4 tests)
-  - Authorization Middleware (5 tests)
-- **Tests**: 24 tests, 30 assertions
-- **Groups**: `middleware`, `authentication`, `authorization`, `roles`, `2fa`, `transformation`
-- **Middleware Tested**:
-  - Authenticate: User authentication
-  - EnsureTwoFactorEnabled: 2FA enforcement
-  - EnsureUserIsAdmin: Admin-only access
-  - EnsureUserIsMasterAdmin: Master admin-only access
-  - TrimStrings: Whitespace trimming
-  - ConvertEmptyStringsToNull: Empty string conversion
-- **Custom Expectations**: `toRedirectToLogin()`, `toBeForbidden()`
+- **Purpose**: Who each group of routes lets in, checked against every registered route, and what the framework middleware does to a request (CSRF, trimming, empty strings)
 
 ##### `System/RateLimitingTest.php`
-- **Purpose**: Rate limiting across endpoints
-- **Structure**: 9 describe blocks
-  - Login Rate Limiting (3 tests)
-  - Like Toggling Rate Limiting (1 test)
-  - Follow/Unfollow Rate Limiting (1 test)
-  - Registration Rate Limiting (1 test)
-  - Password Reset Rate Limiting (1 test)
-  - Comment Deletion Rate Limiting (1 test)
-  - Rate Limit Headers (1 test)
-  - Global Request Rate Limiting (1 test)
-- **Tests**: 10 tests, 43 assertions
-- **Groups**: `rate-limiting`, `login`, `likes`, `follows`, `registration`, `password-reset`
-- **Rate Limits**:
-  - Login attempts: 5 per minute per email
-  - Like toggles: 20 per minute per user
-  - Follow actions: 10 per minute per user
-- **Custom Expectations**: `toBeRateLimited()`
+- **Purpose**: Rate limits on login, registration, password resets, verification emails, and per-user actions, and that they are counted separately
 
 ##### `System/PerformanceTest.php`
 - **Purpose**: Application performance characteristics
@@ -337,16 +305,7 @@ Feature tests verify complete user-facing functionality including HTTP requests,
 - **Note**: Dataset sizes (20-60 records) balanced for speed vs effectiveness
 
 ##### `System/ErrorHandlingTest.php`
-- **Purpose**: Error handling and graceful degradation
-- **Structure**: 4 describe blocks
-  - Transaction Rollback (1 test)
-  - File System Errors (5 tests)
-  - Invalid Input (5 tests)
-  - 404 Errors (3 tests)
-- **Tests**: 14 tests, 21 assertions
-- **Groups**: `error-handling`, `database`, `filesystem`, `validation`, `404`
-- **Custom Expectations**: `toBeNotFound()`
-- **Features**: Graceful failures, error message sanitization
+- **Purpose**: Transaction rollback, optional uploads, cache outages, invalid input, and 404s
 
 ##### `Admin/DashboardTest.php`
 - **Purpose**: Dashboard access control

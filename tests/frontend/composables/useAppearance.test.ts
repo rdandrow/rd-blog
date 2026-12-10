@@ -163,15 +163,14 @@ describe('useAppearance', () => {
         });
 
         it('should load saved appearance from localStorage on mount', async () => {
+            const { appearance, updateAppearance } = useAppearance();
+            updateAppearance('light');
             localStorage.setItem('appearance', 'dark');
 
-            useAppearance();
-
-            // Simulate mount
+            mount({ setup: () => useAppearance(), template: '<div />' });
             await nextTick();
 
-            // Note: onMounted doesn't actually run in this test environment
-            // but we can test the updateAppearance function
+            expect(appearance.value).toBe('dark');
         });
 
         it('should update appearance and save to localStorage', async () => {

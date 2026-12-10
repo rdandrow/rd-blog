@@ -394,8 +394,8 @@ middleware tests survive mutation testing.
    too.
    Done 2026-12-10: policies score 100%. What's left elsewhere changes nothing a user
    could see, or is a constant that coverage can't track (checked by hand). New tests
-   sweep every route behind `ensure.2fa`, `admin`, and `master.admin`, so a new route
-   can't miss its check. The audit also removed 13 of the 14 paths excepted from the
+   request every route behind `ensure.2fa`, `admin`, and `master.admin`, and check that
+   every `admin` and `settings` address has the middleware it needs. The audit also removed 13 of the 14 paths excepted from the
    2FA check, which no route could reach, and a listener registered twice.
 2. Rewrite tests that assert current behavior instead of intended behavior. Start
    with `BlogPostPolicyTest`.
