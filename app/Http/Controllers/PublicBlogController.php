@@ -44,11 +44,18 @@ class PublicBlogController extends Controller
     {
         $filters = $request->only(['search', 'tag', 'author']);
 
-        $data = $this->blogPostService->getBlogListingData($filters);
+        // Only the offered values count; anything else gets the default
+        $perPage = collect(BlogPostService::PER_PAGE_OPTIONS)
+            ->first(fn (int $option) => $request->query('per_page') === (string) $option);
+
+        $data = $this->blogPostService->getBlogListingData($filters, $perPage ?? BlogPostService::PER_PAGE_OPTIONS[0]);
 
         return Inertia::render('BlogSimple', [
             'canRegister' => Features::enabled(Features::registration()),
-            'posts' => BlogPostResource::collection($data['posts'])->collection->map->toArray($request)->all(),
+            'posts' => $data['posts']
+                ->appends([...$filters, 'per_page' => $perPage])
+                ->through(fn (BlogPost $post) => BlogPostResource::make($post)->resolve($request)),
+            'perPageOptions' => BlogPostService::PER_PAGE_OPTIONS,
             'featured_posts' => BlogPostResource::collection($data['featured_posts'])->collection->map->toArray($request)->all(),
             'filters' => $filters,
             'availableTags' => $data['available_tags'],

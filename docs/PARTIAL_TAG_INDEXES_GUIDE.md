@@ -154,7 +154,7 @@ public function index(Request $request, BlogPostService $service)
     $filters = $request->only(['tag']);
     
     // Automatically uses partial tag index if tag is "hot"
-    $posts = $service->getAllPublishedPosts($filters);
+    $posts = $service->getPublishedPosts($filters);
     
     return Inertia::render('Blog', [
         'posts' => BlogPostResource::collection($posts),

@@ -104,7 +104,7 @@ Application-level caching with automatic invalidation:
 
 ```php
 // Cached query example
-public function getAllPublishedPosts(array $filters = []): Collection
+public function getPublishedPosts(array $filters = []): LengthAwarePaginator
 {
     return $this->remember('all_published_posts', function() use ($filters) {
         return BlogPost::published()

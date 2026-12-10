@@ -5,11 +5,17 @@ namespace App\Services;
 use App\Models\BlogPost;
 use App\Services\Concerns\CachesBlogData;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 class BlogPostService
 {
     use CachesBlogData;
+
+    /**
+     * The per-page choices on the blog listing. The first is the default.
+     */
+    public const PER_PAGE_OPTIONS = [10, 25, 50];
 
     /**
      * Apply search and filter conditions to a query.
@@ -104,15 +110,37 @@ class BlogPostService
     }
 
     /**
-     * Get all published blog posts with optional filters.
+     * Get a page of published posts, newest first, without their full content.
+     *
+     * @param  array<string, mixed>  $filters
+     * @param  list<int>  $exceptIds
+     * @return LengthAwarePaginator<int, BlogPost>
      */
-    public function getAllPublishedPosts(array $filters = []): Collection
+    public function getPublishedPosts(array $filters = [], int $perPage = self::PER_PAGE_OPTIONS[0], array $exceptIds = []): LengthAwarePaginator
     {
-        $query = BlogPost::with('author')->published();
+        return $this->publishedPostsQuery($filters)
+            ->whereNotIn('id', $exceptIds)
+            ->paginate($perPage);
+    }
 
-        $query = $this->applyFilters($query, $filters);
+    /**
+     * Published posts for a listing. The id breaks ties between equal publish times,
+     * so a post can't repeat on, or go missing between, two pages.
+     *
+     * @param  array<string, mixed>  $filters
+     */
+    private function publishedPostsQuery(array $filters): Builder
+    {
+        $query = BlogPost::with('author')
+            ->select([
+                'id', 'title', 'slug', 'excerpt', 'featured_image', 'user_id',
+                'published_at', 'reading_time', 'tags', 'is_featured',
+            ])
+            ->published();
 
-        return $query->orderBy('published_at', 'desc')->get();
+        return $this->applyFilters($query, $filters)
+            ->orderBy('published_at', 'desc')
+            ->orderBy('id', 'desc');
     }
 
     /**
@@ -145,15 +173,19 @@ class BlogPostService
     }
 
     /**
-     * Get data for the blog listing page.
+     * Get data for the blog listing page: the newest four featured posts lead page 1,
+     * and the paginated list holds every other post.
+     *
+     * @param  array<string, mixed>  $filters
      */
-    public function getBlogListingData(array $filters = []): array
+    public function getBlogListingData(array $filters = [], int $perPage = self::PER_PAGE_OPTIONS[0]): array
     {
-        $allPosts = $this->getAllPublishedPosts($filters);
+        $featured = $this->publishedPostsQuery($filters)->featured()->take(4)->get();
+        $posts = $this->getPublishedPosts($filters, $perPage, $featured->modelKeys());
 
         return [
-            'featured_posts' => $allPosts->where('is_featured', true)->take(4)->values(),
-            'posts' => $allPosts->where('is_featured', false)->values(),
+            'featured_posts' => $posts->onFirstPage() ? $featured : $featured->take(0),
+            'posts' => $posts,
             'available_tags' => $this->getAvailableTags(),
             'available_authors' => $this->getAvailableAuthors(),
         ];

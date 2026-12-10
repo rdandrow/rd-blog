@@ -172,7 +172,7 @@ describe('Blog Index (Listing)', function () {
 
         $response = $this->get(route('blog'));
 
-        expect($response)->assertInertia(fn ($page) => $page->has('posts', 3));
+        expect($response)->assertInertia(fn ($page) => $page->has('posts.data', 3));
     })->group('public', 'blog-list');
 
     it('separates featured and regular posts', function () {
@@ -195,8 +195,8 @@ describe('Blog Index (Listing)', function () {
         expect($response)->assertInertia(fn ($page) => $page
             ->has('featured_posts', 1)
             ->where('featured_posts.0.id', $featuredPost->id)
-            ->has('posts', 1)
-            ->where('posts.0.id', $regularPost->id)
+            ->has('posts.data', 1)
+            ->where('posts.data.0.id', $regularPost->id)
         );
     })->group('public', 'blog-list', 'featured');
 
@@ -214,20 +214,6 @@ describe('Blog Index (Listing)', function () {
         expect($response)->assertInertia(fn ($page) => $page->has('featured_posts', 4));
     })->group('public', 'blog-list', 'featured');
 
-    it('does not limit regular posts', function () {
-        $author = createTestAdmin();
-        BlogPost::factory()->count(20)->create([
-            'user_id' => $author->id,
-            'is_featured' => false,
-            'is_published' => true,
-            'published_at' => now()->subDay(),
-        ]);
-
-        $response = $this->get(route('blog'));
-
-        expect($response)->assertInertia(fn ($page) => $page->has('posts', 20));
-    })->group('public', 'blog-list');
-
     it('does not show draft posts', function () {
         $author = createTestAdmin();
         BlogPost::factory()->count(3)->create([
@@ -238,7 +224,7 @@ describe('Blog Index (Listing)', function () {
         $response = $this->get(route('blog'));
 
         expect($response)->assertInertia(fn ($page) => $page
-            ->has('posts', 0)
+            ->has('posts.data', 0)
             ->has('featured_posts', 0)
         );
     })->group('public', 'blog-list', 'visibility');
@@ -322,8 +308,8 @@ describe('Search and Filtering', function () {
 
         expect($response)->assertInertia(fn ($page) => $page
             ->where('filters.tag', 'laravel')
-            ->has('posts', 1)
-            ->where('posts.0.id', $laravelPost->id)
+            ->has('posts.data', 1)
+            ->where('posts.data.0.id', $laravelPost->id)
         );
     })->group('public', 'filtering', 'blog-list');
 
@@ -348,8 +334,8 @@ describe('Search and Filtering', function () {
 
         expect($response)->assertInertia(fn ($page) => $page
             ->where('filters.author', (string) $author1->id)
-            ->has('posts', 1)
-            ->where('posts.0.id', $post1->id)
+            ->has('posts.data', 1)
+            ->where('posts.data.0.id', $post1->id)
         );
     })->group('public', 'filtering', 'blog-list');
 
@@ -383,8 +369,8 @@ describe('Search and Filtering', function () {
         $response = $this->get(route('blog', ['search' => 'Laravel', 'tag' => 'testing']));
 
         expect($response)->assertInertia(fn ($page) => $page
-            ->has('posts', 1)
-            ->where('posts.0.id', $matchingPost->id)
+            ->has('posts.data', 1)
+            ->where('posts.data.0.id', $matchingPost->id)
         );
     })->group('public', 'search', 'filtering', 'blog-list');
 });
@@ -824,7 +810,7 @@ describe('Edge Cases', function () {
 
         expect($response)->toBeSuccessfulInertiaResponse('BlogSimple')
             ->and($response)->assertInertia(fn ($page) => $page
-            ->has('posts', 0)
+            ->has('posts.data', 0)
             ->has('featured_posts', 0)
             );
     })->group('public', 'blog-list', 'edge-cases');
@@ -841,7 +827,7 @@ describe('Edge Cases', function () {
         $response = $this->get(route('blog', ['search' => 'NonExistentTerm']));
 
         expect($response)->assertInertia(fn ($page) => $page
-            ->has('posts', 0)
+            ->has('posts.data', 0)
             ->has('featured_posts', 0)
         );
     })->group('public', 'search', 'edge-cases');
@@ -915,9 +901,9 @@ describe('Edge Cases', function () {
         $response2 = $this->get(route('blog', ['search' => 'LARAVEL']));
         $response3 = $this->get(route('blog', ['search' => 'LaRaVeL']));
 
-        expect($response1)->assertInertia(fn ($page) => $page->has('posts', 1))
-            ->and($response2)->assertInertia(fn ($page) => $page->has('posts', 1))
-            ->and($response3)->assertInertia(fn ($page) => $page->has('posts', 1));
+        expect($response1)->assertInertia(fn ($page) => $page->has('posts.data', 1))
+            ->and($response2)->assertInertia(fn ($page) => $page->has('posts.data', 1))
+            ->and($response3)->assertInertia(fn ($page) => $page->has('posts.data', 1));
     })->group('public', 'search', 'edge-cases');
 
     it('supports partial search matches correctly', function () {
@@ -932,7 +918,7 @@ describe('Edge Cases', function () {
 
         $response = $this->get(route('blog', ['search' => 'Laravel']));
 
-        expect($response)->assertInertia(fn ($page) => $page->has('posts', 1));
+        expect($response)->assertInertia(fn ($page) => $page->has('posts.data', 1));
     })->group('public', 'search', 'edge-cases');
 
     it('shows admin author posts on public pages', function () {

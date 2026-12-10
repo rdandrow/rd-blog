@@ -126,7 +126,7 @@ public function index(Request $request)
     
     // Automatically uses cache when possible
     return Inertia::render('Blog/Index', [
-        'posts' => $service->getAllPublishedPosts($request->all()),
+        'posts' => $service->getPublishedPosts($request->all()),
         'available_tags' => $service->getAvailableTags(),        // ⚡ Cached
         'available_authors' => $service->getAvailableAuthors(),  // ⚡ Cached
     ]);
