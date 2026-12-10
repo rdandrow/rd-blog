@@ -251,6 +251,13 @@ describe('DashboardMetricsService', function () {
             'published_at' => null,
         ]);
 
+        // Scheduled: counted with the drafts, as on the Drafts page
+        BlogPost::factory()->create([
+            'user_id' => $author->id,
+            'is_published' => true,
+            'published_at' => now()->addDay(),
+        ]);
+
         Comment::factory()->count(2)->create([
             'blog_post_id' => $published->id,
             'user_id' => $commenter->id,
@@ -265,7 +272,7 @@ describe('DashboardMetricsService', function () {
         $high = $metrics['high_value_metrics'];
 
         expect($high['published_posts'])->toBe(1)
-            ->and($high['draft_posts'])->toBe(1)
+            ->and($high['draft_posts'])->toBe(2)
             ->and($high['featured_posts'])->toBe(1)
             ->and($high['total_comments_on_published_posts'])->toBe(2)
             ->and($high['total_likes_on_published_posts'])->toBe(2)

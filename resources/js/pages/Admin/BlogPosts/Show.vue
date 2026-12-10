@@ -49,17 +49,22 @@ const formatDate = (dateString: string) => {
     });
 };
 
-const isScheduled = computed(() => props.post.is_published && !props.isLive);
+const isScheduled = computed(
+    () =>
+        props.post.is_published &&
+        props.post.published_at !== null &&
+        !props.isLive,
+);
 
 const statusInfo = computed(() => {
     if (isScheduled.value) {
         return {
             text: 'Scheduled',
-            class: 'bg-blue-100 text-blue-800',
+            class: 'bg-purple-100 text-purple-800',
             icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z',
         };
     }
-    if (props.post.is_published) {
+    if (props.isLive) {
         return {
             text: 'Published',
             class: 'bg-green-100 text-green-800',

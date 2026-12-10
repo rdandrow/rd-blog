@@ -8,6 +8,7 @@ import {
     useTagManagement,
 } from '@/composables/useBlogPostForm';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { fromDateTimeInput } from '@/lib/publishDate';
 import { dashboard } from '@/routes';
 import { Head, useForm } from '@inertiajs/vue3';
 import { computed, onMounted, ref } from 'vue';
@@ -29,6 +30,11 @@ const form = useForm({
     is_published: false,
     published_at: null as string | null,
 });
+
+form.transform((data) => ({
+    ...data,
+    published_at: fromDateTimeInput(data.published_at),
+}));
 
 // Composables
 const {

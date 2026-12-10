@@ -523,6 +523,20 @@ describe('Blog Post Viewing', function () {
             ->assertInertia(fn ($page) => $page->where('otherAuthorName', 'Ada Author')->missing('post.author'));
     })->group('blog-posts', 'editing', 'authorization');
 
+    it('stores a publish date sent with a time zone as that exact moment', function () {
+        $admin = createTestAdmin();
+
+        authenticatedPost($admin, route('admin.blog-posts.store'), [
+            'title' => 'Scheduled from New York',
+            'excerpt' => 'Excerpt',
+            'content' => 'Content',
+            'is_published' => true,
+            'published_at' => '2999-01-15T20:00:00.000Z',
+        ])->assertSessionHasNoErrors();
+
+        expect(BlogPost::sole()->published_at->toIso8601ZuluString())->toBe('2999-01-15T20:00:00Z');
+    })->group('blog-posts', 'creation', 'scheduled');
+
     it('lets admins view but not edit another admins live post', function () {
         $post = createPublishedPost(['user_id' => createTestAdmin()->id]);
 

@@ -51,8 +51,18 @@ const formatDate = (dateString: string | null) => {
     });
 };
 
+const formatDateTime = (dateString: string) =>
+    new Date(dateString).toLocaleString('en-US', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+    });
+
+// Nothing here is live, so a published post with a date is waiting for it
+const isScheduled = (post: BlogPost) =>
+    post.is_published && post.published_at !== null;
+
 const deletePost = (post: BlogPost) => {
-    if (confirm('Are you sure you want to delete this draft?')) {
+    if (confirm('Are you sure you want to delete this post?')) {
         router.delete(`/admin/blog-posts/${post.id}`);
     }
 };
@@ -177,8 +187,8 @@ const deletePost = (post: BlogPost) => {
 
                                     <!-- Status Badge -->
                                     <span
-                                        v-if="post.is_published"
-                                        class="rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
+                                        v-if="isScheduled(post)"
+                                        class="rounded-full bg-purple-100 px-2 py-1 text-xs font-medium text-purple-800 dark:bg-purple-900/30 dark:text-purple-400"
                                     >
                                         Scheduled
                                     </span>
@@ -217,10 +227,10 @@ const deletePost = (post: BlogPost) => {
                                     <span
                                         >{{ post.reading_time }} min read</span
                                     >
-                                    <span v-if="post.is_published"
+                                    <span v-if="isScheduled(post)"
                                         >Scheduled for
                                         {{
-                                            formatDate(post.published_at)
+                                            formatDateTime(post.published_at!)
                                         }}</span
                                     >
                                     <span

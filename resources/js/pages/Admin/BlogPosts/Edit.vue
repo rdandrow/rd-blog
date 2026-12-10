@@ -8,6 +8,7 @@ import {
     useTagManagement,
 } from '@/composables/useBlogPostForm';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { fromDateTimeInput, toDateTimeInput } from '@/lib/publishDate';
 import { dashboard } from '@/routes';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import { computed, onMounted, ref } from 'vue';
@@ -101,12 +102,15 @@ const form = useForm({
     tags: [...props.post.tags],
     is_featured: props.post.is_featured,
     is_published: props.post.is_published,
-    published_at: props.post.published_at
-        ? new Date(props.post.published_at).toISOString().slice(0, 16)
-        : null,
+    published_at: toDateTimeInput(props.post.published_at),
     // The version being edited; the server rejects the save if the post changed since.
     updated_at: props.post.updated_at,
 });
+
+form.transform((data) => ({
+    ...data,
+    published_at: fromDateTimeInput(data.published_at),
+}));
 
 // Set initial input type based on existing image
 const getInitialImageInputType = (): 'url' | 'file' => {
@@ -343,7 +347,10 @@ const submit = async () => {
                 'is_published',
                 form.is_published ? '1' : '0',
             );
-            formDataToSend.append('published_at', form.published_at || '');
+            formDataToSend.append(
+                'published_at',
+                fromDateTimeInput(form.published_at) ?? '',
+            );
             formDataToSend.append('updated_at', form.updated_at);
 
             // Add tags as JSON string or individual entries

@@ -411,6 +411,19 @@ describe('Show Page', () => {
             expect(wrapper.text()).not.toContain('View Live Post');
         });
 
+        it('should show a published post with no date as a draft', () => {
+            const wrapper = createWrapper({
+                props: {
+                    post: { ...mockPost, published_at: null },
+                    isLive: false,
+                },
+            });
+
+            expect(wrapper.text()).toContain('Draft');
+            expect(wrapper.text()).not.toContain('Scheduled');
+            expect(wrapper.text()).not.toContain('Published');
+        });
+
         it('should not render view live post link for draft posts', () => {
             const wrapper = createWrapper({
                 props: { post: mockDraftPost },

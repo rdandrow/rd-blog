@@ -117,21 +117,6 @@ class BlogPostController extends Controller
     }
 
     /**
-     * Display a blog post by slug (Public).
-     */
-    public function showBySlug(string $slug): Response
-    {
-        $post = BlogPost::with('author')
-            ->where('slug', $slug)
-            ->where('is_published', true)
-            ->firstOrFail();
-
-        return Inertia::render('BlogPost', [
-            'post' => $post,
-        ]);
-    }
-
-    /**
      * Show the form for editing the specified resource.
      */
     public function edit(Request $request, BlogPost $blogPost): Response

@@ -132,6 +132,7 @@ describe('Admin BlogPosts Edit', () => {
             errors: {},
             processing: false,
             hasErrors: false,
+            transform: vi.fn(),
             put: vi.fn(),
             clearErrors: vi.fn(),
         };
