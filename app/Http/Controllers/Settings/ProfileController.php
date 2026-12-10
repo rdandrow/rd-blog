@@ -39,7 +39,10 @@ class ProfileController extends Controller
 
         $user->email_verified_at = null;
         // A pending invitation went to the old address, so it can't vouch for this one.
-        $user->invitation_token = null;
+        if (! $user->invitation_accepted_at) {
+            $user->invitation_token = null;
+            $user->invitation_sent_at = null;
+        }
         $user->save();
         $user->sendEmailVerificationNotification();
 

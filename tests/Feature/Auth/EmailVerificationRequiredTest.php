@@ -8,7 +8,9 @@ use App\Models\BlogPostLike;
 use App\Models\Comment;
 use App\Models\User;
 use App\Notifications\VerifyEmail;
+use Illuminate\Notifications\ChannelManager;
 use Illuminate\Notifications\SendQueuedNotifications;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
@@ -24,6 +26,18 @@ function verificationLink(User $user): string
         'id' => $user->id,
         'hash' => sha1($user->email),
     ]);
+}
+
+/** Run the queued verification email the way a worker does, and return what it sent. */
+function sentVerification(): array
+{
+    $job = unserialize(serialize(Queue::pushed(SendQueuedNotifications::class)->first()));
+    $job->handle(app(ChannelManager::class));
+
+    $message = app('mailer')->getSymfonyTransport()->messages()->last()->getOriginalMessage();
+    preg_match('#http\S+/email/verify/\S+#', $message->getTextBody(), $link);
+
+    return ['to' => $message->getTo()[0]->getAddress(), 'link' => rtrim($link[0], ')')];
 }
 
 describe('Taking part needs a verified email', function () {
@@ -110,13 +124,40 @@ describe('Verifying', function () {
         );
     });
 
-    it('emails a link that verifies the address', function () {
+    it('emails a link that verifies the address, even if the queue was slow', function () {
+        Queue::fake();
         $user = unverifiedUser();
+        $user->sendEmailVerificationNotification();
 
-        $link = (new VerifyEmail($user))->toMail($user)->actionUrl;
-        $this->actingAs($user)->get($link);
+        $this->travel(3)->hours();
+        $this->actingAs($user)->get(sentVerification()['link']);
 
         expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+    });
+
+    it('never sends the link for one address to another', function () {
+        Queue::fake();
+        $user = unverifiedUser();
+        $user->update(['email' => 'victim@example.com']);
+        $user->sendEmailVerificationNotification();
+        $user->update(['email' => 'attacker@example.com']);
+
+        $sent = sentVerification();
+
+        expect($sent['to'])->toBe('attacker@example.com')
+            ->and($sent['link'])->toContain('/'.sha1('attacker@example.com').'?');
+    });
+
+    it('logs who missed out when the email cannot be sent', function () {
+        Queue::fake();
+        Log::spy();
+        $user = unverifiedUser();
+        $user->sendEmailVerificationNotification();
+
+        Queue::pushed(SendQueuedNotifications::class)->first()->failed(new Exception('SMTP down'));
+
+        Log::shouldHaveReceived('error')->once()
+            ->withArgs(fn ($message, $context) => $context['user_id'] === $user->id && $context['exception'] === 'SMTP down');
     });
 
     it('returns you to the post you wanted to comment on', function () {

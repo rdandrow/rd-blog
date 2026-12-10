@@ -51,8 +51,8 @@ Each finding lists the phase that fixes it.
       - After verifying you go back to the page you were stopped on, or to the home page
         (it was the dashboard, a 403 for members).
       - Because registering and changing an email now send mail: the email is queued (so
-        it needs the same worker as invitations), and registration is limited to 10 a
-        minute per IP.
+        it needs the same worker as invitations, and `APP_URL` must be the site's real
+        address), and registration is limited to 10 a minute per IP.
       - `Auth.user` is `User | null`, and the casts that hid that are gone.
       → done
 - [x] **Dead `/dashboard` links.** The route is `/admin/dashboard`, but breadcrumbs
@@ -108,6 +108,12 @@ Each finding lists the phase that fixes it.
       have prefixes. → done: a prefix each for social actions, saving posts, image
       uploads, creating users, and the password, and a test that fails on any route
       that adds a numeric limit without one.
+- [ ] **Before the first deploy: trusted hosts and proxies.** `bootstrap/app.php` sets
+      neither. Password reset and invitation links are built from the request's Host
+      header, so a server that accepts any host can be made to email links to another
+      site. Behind a proxy or CDN, the per-IP limits (registration, invitations, login)
+      would count every visitor as one. Set `trustHosts()` and `trustProxies()` once
+      the hosting is known. → before deploying
 - [ ] **Role-based home redirect is copied in three places** (`LoginResponse`,
       `RegisterResponse`, `RegisterController::homeFor`). Extract it once. → Phase 2
 - [ ] **`DashboardSeeder` writes plain-text 2FA secrets** (`Str::random(32)`), which
