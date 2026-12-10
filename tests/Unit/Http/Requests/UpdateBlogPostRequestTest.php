@@ -20,7 +20,7 @@ uses(TestCase::class);
 beforeEach(function () {
     $this->author = new User(['role' => 'admin']);
     $this->author->id = 1;
-    $this->nonAuthor = new User;
+    $this->nonAuthor = new User(['role' => 'admin']);
     $this->nonAuthor->id = 2;
     $this->post = new BlogPost;
     $this->post->user_id = 1;

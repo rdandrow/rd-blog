@@ -166,6 +166,10 @@ Each finding lists the phase that fixes it.
 - [ ] **Saving a post without `is_published` is a 500.** The rule is `boolean`, not
       `required`, but `store` and `update` read the key directly. On update, the old
       image may already be deleted by then. The app's forms always send it. → Phase 1
+- [ ] **A rejected new post loses its auto-saved draft.** `Create.vue` clears the draft
+      right after sending the form, before the server answers (Inertia's `post` returns
+      no promise, so the `await` doesn't wait). Clear it in `onSuccess`, as `Edit.vue`
+      now does. → Phase 1
 - [ ] **Retitling a live post breaks its links.** `BlogPost`'s `updating` hook
       regenerates the slug on every title change, with no redirect from the old one.
       Decide: keep the slug once published, or redirect. → Phase 1

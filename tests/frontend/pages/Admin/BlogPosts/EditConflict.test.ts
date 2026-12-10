@@ -113,6 +113,42 @@ describe('Edit page: the post changed since the form was loaded', () => {
         expect(form.updated_at).toBe(older);
     });
 
+    it('keeps the auto-save until the server accepts the save', async () => {
+        const key = 'blog-post-edit-draft-7';
+        const { wrapper, form } = mountEdit();
+        localStorage.setItem(key, '{"timestamp":0,"data":{}}');
+
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+        const options = form.put.mock.calls[0][1];
+        options.onError({ updated_at: conflict });
+        expect(localStorage.getItem(key)).not.toBeNull();
+
+        options.onSuccess();
+        expect(localStorage.getItem(key)).toBeNull();
+    });
+
+    it('ignores a second submit while an image upload is running', async () => {
+        const { wrapper, form } = mountEdit();
+        form.featured_image_file = new File(['x'], 'x.png', {
+            type: 'image/png',
+        });
+
+        await wrapper.find('form').trigger('submit');
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+        expect(router.post).toHaveBeenCalledTimes(1);
+        expect(
+            wrapper.find('button[type="submit"]').attributes('disabled'),
+        ).toBeDefined();
+
+        const options = vi.mocked(router.post).mock.calls[0][2] as any;
+        options.onFinish();
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+        expect(router.post).toHaveBeenCalledTimes(2);
+    });
+
     it('saves the version along with an auto-save', async () => {
         vi.useFakeTimers();
         try {

@@ -85,21 +85,6 @@ describe('update method', function () {
         'demoted to member' => ['member', false],
     ]);
 
-    it('denies non-authors from updating posts', function () {
-        // Arrange: Create user and post owned by different user
-        $user = new User;
-        $user->id = 2;
-        $post = new BlogPost;
-        $post->user_id = 1;
-        $policy = new BlogPostPolicy;
-
-        // Act: Check update authorization
-        $result = $policy->update($user, $post);
-
-        // Assert: Non-author cannot update the post
-        expect($result)->toBeFalse();
-    });
-
     it('denies admins from updating posts they do not own', function () {
         // Arrange: Create admin user and post owned by someone else
         $admin = new User(['role' => 'admin']);
@@ -128,21 +113,6 @@ describe('delete method', function () {
         'admin' => ['admin', true],
         'demoted to member' => ['member', false],
     ]);
-
-    it('denies non-authors from deleting posts', function () {
-        // Arrange: Create user and post owned by different user
-        $user = new User;
-        $user->id = 2;
-        $post = new BlogPost;
-        $post->user_id = 1;
-        $policy = new BlogPostPolicy;
-
-        // Act: Check delete authorization
-        $result = $policy->delete($user, $post);
-
-        // Assert: Non-author cannot delete the post
-        expect($result)->toBeFalse();
-    });
 
     it('denies admins from deleting posts they do not own', function () {
         // Arrange: Create admin user and post owned by someone else

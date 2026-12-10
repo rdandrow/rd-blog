@@ -48,11 +48,6 @@ interface BlogPost {
     reading_time: number;
     created_at: string;
     updated_at: string;
-    author: {
-        id: number;
-        name: string;
-        email: string;
-    };
 }
 
 interface PageProps {
@@ -264,7 +259,14 @@ onMounted(() => {
     }
 });
 
+// An image upload goes through router.post, which doesn't set form.processing. A second
+// click would send the version the first one just replaced, and be rejected.
+const submitting = ref(false);
+const saving = computed(() => form.processing || submitting.value);
+
 const submit = async () => {
+    if (saving.value) return;
+
     try {
         // Clear all previous errors
         clearGeneralError();
@@ -306,7 +308,9 @@ const submit = async () => {
         // Handle form submission with proper options
         const submitOptions = {
             onSuccess: () => {
-                // Success callback
+                // Only now: a rejected save must not lose the auto-saved draft
+                clearDraft();
+                stopAutoSave();
             },
             onError: (errors: any) => {
                 console.error('Server validation errors:', errors);
@@ -316,9 +320,11 @@ const submit = async () => {
                 }
             },
             onFinish: () => {
-                // This runs regardless of success or failure
+                submitting.value = false;
             },
         } as any;
+
+        submitting.value = true;
 
         // Handle file uploads differently to ensure all fields are properly sent
         if (form.featured_image_file) {
@@ -366,12 +372,6 @@ const submit = async () => {
             );
         } else {
             await form.put(`/admin/blog-posts/${props.post.id}`, submitOptions);
-        }
-
-        // Clear draft on successful submission
-        if (!form.hasErrors) {
-            clearDraft();
-            stopAutoSave();
         }
     } catch (error) {
         console.error('Form submission error:', error);
@@ -954,11 +954,11 @@ const submit = async () => {
 
                     <button
                         type="submit"
-                        :disabled="form.processing"
+                        :disabled="saving"
                         class="inline-flex items-center rounded-md bg-primary px-6 py-2 text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <svg
-                            v-if="form.processing"
+                            v-if="saving"
                             class="mr-2 h-4 w-4 animate-spin"
                             fill="none"
                             stroke="currentColor"
@@ -971,7 +971,7 @@ const submit = async () => {
                                 d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
                             />
                         </svg>
-                        {{ form.processing ? 'Updating...' : 'Update Post' }}
+                        {{ saving ? 'Updating...' : 'Update Post' }}
                     </button>
                 </div>
             </form>
