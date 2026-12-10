@@ -94,6 +94,7 @@ describe('Per-user Rate Limits', function () {
             'uploading images' => test()->post(route('admin.blog-posts.upload-image')),
             'creating users' => test()->post(route('admin.users.store')),
             'changing the password' => test()->put(route('user-password.update')),
+            'updating the profile' => test()->patch(route('profile.update')),
         };
     }
 
@@ -111,6 +112,7 @@ describe('Per-user Rate Limits', function () {
             'uploading images',
             'creating users',
             'changing the password',
+            'updating the profile',
         ], [$name]);
 
         foreach ($others as $other) {
@@ -122,6 +124,7 @@ describe('Per-user Rate Limits', function () {
         ['uploading images', 20],
         ['creating users', 20],
         ['changing the password', 6],
+        ['updating the profile', 10],
     ])->group('rate-limiting', 'isolation');
 
     it('counts comments, likes, and follows together', function () {

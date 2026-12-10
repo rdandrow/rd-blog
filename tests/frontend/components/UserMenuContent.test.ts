@@ -65,11 +65,10 @@ describe('UserMenuContent', () => {
         name: 'John Doe',
         email: 'john@example.com',
         role: 'member',
-        initials: 'JD',
+        website: null,
+        bio: null,
         email_verified_at: null,
-        created_at: '2024-01-01T00:00:00.000Z',
-        updated_at: '2024-01-01T00:00:00.000Z',
-    } as User;
+    };
 
     beforeEach(() => {
         vi.clearAllMocks();

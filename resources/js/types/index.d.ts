@@ -2,7 +2,8 @@ import { InertiaLinkProps } from '@inertiajs/vue3';
 import type { LucideIcon } from 'lucide-vue-next';
 
 export interface Auth {
-    user: User;
+    /** null for guests. */
+    user: User | null;
 }
 
 export interface BreadcrumbItem {
@@ -30,13 +31,14 @@ export type AppPageProps<
     };
 };
 
+/** The logged-in user, as `HandleInertiaRequests::share` sends it. */
 export interface User {
     id: number;
     name: string;
     email: string;
     role: UserRole;
-    website?: string | null;
-    bio?: string | null;
+    website: string | null;
+    bio: string | null;
     email_verified_at: string | null;
 }
 

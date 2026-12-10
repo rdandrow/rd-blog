@@ -1,0 +1,160 @@
+<?php
+
+/**
+ * Who needs a verified email, for what, and how they get one.
+ */
+
+use App\Models\BlogPostLike;
+use App\Models\Comment;
+use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
+
+function unverifiedUser(string $role = 'member'): User
+{
+    return User::factory()->withTwoFactor()->unverified()->create(['role' => $role]);
+}
+
+function verificationLink(User $user): string
+{
+    return URL::temporarySignedRoute('verification.verify', now()->addHour(), [
+        'id' => $user->id,
+        'hash' => sha1($user->email),
+    ]);
+}
+
+describe('Taking part needs a verified email', function () {
+    it('blocks commenting', function () {
+        $post = createPublishedPost();
+
+        $this->actingAs(unverifiedUser())
+            ->post(route('comments.store', $post->slug), ['content' => 'Hello'])
+            ->assertRedirect(route('verification.notice'));
+
+        expect(Comment::count())->toBe(0);
+    });
+
+    it('blocks liking', function () {
+        $post = createPublishedPost();
+
+        $this->actingAs(unverifiedUser())
+            ->post(route('blog.like.toggle', $post->slug))
+            ->assertRedirect(route('verification.notice'));
+
+        expect(BlogPostLike::count())->toBe(0);
+    });
+
+    it('blocks following', function () {
+        $user = unverifiedUser();
+
+        $this->actingAs($user)
+            ->post(route('user.follow.toggle', createTestAdmin()->id))
+            ->assertRedirect(route('verification.notice'));
+
+        expect($user->following()->count())->toBe(0);
+    });
+
+    it('still lets you delete your own comment', function () {
+        $user = unverifiedUser();
+        $comment = Comment::factory()->create(['user_id' => $user->id]);
+
+        $this->actingAs($user)
+            ->from(route('blog'))
+            ->delete(route('comments.destroy', $comment))
+            ->assertRedirect(route('blog'));
+
+        expect($comment->fresh())->toBeNull();
+    });
+
+    it('still lets you read', function () {
+        $this->actingAs(unverifiedUser())
+            ->get(route('blog.show', createPublishedPost()->slug))
+            ->assertOk();
+    });
+
+    it('blocks admin pages for every admin role', function (string $role) {
+        $this->actingAs(unverifiedUser($role))
+            ->get(route('dashboard'))
+            ->assertRedirect(route('verification.notice'));
+    })->with(['admin', 'master_admin']);
+})->group('auth', 'email-verification', 'authorization');
+
+describe('Verifying', function () {
+    it('emails a link on registration', function () {
+        Notification::fake();
+
+        $this->post(route('register.store'), [
+            'name' => 'New Member',
+            'email' => 'new@example.com',
+            'password' => 'Str0ng!Passw0rd-long',
+            'password_confirmation' => 'Str0ng!Passw0rd-long',
+        ])->assertSessionHasNoErrors();
+
+        $user = User::firstWhere('email', 'new@example.com');
+        expect($user->email_verified_at)->toBeNull();
+        Notification::assertSentTo($user, VerifyEmail::class);
+    });
+
+    it('sends members somewhere they may go', function () {
+        $user = unverifiedUser();
+
+        $response = $this->actingAs($user)->get(verificationLink($user));
+
+        expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+        $this->get($response->headers->get('Location'))->assertOk();
+    });
+
+    it('returns you to the page you were stopped on', function () {
+        $user = unverifiedUser('admin');
+
+        $this->actingAs($user)->get(route('admin.blog-posts.index'));
+
+        $this->get(verificationLink($user))->assertRedirect(route('admin.blog-posts.index'));
+    });
+
+    it('returns you to the post you tried to like', function () {
+        $user = unverifiedUser();
+        $postUrl = route('blog.show', createPublishedPost()->slug);
+
+        $this->actingAs($user)->from($postUrl)->post($postUrl.'/like');
+
+        $this->get(verificationLink($user))->assertRedirect($postUrl);
+    });
+
+    it('tells the page whether the email is verified', function () {
+        $this->actingAs(unverifiedUser())->get(route('blog'))
+            ->assertInertia(fn ($page) => $page->where('auth.user.email_verified_at', null));
+
+        $user = User::factory()->withTwoFactor()->create();
+        $this->actingAs($user)->get(route('blog'))
+            ->assertInertia(fn ($page) => $page
+                ->where('auth.user.email_verified_at', $user->email_verified_at->toISOString()));
+    });
+})->group('auth', 'email-verification');
+
+describe('Admins from before verification was required', function () {
+    function markAdminsVerified(): void
+    {
+        (require database_path('migrations/2026_12_10_000001_mark_existing_admins_verified.php'))->up();
+    }
+
+    it('keep their access', function (string $role) {
+        $user = unverifiedUser($role);
+
+        markAdminsVerified();
+
+        $this->actingAs($user->fresh())->get(route('dashboard'))->assertOk();
+    })->with(['admin', 'master_admin']);
+
+    it('keep the date they verified on, and members stay unverified', function () {
+        $verifiedAt = now()->subYear()->startOfSecond();
+        $admin = User::factory()->admin()->create(['email_verified_at' => $verifiedAt]);
+        $member = unverifiedUser();
+
+        markAdminsVerified();
+
+        expect($admin->fresh()->email_verified_at->equalTo($verifiedAt))->toBeTrue()
+            ->and($member->fresh()->email_verified_at)->toBeNull();
+    });
+})->group('auth', 'email-verification', 'migration');

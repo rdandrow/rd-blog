@@ -8,6 +8,8 @@
  */
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Support\Facades\Notification;
 
 describe('Profile Display', function () {
     it('displays the profile edit page', function () {
@@ -39,6 +41,43 @@ describe('Profile Update', function () {
             ->and($user->email)->toBe('test@example.com')
             ->and($user->email_verified_at)->toBeNull();
     })->group('settings', 'profile', 'authenticated');
+
+    it('emails a link to the new address when the email changes', function () {
+        Notification::fake();
+        $user = User::factory()->withTwoFactor()->create();
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), ['name' => $user->name, 'email' => 'new@example.com'])
+            ->assertSessionHas('status', 'verification-link-sent');
+
+        Notification::assertSentTo(
+            $user,
+            VerifyEmail::class,
+            fn ($notification, $channels, $notifiable) => $notifiable->email === 'new@example.com',
+        );
+    })->group('settings', 'profile', 'email-verification');
+
+    it('sends nothing when only other fields change', function () {
+        Notification::fake();
+        $user = User::factory()->withTwoFactor()->unverified()->create();
+
+        $this->actingAs($user)
+            ->patch(route('profile.update'), ['name' => 'New Name', 'email' => $user->email])
+            ->assertSessionMissing('status');
+
+        Notification::assertNothingSent();
+    })->group('settings', 'profile', 'email-verification');
+
+    it('lets you correct a mistyped email before verifying it', function () {
+        $user = User::factory()->withTwoFactor()->unverified()->create(['email' => 'typo@exmaple.com']);
+
+        $this->actingAs($user)->get(route('profile.edit'))->assertOk();
+        $this->actingAs($user)
+            ->patch(route('profile.update'), ['name' => $user->name, 'email' => 'right@example.com'])
+            ->assertRedirect(route('profile.edit'));
+
+        expect($user->refresh()->email)->toBe('right@example.com');
+    })->group('settings', 'profile', 'email-verification');
 
     it('preserves email verification when email is unchanged', function () {
         $user = User::factory()->withTwoFactor()->create();
@@ -182,6 +221,16 @@ describe('Account Deletion', function () {
         $this->assertGuest();
         expect($user->fresh())->toBeNull();
     })->group('settings', 'profile', 'deletion');
+
+    it('allows deleting an account whose email was never verified', function () {
+        $user = User::factory()->withTwoFactor()->unverified()->create();
+
+        $this->actingAs($user)
+            ->delete(route('profile.destroy'), ['password' => 'password'])
+            ->assertRedirect('/');
+
+        expect($user->fresh())->toBeNull();
+    })->group('settings', 'profile', 'email-verification');
 
     it('requires correct password to delete account', function () {
         $user = User::factory()->withTwoFactor()->create();

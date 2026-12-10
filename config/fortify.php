@@ -75,6 +75,12 @@ return [
 
     'home' => '/admin/dashboard',
 
+    // Where to go after verifying an email when no page was asked for first. Not
+    // 'home': members can't open the dashboard.
+    'redirects' => [
+        'email-verification' => '/',
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Fortify Routes Prefix / Subdomain

@@ -9,6 +9,8 @@ describe('UserInfo', () => {
         name: 'John Doe',
         email: 'john@example.com',
         role: 'member',
+        website: null,
+        bio: null,
         email_verified_at: '2024-01-01',
     };
 
@@ -17,6 +19,8 @@ describe('UserInfo', () => {
         name: 'Jane Smith',
         email: 'jane@example.com',
         role: 'member',
+        website: null,
+        bio: null,
         email_verified_at: '2024-01-01',
     };
 

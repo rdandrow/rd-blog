@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/sidebar';
 import SidebarProvider from '@/components/ui/sidebar/SidebarProvider.vue';
 import type { User } from '@/types';
+import { usePage } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
 import { ChevronsUpDown } from 'lucide-vue-next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,10 +27,9 @@ vi.mock('@inertiajs/vue3', () => ({
                     name: 'John Doe',
                     email: 'john@example.com',
                     role: 'member',
-                    initials: 'JD',
+                    website: null,
+                    bio: null,
                     email_verified_at: null,
-                    created_at: '2024-01-01T00:00:00.000Z',
-                    updated_at: '2024-01-01T00:00:00.000Z',
                 },
             },
         },
@@ -67,11 +67,10 @@ describe('NavUser', () => {
         name: 'John Doe',
         email: 'john@example.com',
         role: 'member',
-        initials: 'JD',
+        website: null,
+        bio: null,
         email_verified_at: null,
-        created_at: '2024-01-01T00:00:00.000Z',
-        updated_at: '2024-01-01T00:00:00.000Z',
-    } as User;
+    };
 
     // Helper to create wrapper with SidebarProvider context
     const createWrapper = (props = {}) => {
@@ -85,6 +84,14 @@ describe('NavUser', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+    });
+
+    it('renders nothing for a guest', () => {
+        (usePage as any).mockReturnValueOnce({
+            props: { auth: { user: null } },
+        });
+
+        expect(createWrapper().findComponent(SidebarMenu).exists()).toBe(false);
     });
 
     describe('Rendering', () => {

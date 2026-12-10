@@ -31,7 +31,7 @@ describe('Verification Notification', function () {
 
         $this->actingAs($user)
             ->post(route('verification.send'))
-            ->assertRedirect(route('dashboard', absolute: false));
+            ->assertRedirect('/');
 
         Notification::assertNothingSent();
     })->group('auth', 'verification-notification', 'authenticated');

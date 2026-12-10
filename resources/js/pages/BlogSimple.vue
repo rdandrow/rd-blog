@@ -49,7 +49,7 @@ const pageTitle = computed(() => 'Blog - Latest Articles & Insights');
 const { isSearchOpen, openSearch, closeSearch } = useSearchState();
 
 // Auth state
-const user = computed(() => page.props.auth?.user as any);
+const user = computed(() => page.props.auth.user);
 const isMember = computed(() => user.value?.role === 'member');
 
 // Sign out function
@@ -98,7 +98,7 @@ const signOut = () => {
                             <span class="hidden sm:inline">Search</span>
                         </button>
 
-                        <template v-if="$page.props.auth.user">
+                        <template v-if="user">
                             <!-- Dashboard link for admins -->
                             <Link
                                 v-if="!isMember"

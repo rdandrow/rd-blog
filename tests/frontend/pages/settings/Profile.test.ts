@@ -1,6 +1,7 @@
 import Profile from '@/pages/settings/Profile.vue';
 import { mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick, reactive } from 'vue';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
@@ -416,6 +417,33 @@ describe('Profile Settings Page', () => {
             const wrapper = mount(Profile, {
                 props: { mustVerifyEmail: true },
             });
+
+            expect(wrapper.text()).toContain(
+                'Your email address is unverified',
+            );
+        });
+
+        it('should show the message as soon as a saved email needs verifying', async () => {
+            const { usePage } = await import('@inertiajs/vue3');
+            const user = {
+                id: 1,
+                name: 'Test User',
+                email: 'old@example.com',
+                role: 'member',
+                email_verified_at: '2024-01-01T00:00:00Z' as string | null,
+            };
+            const page = reactive({ props: { auth: { user } } });
+            (usePage as any).mockReturnValue(page);
+            const wrapper = mount(Profile, {
+                props: { mustVerifyEmail: true },
+            });
+            expect(wrapper.text()).not.toContain('is unverified');
+
+            // Saving keeps the page mounted and swaps the shared props.
+            page.props = {
+                auth: { user: { ...user, email_verified_at: null } },
+            };
+            await nextTick();
 
             expect(wrapper.text()).toContain(
                 'Your email address is unverified',

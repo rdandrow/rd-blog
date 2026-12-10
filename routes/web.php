@@ -77,14 +77,14 @@ Route::get('blog/{slug}', [PublicBlogController::class, 'show'])->name('blog.sho
 // Author profile route
 Route::get('author/{id}', [AuthorProfileController::class, 'show'])->name('author.profile');
 
-// Comment routes (requires authentication with rate limiting)
-Route::middleware(['auth', 'throttle:10,1,social'])->group(function () {
+// Comment, like, and follow routes (a verified email, with rate limiting)
+Route::middleware(['auth', 'verified', 'throttle:10,1,social'])->group(function () {
     Route::post('blog/{slug}/comments', [CommentController::class, 'store'])->name('comments.store');
     Route::post('blog/{slug}/like', [BlogPostLikeController::class, 'toggle'])->name('blog.like.toggle');
     Route::post('user/{userId}/follow', [UserFollowController::class, 'toggle'])->name('user.follow.toggle');
 });
 
-// Delete comment route (separate rate limit)
+// Delete comment route (no verified email needed, so you can always remove your own)
 Route::middleware(['auth'])->group(function () {
     Route::delete('comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
 });
