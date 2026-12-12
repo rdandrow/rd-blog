@@ -38,7 +38,7 @@ Visit `http://localhost:8000`
 
 **Accounts after seeding** (all with password `password`): master admin `ryan@example.com`; admins `sarah@example.com` and `mike@example.com`; admin authors `emily@example.com`, `james@example.com`, `priya@example.com`, and `alex@example.com`.
 
-Two-factor authentication is mandatory. A seeded account without 2FA goes through 2FA setup on first login and needs an authenticator app. The seeder also gives about 45% of users, chosen at random, fake 2FA data for the dashboard metrics, so a login may show a 2FA challenge that no code passes (a known bug, see `docs/ROADMAP.md`). To reset an account so it goes through setup instead:
+Two-factor authentication is mandatory. These accounts are seeded without 2FA, so the first login goes through 2FA setup and needs an authenticator app. (The seeder gives about 45% of the other users 2FA for the dashboard metrics; nobody can log in as those.) To reset an account after setting up 2FA, so it goes through setup again:
 
 ```bash
 php artisan tinker --execute 'App\Models\User::where("email", "ryan@example.com")->update(["two_factor_secret" => null, "two_factor_recovery_codes" => null, "two_factor_confirmed_at" => null]);'

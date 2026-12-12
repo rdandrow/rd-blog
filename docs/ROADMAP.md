@@ -124,14 +124,17 @@ Each finding lists the phase that fixes it.
       save and delete events invalidate it. Deleting a user removes their posts by
       a database cascade, which fires no model events, so their posts and old name
       can show for up to an hour. Found in the Phase 2 docs audit. → Phase 2
-- [ ] **Role-based home redirect is copied in three places** (`LoginResponse`,
-      `RegisterResponse`, `RegisterController::homeFor`). Extract it once. → Phase 2
-- [ ] **`DashboardSeeder` writes plain-text 2FA secrets** (`Str::random(32)`), which
+- [x] **Role-based home redirect is copied in three places** (`LoginResponse`,
+      `RegisterResponse`, `RegisterController::homeFor`). Extract it once. → done:
+      `User::homeUrl()`.
+- [x] **`DashboardSeeder` writes plain-text 2FA secrets** (`Str::random(32)`), which
       don't decrypt, with `two_factor_confirmed_at` set, on about 45% of users chosen
       at random, including possibly the named login accounts. Such an account gets
       a 2FA challenge no code can pass: only the setup page replaces unusable
       secrets, and login never reaches it. Seeded data should match real data, and
-      the named accounts should never be locked out. → Phase 2
+      the named accounts should never be locked out. → done: it
+      stores Fortify-encrypted values and never picks the README's login accounts
+      (`DatabaseSeeder::LOGIN_ACCOUNTS`).
 - [x] **`BlogPostPolicy::create` returned true for every user.** Only the route's
       `admin` middleware keeps members out. `BlogPostPolicyTest` asserts this
       behavior ("allows all authenticated users to create posts"), so the test

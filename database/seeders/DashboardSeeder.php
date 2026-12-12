@@ -7,6 +7,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -85,25 +86,25 @@ class DashboardSeeder extends Seeder
 
     /**
      * Enable 2FA for ~45% of users to produce a meaningful adoption rate.
+     *
+     * The values are encrypted the way Fortify stores them, and the login
+     * accounts are never picked: nobody holds these secrets, so an account given
+     * one could never pass its 2FA challenge.
      */
     private function seedTwoFactorAdoption(): void
     {
         $this->command->info('  Setting 2FA adoption...');
 
-        $users = User::all()->shuffle();
-        $twoFactorCount = max(1, (int) round($users->count() * 0.45));
+        $twoFactorCount = max(1, (int) round(User::count() * 0.45));
+        $candidates = User::whereNotIn('email', DatabaseSeeder::LOGIN_ACCOUNTS)->get()->shuffle();
 
-        foreach ($users->take($twoFactorCount) as $user) {
+        foreach ($candidates->take($twoFactorCount) as $user) {
             DB::table('users')
                 ->where('id', $user->id)
-                ->update([
-                    'two_factor_secret' => Str::random(32),
-                    'two_factor_recovery_codes' => json_encode(
-                        array_map(
-                            fn () => Str::random(10).'-'.Str::random(10),
-                            range(1, 8)
-                        )
-                    ),
+                ->update(Arr::only(User::factory()->withTwoFactor()->raw(), [
+                    'two_factor_secret',
+                    'two_factor_recovery_codes',
+                ]) + [
                     'two_factor_confirmed_at' => now()->subDays(fake()->numberBetween(1, 180)),
                 ]);
         }
