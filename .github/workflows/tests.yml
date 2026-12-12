@@ -83,6 +83,13 @@ jobs:
       - name: Run Migrations
         run: php artisan migrate --force
 
+      # Every migration's down() must undo its up(), so a migration can be safely
+      # reverted. All migrations run in one batch above, so this rolls back all of them.
+      - name: Check Migrations Roll Back
+        run: |
+          php artisan migrate:rollback --force
+          php artisan migrate --force
+
       - name: Verify FTS Language Alignment
         run: php artisan db:check-fts-language
 
