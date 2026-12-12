@@ -13,9 +13,10 @@ return new class extends Migration
     /**
      * Indexes no query the app runs ever chose, even with sequential scans turned off
      * (see docs/architecture.md): the per-tag partial indexes (the GIN index on tags
-     * serves every tag filter), and covering indexes that duplicate a smaller index
-     * with the same key. Name => definition after "CREATE INDEX <name>", so down()
-     * restores each exactly as 2026_02_17_230335 and 2026_02_17_232335 built it.
+     * serves every tag filter), covering indexes that duplicate a smaller index with
+     * the same key, and comments_thread_index, whose queries comments_blog_post_id_index
+     * serves. Name => definition after "CREATE INDEX <name>", so down() restores each
+     * exactly as 2026_02_16_000000, 2026_02_17_230335, and 2026_02_17_232335 built it.
      *
      * @var array<string, string>
      */
@@ -41,6 +42,7 @@ return new class extends Migration
         'blog_posts_tag_vue_js_date_index' => 'ON blog_posts USING btree (published_at DESC) WHERE ((is_published = true) AND ((tags)::jsonb @> \'["Vue.js"]\'::jsonb))',
         'blog_posts_tag_vue_js_index' => 'ON blog_posts USING gin (((tags)::jsonb) jsonb_path_ops) WHERE ((is_published = true) AND ((tags)::jsonb @> \'["Vue.js"]\'::jsonb))',
         'comments_thread_covering_index' => 'ON comments USING btree (blog_post_id, parent_id, created_at DESC) INCLUDE (id, user_id, content, updated_at)',
+        'comments_thread_index' => 'ON comments USING btree (blog_post_id, parent_id, created_at DESC)',
     ];
 
     public function up(): void

@@ -15,10 +15,9 @@ the tests run against Postgres too.
   becomes `LIKE`. `.env.example` sets it.
 - **TLS:** `DB_SSLMODE` defaults to `prefer`. Use `require` in production, or
   `verify-ca`/`verify-full` once certificates are set up.
-- **Connection pooling:** the repo has no pooler. To use PgBouncer, point
-  `DB_HOST`/`DB_PORT` (usually 6432) at it. The `pgbouncer` keys in
-  `config/database.php` (`DB_POOL_SIZE`, `DB_POOL_MODE`) are notes only: nothing
-  reads them. Laravel uses real server-side prepared statements
+- **Connection pooling:** the repo has no pooler, and no pool settings: the
+  pool's size and mode are PgBouncer's own configuration. To use PgBouncer, point
+  `DB_HOST`/`DB_PORT` (usually 6432) at it. Laravel uses real server-side prepared statements
   (`PDO::ATTR_EMULATE_PREPARES` is false), so in **transaction** mode either run
   a PgBouncer that tracks prepared statements (`max_prepared_statements` above 0),
   or add `PDO::ATTR_EMULATE_PREPARES => true` to the `pgsql` connection's
@@ -54,7 +53,7 @@ Besides primary keys and unique constraints, these remain:
 | `blog_posts_user_published_count_index` | per-author published counts and dashboard joins, as index-only scans |
 | `blog_posts_tags_gin_index` | every tag filter (`tags::jsonb @> ...`) |
 | `blog_posts_search_index` | full-text search (below) |
-| `comments_thread_index`, `comments_blog_post_id_index`, `comments_parent_id_index`, `comments_user_id_index` | comment threads, counts, replies, and a user's comments |
+| `comments_blog_post_id_index`, `comments_parent_id_index`, `comments_user_id_index` | a post's comments and counts, replies, and a user's comments |
 | `blog_post_likes_post_id_index`, `blog_post_likes_user_id_index` | like counts and a user's likes |
 | `user_follows_follower_id_index`, `user_follows_following_id_index` | follower and following lists |
 | `idx_invitation_status`, `users_last_active_at_index` | invitation lists and active-user metrics |
@@ -66,10 +65,20 @@ which is a runtime filter, not part of any index predicate.
 **How the set was chosen (December 2026).** Every query the test suite runs was
 captured (519 distinct), then `EXPLAIN`ed on the dev schema with
 `enable_seqscan = off`, so the planner names the index it would pick. Indexes no
-query ever picked were dropped (migration `2026_12_12_000000`): 16 partial
-indexes for hardcoded tag names, which the GIN index already serves, and covering
-indexes that duplicated a smaller one with the same key. After the drop, no app
-query fell back to a sequential scan. The data was small, so this shows which
+query ever picked were dropped (migration `2026_12_12_000000`, 22 in all): 16
+partial indexes for hardcoded tag names, which the GIN index already serves;
+covering indexes that duplicated a smaller one with the same key; and
+`comments_thread_index`, whose queries `comments_blog_post_id_index` serves. After
+the drop, no app query fell back to a sequential scan, and every remaining index
+besides keys and unique constraints is picked by at least one query.
+
+The published and featured covering indexes INCLUDE exactly the columns the
+listing query selects, so at volume they could serve it as an index-only scan.
+They were dropped anyway: every listing is page-sized (`LIMIT` 4 to 50), so the
+plain partial index already gives the order, and only that many rows are read
+from the table. Meanwhile, the covering indexes copied most of each post on every
+write. If listings slow down at real volume, check this first: the migration's
+`down()` restores them exactly. The data was small, so this shows which
 indexes can serve the app's queries, not how they perform at volume. To justify a
 new index, repeat the check for the query it serves.
 
