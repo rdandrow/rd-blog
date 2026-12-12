@@ -243,7 +243,7 @@ Each finding lists the phase that fixes it.
       extension: where it exists, a host or DBA may rely on it, and it's harmless.
 - [x] Postgres covering and partial-tag index migrations: keep only those that real
       queries use (check with `EXPLAIN`). Removing one needs a new down-migration;
-      never edit a migration that has already run. → done: 22 dropped, none of which
+      never edit a migration that has already run. → done: 21 dropped, none of which
       any query chose (method in `docs/architecture.md`), and the index test pins the
       exact set.
 - [x] 18 Postgres/performance docs in `docs/`: collapse into one short
@@ -263,9 +263,10 @@ Each finding lists the phase that fixes it.
       doesn't use prepared statements, which matters under PgBouncer).
 - [ ] **The other long files in `tests/docs/`** (`FRONTEND_TESTING.md`,
       `PEST_BEST_PRACTICES.md`, `PHPUNIT_BEST_PRACTICES.md`, `VITEST_PLAN.md`, about
-      3,500 lines) are linked from nowhere, and one describes PHPUnit while the suite
-      is Pest. Keep what the profile and kit skills don't already say, and delete the
-      rest. → Phase 2
+      3,500 lines). One describes PHPUnit, while the suite is Pest. Keep what the
+      profile and kit skills don't already say, and delete the rest. Update what
+      links to them: `tests/frontend/README.md` and the docblocks of
+      `MarkdownTableStructureTest` and `MarkdownCounterTest`. → Phase 2
 - [ ] Infection (`infection.json5`) is configured for PHPUnit, but the suite is Pest.
       Keep it only if it adds something over `pest --mutate`. The 0.35 bump is
       unverified: it couldn't run without a coverage driver, and PCOV is installed

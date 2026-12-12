@@ -160,9 +160,8 @@ describe('PostgreSQL Index Performance', function () {
     })->group('performance', 'indexes');
 
     it('has exactly the indexes the app\'s queries use', function () {
-        // Besides primary keys and unique constraints, each index here was chosen by at
-        // least one query the app runs (EXPLAIN with sequential scans off; see
-        // docs/architecture.md). Adding or removing one should be a deliberate change.
+        // The set the December 2026 index review kept; docs/architecture.md says why
+        // each one stays. Adding or removing one should be a deliberate change here.
         $indexNames = array_column(DB::select("
             SELECT indexname
             FROM pg_indexes
@@ -188,6 +187,7 @@ describe('PostgreSQL Index Performance', function () {
             'comments_blog_post_id_index',
             'comments_parent_id_index',
             'comments_pkey',
+            'comments_thread_index',
             'comments_user_id_index',
             'user_follows_follower_id_following_id_unique',
             'user_follows_follower_id_index',
