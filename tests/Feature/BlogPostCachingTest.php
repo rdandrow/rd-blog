@@ -7,6 +7,7 @@ use App\Services\Concerns\CachesBlogData;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 
 beforeEach(function () {
@@ -542,6 +543,18 @@ describe('BlogPostService Caching', function () {
     });
 
     describe('Versioned Cache Keys', function () {
+        // A directory of their own for the file-store tests: the file store ignores the
+        // per-worker cache prefix, so a flush in another parallel worker would empty a
+        // shared one mid-test.
+        beforeEach(function () {
+            $this->fileCachePath = sys_get_temp_dir().'/blog-cache-'.uniqid();
+            config(['cache.stores.file.path' => $this->fileCachePath]);
+        });
+
+        afterEach(function () {
+            File::deleteDirectory($this->fileCachePath);
+        });
+
         it('uses versioned cache keys for non-tagged stores', function () {
             // The file store has no tags, so the versioned keys are used. (The array
             // store supports tags and would take the tagged path instead.)
