@@ -228,8 +228,9 @@ Each finding lists the phase that fixes it.
       goes with it, or must also clear the dashboard cache when it ends. → done: the
       trait, the baseline, and `withoutCacheInvalidation()` are gone.
 - [x] `ExplainQuery` (637 lines) and `AnalyzeQueryPerformance` console commands, the
-      `pg_stat_statements` migration, and `ResetQueryMonitoring` middleware. → done:
-      the shipped migration stays, and a new one drops the extension.
+      `pg_stat_statements` migration, and `ResetQueryMonitoring` middleware. → done.
+      The shipped migration stays (it can't be edited), and nothing drops the
+      extension: where it exists, a host or DBA may rely on it, and it's harmless.
 - [ ] Postgres covering and partial-tag index migrations: keep only those that real
       queries use (check with `EXPLAIN`). Removing one needs a new down-migration;
       never edit a migration that has already run. → Phase 2
@@ -348,8 +349,8 @@ Each finding lists the phase that fixes it.
       no stated need, and the Phase 2 mutation check picks its own driver.
 - [x] **No PHP static analysis.** Larastan runs at level 5 in the `quality` check, as
       `composer analyse`. 74 errors at the start, 60 fixed, mostly by giving models
-      their types. The 14 in the baseline are `HasBatchOperations`, which Phase 2
-      deletes. Level 5 doesn't flag a call on a value that can be null (the 2FA confirm
+      their types. The other 14 were `HasBatchOperations`, and Phase 2 deleted them
+      with the baseline. Level 5 doesn't flag a call on a value that can be null (the 2FA confirm
       500): that needs level 8, one level per PR. → done
 - [ ] **No dependency audit in CI.** The `audit` job runs `composer audit` and
       `npm audit --audit-level=high`, dev dependencies included, and reports without
