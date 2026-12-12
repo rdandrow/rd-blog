@@ -104,11 +104,10 @@ return [
             // e.g. PDO::ATTR_PERSISTENT => true
             'options' => [],
 
-            // PgBouncer / connection-pool metadata.
-            // These keys are NOT passed to PDO; they are here for documentation and
-            // can be read at runtime via config('database.connections.pgsql.pgbouncer.*').
-            // To use PgBouncer, set DB_PORT=6432 in .env.
-            // See docs/CONNECTION_POOLING_GUIDE.md for full setup instructions.
+            // PgBouncer / connection-pool notes. Nothing reads these keys, and they are
+            // NOT passed to PDO. To use PgBouncer, point DB_HOST/DB_PORT (usually 6432)
+            // at it; transaction mode needs care with prepared statements. See
+            // docs/architecture.md.
             'pgbouncer' => [
                 'pool_size' => env('DB_POOL_SIZE', 20),
                 'pool_mode' => env('DB_POOL_MODE', 'transaction'),

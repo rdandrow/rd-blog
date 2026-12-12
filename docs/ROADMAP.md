@@ -114,6 +114,16 @@ Each finding lists the phase that fixes it.
       site. Behind a proxy or CDN, the per-IP limits (registration, invitations, login)
       would count every visitor as one. Set `trustHosts()` and `trustProxies()` once
       the hosting is known. → before deploying
+- [ ] **Before the first deploy: `pg_stat_statements`.** Migration `2026_02_17_155710`
+      throws outside `local` and `testing` when the database user can't
+      `CREATE EXTENSION` and no superuser created it, so `migrate` can fail on a
+      managed host. Nothing uses the extension any more. Have it created on the
+      host, or decide how to get past the migration, once the hosting is known.
+      Found in the Phase 2 docs audit. → before deploying
+- [ ] **Renaming or deleting a user leaves the blog cache stale.** Only `BlogPost`
+      save and delete events invalidate it. Deleting a user removes their posts by
+      a database cascade, which fires no model events, so their posts and old name
+      can show for up to an hour. Found in the Phase 2 docs audit. → Phase 2
 - [ ] **Role-based home redirect is copied in three places** (`LoginResponse`,
       `RegisterResponse`, `RegisterController::homeFor`). Extract it once. → Phase 2
 - [ ] **`DashboardSeeder` writes plain-text 2FA secrets** (`Str::random(32)`), which
@@ -231,10 +241,12 @@ Each finding lists the phase that fixes it.
       `pg_stat_statements` migration, and `ResetQueryMonitoring` middleware. → done.
       The shipped migration stays (it can't be edited), and nothing drops the
       extension: where it exists, a host or DBA may rely on it, and it's harmless.
-- [ ] Postgres covering and partial-tag index migrations: keep only those that real
+- [x] Postgres covering and partial-tag index migrations: keep only those that real
       queries use (check with `EXPLAIN`). Removing one needs a new down-migration;
-      never edit a migration that has already run. → Phase 2
-- [ ] 18 Postgres/performance docs in `docs/`: collapse into one short
+      never edit a migration that has already run. → done: 21 dropped, none of which
+      any query chose (method in `docs/architecture.md`), and the index test pins the
+      exact set.
+- [x] 18 Postgres/performance docs in `docs/`: collapse into one short
       `docs/architecture.md`. In the same pass:
       - Cut `README.md` to about a page: what the app is, setup, and links to the
         sources of truth (CLAUDE.md for commands, the workflow files,
@@ -246,7 +258,10 @@ Each finding lists the phase that fixes it.
         say what each test covers.
       - No test counts, durations, or versions copied from config: CI and each
         PR's test plan record those.
-      → Phase 2
+      → done. Each claim kept in `docs/architecture.md` was checked against the
+      code, and about ten that were false were dropped (for example, that Laravel
+      doesn't use prepared statements, which matters under PgBouncer). The other
+      long files in `tests/docs/` were outside this item and are still there.
 - [ ] Infection (`infection.json5`) is configured for PHPUnit, but the suite is Pest.
       Keep it only if it adds something over `pest --mutate`. The 0.35 bump is
       unverified: it couldn't run without a coverage driver, and PCOV is installed
@@ -258,10 +273,10 @@ Each finding lists the phase that fixes it.
 - [x] **Tests that depended on order.** `settings/Profile.test.ts`,
       `settings/TwoFactor.test.ts`, and `useAppearance.test.ts` kept state from the
       test before. The whole frontend suite passes with `--sequence.shuffle`. → done
-- [ ] Tests that exist only for the pruned code (`ExplainQueryCommandTest`,
-      `PostgreSQLBatchOperationsTest`, and others) go with it. → Phase 2. Those two are
+- [x] Tests that exist only for the pruned code (`ExplainQueryCommandTest`,
+      `PostgreSQLBatchOperationsTest`, and others) go with it. → done. Those two are
       gone, with the check on the `pg_stat_statements` migration's text. The index
-      tests go with the index review.
+      tests stayed: they cover indexes the app keeps, and now pin the exact set.
 
 ### Frontend size and duplication
 

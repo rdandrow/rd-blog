@@ -91,7 +91,7 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   `assertForbidden`) in `tests/Feature`; policies, services, and model logic in
   `tests/Unit`; Vitest in `tests/frontend`, mirroring the `resources/js` path; Pest
   snapshots in `tests/.pest/snapshots` (never update them blindly); browser checks in
-  `tests/browser`. Feature tests use factory users with `two_factor_confirmed_at` set. Flakiness causes
+  `tests/browser`. Feature tests get users from the `createTest*` helpers in `tests/Pest.php`, which add confirmed 2FA (`->withTwoFactor()`); a bare `User::factory()` user has none. Flakiness causes
   seen here: `now()` without `travelTo`, cache state leaking
   (`CACHE_STORE=array` is per process and `--parallel` splits processes), DB queries
   without `orderBy`, and seeded Faker data.
