@@ -159,29 +159,41 @@ describe('PostgreSQL Index Performance', function () {
             ->and($drafts->every(fn ($post) => $post->user_id === $admin->id && ! $post->is_published))->toBeTrue();
     })->group('performance', 'indexes');
 
-    it('verifies all custom indexes exist', function () {
-        $indexes = DB::select("
-            SELECT indexname 
-            FROM pg_indexes 
-            WHERE schemaname = 'public' 
+    it('has exactly the indexes the app\'s queries use', function () {
+        // The set the December 2026 index review kept; docs/architecture.md says why
+        // each one stays. Adding or removing one should be a deliberate change here.
+        $indexNames = array_column(DB::select("
+            SELECT indexname
+            FROM pg_indexes
+            WHERE schemaname = 'public'
             AND tablename IN ('blog_posts', 'blog_post_likes', 'comments', 'user_follows')
-            AND indexname LIKE '%_index'
             ORDER BY indexname
-        ");
+        "), 'indexname');
 
-        $indexNames = array_column($indexes, 'indexname');
-
-        // Verify all 10 critical indexes exist
-        expect($indexNames)->toContain('blog_posts_tags_gin_index')
-            ->toContain('blog_posts_search_index')
-            ->toContain('blog_posts_published_date_index')
-            ->toContain('blog_posts_featured_published_index')
-            ->toContain('blog_posts_drafts_by_author_index')
-            ->toContain('blog_post_likes_post_id_index')
-            ->toContain('blog_post_likes_user_id_index')
-            ->toContain('user_follows_following_id_index')
-            ->toContain('user_follows_follower_id_index')
-            ->toContain('comments_thread_index');
+        expect($indexNames)->toBe([
+            'blog_post_likes_blog_post_id_user_id_unique',
+            'blog_post_likes_pkey',
+            'blog_post_likes_post_id_index',
+            'blog_post_likes_user_id_index',
+            'blog_posts_drafts_by_author_index',
+            'blog_posts_featured_published_index',
+            'blog_posts_pkey',
+            'blog_posts_published_date_index',
+            'blog_posts_search_index',
+            'blog_posts_slug_unique',
+            'blog_posts_tags_gin_index',
+            'blog_posts_user_drafts_covering_index',
+            'blog_posts_user_published_count_index',
+            'comments_blog_post_id_index',
+            'comments_parent_id_index',
+            'comments_pkey',
+            'comments_thread_index',
+            'comments_user_id_index',
+            'user_follows_follower_id_following_id_unique',
+            'user_follows_follower_id_index',
+            'user_follows_following_id_index',
+            'user_follows_pkey',
+        ]);
     })->group('performance', 'indexes');
 
 });
