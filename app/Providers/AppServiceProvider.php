@@ -48,8 +48,8 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Enable query performance monitoring for development and staging.
      *
-     * Note: Query counters and flags are reset per request via ResetQueryMonitoring
-     * middleware to ensure clean state in Octane and long-running processes.
+     * The query counter lives on the request's attributes, so each request starts at
+     * zero.
      */
     protected function enableQueryMonitoring(): void
     {
@@ -59,7 +59,6 @@ class AppServiceProvider extends ServiceProvider
         }
 
         // Track query count per request for N+1 detection without memory overhead
-        // Counter is reset at the start of each request by ResetQueryMonitoring middleware
         $enableN1Detection = config('app.debug');
 
         // Captured once here rather than inside the closure to avoid a container

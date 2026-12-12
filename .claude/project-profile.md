@@ -65,10 +65,9 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   `npm run lint` fixes), `npm run format:check` (Prettier on `resources/`,
   `tests/frontend/`, and `tests/browser/`; `npm run format` writes),
   `vendor/bin/pint --test` (`vendor/bin/pint` writes), `composer analyse` (Larastan,
-  level 5, `phpstan.neon`). `phpstan-baseline.neon` may only shrink: its 14 entries are
-  all `HasBatchOperations`, which roadmap Phase 2 deletes. Relations and scopes need
-  their generic `@return` types, and `User::casts()` its exact array shape, or every
-  use of those models loses its types.
+  level 5, `phpstan.neon`). There is no baseline: fix new errors rather than add
+  one. Relations and scopes need their generic `@return` types, and `User::casts()`
+  its exact array shape, or every use of those models loses its types.
 - **Generated code:** Wayfinder writes `resources/js/{actions,routes,wayfinder}`
   (gitignored) during Vite runs. On a fresh clone or in CI, run
   `php artisan wayfinder:generate --with-form` before `npm run types` (worktrees: see
@@ -223,7 +222,13 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   expected; never merge `main` back into `develop` to "fix" it.
 - **Lighthouse / perf budgets:** n/a
 - **Artifacts:** n/a (no workflow uploads artifacts)
-- **CI quirks:** <!-- TODO: behavior that differs from a local run (services, env, timeouts, flaky steps) and things that have bitten agents before -->
+- **CI quirks:** CI's Postgres user is the container's superuser; locally
+  `rd_blog_user` is not. So a migration that needs superuser (`CREATE EXTENSION`)
+  succeeds in CI and is skipped or fails locally. To reproduce CI, run migrations
+  on a throwaway database as your own macOS user (Homebrew's superuser):
+  `createdb <name>`, then `DB_DATABASE=<name> DB_USERNAME=$(whoami) DB_PASSWORD=`
+  before `php artisan migrate`; `dropdb` it after. `tests.yml` also runs
+  `migrate:rollback` and `migrate` again, so every `down()` must work.
 
 ## Dependencies
 

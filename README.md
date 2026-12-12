@@ -301,7 +301,6 @@ npm run test -- pages/Admin/
 - Rate limiting (login attempts, spam prevention)
 - Middleware (execution order, CSRF, authorization)
 - Performance (N+1 queries, large datasets, memory usage)
-- Batch operations (bulkInsert, bulkUpdate, bulkDelete, bulkIncrement, insertReturning)
 
 **Frontend Test Coverage:**
 - Page components (Welcome, Blog, BlogPost, Dashboard)
@@ -447,60 +446,6 @@ psql postgres -c "CREATE DATABASE rd_blog_test OWNER rd_blog_user;"
 **Note:** `CREATEDB` privilege is required for parallel test execution.
 
 ### Performance Monitoring
-
-**Analyze database performance:**
-```bash
-# Show all statistics (index usage, table stats, cache hit rates)
-php artisan db:analyze-performance
-
-# Index usage only
-php artisan db:analyze-performance --indexes
-
-# Cache performance
-php artisan db:analyze-performance --cache
-
-# Slow query analysis (requires pg_stat_statements extension)
-php artisan db:analyze-performance --slow-queries
-
-# Specific table
-php artisan db:analyze-performance --table=blog_posts
-```
-
-**Analyze query execution plans:**
-```bash
-# Basic query analysis with EXPLAIN ANALYZE
-php artisan db:explain "SELECT * FROM blog_posts WHERE is_published = true"
-
-# With optimization suggestions (detects missing indexes, sequential scans)
-php artisan db:explain "SELECT * FROM blog_posts" --suggest
-
-# Show buffer usage and detailed output
-php artisan db:explain "SELECT * FROM blog_posts" --buffers --detailed
-
-# Analyze query from file
-php artisan db:explain --file=query.sql --suggest
-
-# JSON output for programmatic use
-php artisan db:explain "SELECT * FROM users" --format=json
-
-# EXPLAIN without executing (safe for UPDATE/DELETE queries)
-php artisan db:explain "UPDATE blog_posts SET views = views + 1" --no-execute
-
-# Explicitly allow mutating statements with ANALYZE (dangerous)
-php artisan db:explain "UPDATE blog_posts SET views = views + 1" --allow-write
-
-# Stacked/multi-statement SQL is rejected (single statement only)
-php artisan db:explain "SELECT 1; SELECT 2"
-```
-
-**Features:**
-- 🎨 Color-coded output (green for index scans, yellow for sequential scans)
-- ⚡ Performance assessment (fast/good/slow/very slow)
-- 🔍 Automatic optimization suggestions
-- 📊 Multiple output formats (text, JSON)
-- 🛡️ Safety guards for both mutating ANALYZE queries and stacked/multi-statement input
-
-See [docs/EXPLAIN_ANALYZE_COMMAND.md](docs/EXPLAIN_ANALYZE_COMMAND.md) for complete guide.
 
 **Automatic Query Monitoring (Development/Staging):**
 - Slow queries (>100ms) logged as warnings

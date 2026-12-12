@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Database\Concerns\HasBatchOperations;
 use App\Services\DashboardMetricsService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,13 +14,7 @@ use Illuminate\Support\Str;
 
 class BlogPost extends Model
 {
-    use HasBatchOperations;
     use HasFactory;
-
-    /**
-     * Flag to temporarily disable cache invalidation during bulk operations.
-     */
-    protected static bool $cacheInvalidationEnabled = true;
 
     protected $fillable = [
         'title',
@@ -78,38 +71,14 @@ class BlogPost extends Model
 
         // Invalidate cache when blog posts are created, updated, or deleted
         static::saved(function () {
-            if (static::$cacheInvalidationEnabled) {
-                static::invalidateBlogCache();
-                self::invalidateDashboardCache();
-            }
+            static::invalidateBlogCache();
+            self::invalidateDashboardCache();
         });
 
         static::deleted(function () {
-            if (static::$cacheInvalidationEnabled) {
-                static::invalidateBlogCache();
-                self::invalidateDashboardCache();
-            }
+            static::invalidateBlogCache();
+            self::invalidateDashboardCache();
         });
-    }
-
-    /**
-     * Disable cache invalidation (for bulk operations).
-     */
-    public static function withoutCacheInvalidation(callable $callback): mixed
-    {
-        $previousState = static::$cacheInvalidationEnabled;
-        static::$cacheInvalidationEnabled = false;
-
-        try {
-            return $callback();
-        } finally {
-            static::$cacheInvalidationEnabled = $previousState;
-            // Only invalidate when re-enabling (outermost call)
-            // This prevents multiple invalidations with nested calls
-            if ($previousState === true) {
-                static::invalidateBlogCache();
-            }
-        }
     }
 
     /**
