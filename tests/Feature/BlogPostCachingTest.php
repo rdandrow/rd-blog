@@ -543,8 +543,9 @@ describe('BlogPostService Caching', function () {
 
     describe('Versioned Cache Keys', function () {
         it('uses versioned cache keys for non-tagged stores', function () {
-            // Force use of non-tagged cache store (array driver doesn't support tags)
-            config(['cache.default' => 'array']);
+            // The file store has no tags, so the versioned keys are used. (The array
+            // store supports tags and would take the tagged path instead.)
+            config(['cache.default' => 'file']);
             Cache::flush();
 
             $author = User::factory()->create();
@@ -566,19 +567,13 @@ describe('BlogPostService Caching', function () {
             $posts2 = $this->service->getPopularPosts(10);
             expect($posts2->pluck('id')->toArray())->toBe($posts1->pluck('id')->toArray());
 
-            // Manually bump version to simulate invalidation
-            BlogPost::bumpCacheVersion();
-
-            // Cache version should have bumped
-            $newVersion = BlogPost::getCacheVersion();
-            expect($newVersion)->toBe($initialVersion + 1);
-
-            // Create a new post
+            // Creating a post bumps the version
             BlogPost::factory()->create([
                 'user_id' => $author->id,
                 'is_published' => true,
                 'published_at' => now(),
             ]);
+            expect(BlogPost::getCacheVersion())->toBe($initialVersion + 1);
 
             // Fetching data should now use new version key and return updated results
             $posts3 = $this->service->getPopularPosts(10);
@@ -612,13 +607,10 @@ describe('BlogPostService Caching', function () {
         });
 
         it('handles filtered cache keys with versions', function () {
-            config(['cache.default' => 'array']);
+            config(['cache.default' => 'file']);
             Cache::flush();
 
             $author = User::factory()->create();
-
-            // Get baseline version
-            $baseVersion = BlogPost::getCacheVersion();
 
             BlogPost::factory()->create([
                 'user_id' => $author->id,
@@ -632,10 +624,9 @@ describe('BlogPostService Caching', function () {
             $filtered1 = $this->service->getFeaturedPosts(10, ['tag' => 'Laravel']);
             expect($filtered1)->toHaveCount(1);
 
-            // Manually bump version (simulating invalidation)
-            BlogPost::bumpCacheVersion();
+            $versionBefore = BlogPost::getCacheVersion();
 
-            // Create a new post (bumps the version again)
+            // Creating a post bumps the version
             BlogPost::factory()->create([
                 'user_id' => $author->id,
                 'is_published' => true,
@@ -643,9 +634,7 @@ describe('BlogPostService Caching', function () {
                 'published_at' => now(),
                 'tags' => ['Laravel', 'Vue'],
             ]);
-
-            $newVersion = BlogPost::getCacheVersion();
-            expect($newVersion)->toBeGreaterThan($baseVersion);
+            expect(BlogPost::getCacheVersion())->toBe($versionBefore + 1);
 
             // Same filter query should now return updated results (new version key)
             $filtered2 = $this->service->getFeaturedPosts(10, ['tag' => 'Laravel']);
