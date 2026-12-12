@@ -574,13 +574,11 @@ describe('BlogPostService Caching', function () {
             expect($newVersion)->toBe($initialVersion + 1);
 
             // Create a new post
-            BlogPost::withoutCacheInvalidation(function () use ($author) {
-                BlogPost::factory()->create([
-                    'user_id' => $author->id,
-                    'is_published' => true,
-                    'published_at' => now(),
-                ]);
-            });
+            BlogPost::factory()->create([
+                'user_id' => $author->id,
+                'is_published' => true,
+                'published_at' => now(),
+            ]);
 
             // Fetching data should now use new version key and return updated results
             $posts3 = $this->service->getPopularPosts(10);
@@ -622,15 +620,13 @@ describe('BlogPostService Caching', function () {
             // Get baseline version
             $baseVersion = BlogPost::getCacheVersion();
 
-            BlogPost::withoutCacheInvalidation(function () use ($author) {
-                BlogPost::factory()->create([
-                    'user_id' => $author->id,
-                    'is_published' => true,
-                    'is_featured' => true,
-                    'published_at' => now(),
-                    'tags' => ['Laravel', 'PHP'],
-                ]);
-            });
+            BlogPost::factory()->create([
+                'user_id' => $author->id,
+                'is_published' => true,
+                'is_featured' => true,
+                'published_at' => now(),
+                'tags' => ['Laravel', 'PHP'],
+            ]);
 
             // Fetch with filters (should cache with version + filter hash)
             $filtered1 = $this->service->getFeaturedPosts(10, ['tag' => 'Laravel']);
@@ -639,16 +635,14 @@ describe('BlogPostService Caching', function () {
             // Manually bump version (simulating invalidation)
             BlogPost::bumpCacheVersion();
 
-            // Create new post without auto-invalidation
-            BlogPost::withoutCacheInvalidation(function () use ($author) {
-                BlogPost::factory()->create([
-                    'user_id' => $author->id,
-                    'is_published' => true,
-                    'is_featured' => true,
-                    'published_at' => now(),
-                    'tags' => ['Laravel', 'Vue'],
-                ]);
-            });
+            // Create a new post (bumps the version again)
+            BlogPost::factory()->create([
+                'user_id' => $author->id,
+                'is_published' => true,
+                'is_featured' => true,
+                'published_at' => now(),
+                'tags' => ['Laravel', 'Vue'],
+            ]);
 
             $newVersion = BlogPost::getCacheVersion();
             expect($newVersion)->toBeGreaterThan($baseVersion);

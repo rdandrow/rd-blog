@@ -65,10 +65,9 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   `npm run lint` fixes), `npm run format:check` (Prettier on `resources/`,
   `tests/frontend/`, and `tests/browser/`; `npm run format` writes),
   `vendor/bin/pint --test` (`vendor/bin/pint` writes), `composer analyse` (Larastan,
-  level 5, `phpstan.neon`). `phpstan-baseline.neon` may only shrink: its 14 entries are
-  all `HasBatchOperations`, which roadmap Phase 2 deletes. Relations and scopes need
-  their generic `@return` types, and `User::casts()` its exact array shape, or every
-  use of those models loses its types.
+  level 5, `phpstan.neon`). There is no baseline: fix new errors rather than add
+  one. Relations and scopes need their generic `@return` types, and `User::casts()`
+  its exact array shape, or every use of those models loses its types.
 - **Generated code:** Wayfinder writes `resources/js/{actions,routes,wayfinder}`
   (gitignored) during Vite runs. On a fresh clone or in CI, run
   `php artisan wayfinder:generate --with-form` before `npm run types` (worktrees: see
