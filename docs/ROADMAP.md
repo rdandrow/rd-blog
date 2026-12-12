@@ -222,12 +222,14 @@ Each finding lists the phase that fixes it.
 
 ### Over-engineering for a blog (prune)
 
-- [ ] `app/Database/Concerns/HasBatchOperations.php` (533 lines): included by
+- [x] `app/Database/Concerns/HasBatchOperations.php` (533 lines): included by
       `BlogPost` and `Comment`, but no app code calls its methods. Removing it empties
       `phpstan-baseline.neon`, so delete that too. `BlogPost::withoutCacheInvalidation()`
-      goes with it, or must also clear the dashboard cache when it ends. → Phase 2
-- [ ] `ExplainQuery` (637 lines) and `AnalyzeQueryPerformance` console commands, the
-      `pg_stat_statements` migration, and `ResetQueryMonitoring` middleware. → Phase 2
+      goes with it, or must also clear the dashboard cache when it ends. → done: the
+      trait, the baseline, and `withoutCacheInvalidation()` are gone.
+- [x] `ExplainQuery` (637 lines) and `AnalyzeQueryPerformance` console commands, the
+      `pg_stat_statements` migration, and `ResetQueryMonitoring` middleware. → done:
+      the shipped migration stays, and a new one drops the extension.
 - [ ] Postgres covering and partial-tag index migrations: keep only those that real
       queries use (check with `EXPLAIN`). Removing one needs a new down-migration;
       never edit a migration that has already run. → Phase 2
@@ -256,7 +258,9 @@ Each finding lists the phase that fixes it.
       `settings/TwoFactor.test.ts`, and `useAppearance.test.ts` kept state from the
       test before. The whole frontend suite passes with `--sequence.shuffle`. → done
 - [ ] Tests that exist only for the pruned code (`ExplainQueryCommandTest`,
-      `PostgreSQLBatchOperationsTest`, and others) go with it. → Phase 2
+      `PostgreSQLBatchOperationsTest`, and others) go with it. → Phase 2. Those two are
+      gone, with the check on the `pg_stat_statements` migration's text. The index
+      tests go with the index review.
 
 ### Frontend size and duplication
 
@@ -351,9 +355,9 @@ Each finding lists the phase that fixes it.
       `npm audit --audit-level=high`, dev dependencies included, and reports without
       blocking. Make it required once Phase 3 clears the findings. → Phase 1 part done,
       Phase 3 (required)
-- [ ] **Migrations are never rolled back in CI.** Add `migrate`, then
+- [x] **Migrations are never rolled back in CI.** Add `migrate`, then
       `migrate:rollback`, then `migrate` again, on the CI Postgres, before Phase 2
-      removes index migrations. → Phase 2
+      removes index migrations. → done
 - [ ] **Mutation testing is manual.** Add a PR check that mutates only the classes a
       PR touches. Decide between Infection and `pest --mutate` first. → Phase 2
 - [ ] **No browser tests in CI.** Add a few Playwright smoke tests for register, 2FA
