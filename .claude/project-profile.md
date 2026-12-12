@@ -222,7 +222,13 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   expected; never merge `main` back into `develop` to "fix" it.
 - **Lighthouse / perf budgets:** n/a
 - **Artifacts:** n/a (no workflow uploads artifacts)
-- **CI quirks:** <!-- TODO: behavior that differs from a local run (services, env, timeouts, flaky steps) and things that have bitten agents before -->
+- **CI quirks:** CI's Postgres user is the container's superuser; locally
+  `rd_blog_user` is not. So a migration that needs superuser (`CREATE EXTENSION`)
+  succeeds in CI and is skipped or fails locally. To reproduce CI, run migrations
+  on a throwaway database as your own macOS user (Homebrew's superuser):
+  `createdb <name>`, then `DB_DATABASE=<name> DB_USERNAME=$(whoami) DB_PASSWORD=`
+  before `php artisan migrate`; `dropdb` it after. `tests.yml` also runs
+  `migrate:rollback` and `migrate` again, so every `down()` must work.
 
 ## Dependencies
 
