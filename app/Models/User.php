@@ -139,6 +139,15 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Where the user lands after login or registration: admins on the dashboard,
+     * members on the public home page.
+     */
+    public function homeUrl(): string
+    {
+        return $this->isAdmin() ? route('dashboard') : route('home');
+    }
+
+    /**
      * Check if the user is a member.
      */
     public function isMember(): bool

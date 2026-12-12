@@ -71,6 +71,16 @@ describe('role helper methods', function () {
     });
 })->group('models', 'user', 'unit');
 
+describe('homeUrl', function () {
+    it('sends each role to its home page', function (string $role, string $home) {
+        expect((new User(['role' => $role]))->homeUrl())->toBe(route($home));
+    })->with([
+        'master admin' => ['master_admin', 'dashboard'],
+        'admin' => ['admin', 'dashboard'],
+        'member' => ['member', 'home'],
+    ]);
+});
+
 describe('relationship methods', function () {
     it('has following relationship', function () {
         // Arrange: Create a user in-memory

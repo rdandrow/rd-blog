@@ -28,12 +28,6 @@ class RegisterResponse implements RegisterResponseContract
             return redirect('/login');
         }
 
-        // Redirect based on user role
-        if ($user->isMasterAdmin() || $user->isRegularAdmin()) {
-            return redirect('/admin/dashboard');
-        }
-
-        // Members redirect to home page
-        return redirect('/');
+        return redirect($user->homeUrl());
     }
 }
