@@ -233,6 +233,18 @@ Each finding lists the phase that fixes it.
       a random component (`Str::ulid()`, or `$file->hashName()`). → done: a ULID. The
       extension now comes from the file's content, because the browser's was kept, so an
       image named `page.html` would have been served as a web page.
+- [ ] **A post card whose image fails to load shows a blank box.** On `Blog.vue`
+      and `Welcome.vue`, the `<img>`'s `@error` handler hides the image, but the
+      placeholder is `v-if="!post.featured_image"`, so it only shows when the post
+      has no image at all. The seeded Unsplash image that no longer loads shows
+      this on `/blog` today. Show the placeholder when the image errors too. Found
+      by the code review of the prune-leftovers PR. → Phase 4
+- [ ] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
+      have `v-memo="[post.id, post.title, post.featured_image]"`, so a card doesn't
+      re-render when only its excerpt, tags, date, or reading time change while the
+      page stays mounted (a partial reload, for example). Drop the `v-memo` (a page
+      has a few dozen cards at most), or list every field the card shows. Found by
+      the same review. → Phase 4
 
 ### Over-engineering for a blog (prune)
 
@@ -377,12 +389,13 @@ Each finding lists the phase that fixes it.
       then add `pest --coverage --min=<that number>` as a floor, or set
       `coverage: none`. → done: `coverage: none`. A floor would be a new gate with
       no stated need, and the Phase 2 mutation check picks its own driver.
-- [ ] **The local coverage commands fail on thresholds nothing meets.**
-      `vite.config.ts` sets Vitest thresholds of 85% (80% for branches), but the
-      suite covers about 52% of lines, so `npm run test:coverage` always exits 1.
-      `composer test:coverage` has the same kind of floor (`--min=80`, not
-      measured). CI runs neither. Drop the thresholds, or set them to today's
-      numbers. Found in the audit of the prune-leftovers PR. → Phase 2
+- [x] **The local coverage commands failed on thresholds nothing met.**
+      `vite.config.ts` set Vitest thresholds of 85% (80% for branches), but the
+      suite covers about 52% of lines, so `npm run test:coverage` always exited 1.
+      `composer test:coverage` had the same kind of floor (`--min=80`, not
+      measured). CI runs neither. Found in the audit of the prune-leftovers PR.
+      → done: both floors are gone, for the same reason as the item above. The
+      commands still print their reports.
 - [x] **No PHP static analysis.** Larastan runs at level 5 in the `quality` check, as
       `composer analyse`. 74 errors at the start, 60 fixed, mostly by giving models
       their types. The other 14 were `HasBatchOperations`, and Phase 2 deleted them
