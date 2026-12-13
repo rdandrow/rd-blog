@@ -214,7 +214,19 @@ jobs:
               grep -E '^ +(Mutations|Score):' mutation.txt || echo "(no score line found; see the job log)"
               echo '```'
               echo
-              echo "UNTESTED means a test runs the line but nothing fails when it changes; UNCOVERED means no test runs it. TIMEOUT counts as caught, but a mutant can also time out because its tests are slow (the limit is the first suite run's time plus 20%), so treat a high timeout count with suspicion. The log has each mutant's diff."
+              # One line per mutant that survived, so the summary says where to look.
+              survivors=$(grep -E '^ +(UNTESTED|UNCOVERED|TIMEOUT) ' mutation.txt | sed -E 's/^ +//; s/ - ID: .*$//' || true)
+              if [ -n "$survivors" ]; then
+                echo "<details><summary>Mutants not killed by a failing test ($(printf '%s\n' "$survivors" | wc -l | tr -d ' '))</summary>"
+                echo
+                echo '```'
+                printf '%s\n' "$survivors" | head -n 300
+                echo '```'
+                echo
+                echo "</details>"
+                echo
+              fi
+              echo "UNTESTED means a test runs the line but nothing fails when it changes; UNCOVERED means no test runs it. Constants and property defaults (\`const\`, \`\$fillable\`, \`\$hidden\`) always show as UNCOVERED, because a coverage driver never counts a declaration as a line that ran; they lower the score but no test can change that. TIMEOUT counts as caught, but a mutant can also time out because its tests are slow (the limit is the first suite run's time plus 20%, or plus 5 seconds if that is more), so treat a high timeout count with suspicion. The log has each mutant's diff."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"

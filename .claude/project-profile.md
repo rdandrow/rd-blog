@@ -96,8 +96,13 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   ("With a mutation tool"). Untested mutants in `App\Policies`, `App\Http\Middleware`,
   or `App\Http\Controllers\Auth` block the PR. Elsewhere, judge each one. UNCOVERED
   lines the PR added need a test too; uncovered lines it didn't touch are
-  pre-existing, so note them and don't fix them in that PR. A high TIMEOUT count
-  means the score may be too high (see the summary's note), not that the tests are good.
+  pre-existing, so note them and don't fix them in that PR. The exception is a
+  declaration: a `const`, or a property default such as `$fillable` or `$hidden`.
+  Those always show as UNCOVERED, because a coverage driver never counts a
+  declaration as a line that ran, so Pest never runs a test against them. No test
+  changes that; skip them, and expect a model's score to be low because of them.
+  A high TIMEOUT count means the score may be too high (see the summary's note),
+  not that the tests are good.
 - **Test locations:** Pest feature tests (HTTP, auth, redirects: `actingAs`,
   `assertForbidden`) in `tests/Feature`; policies, services, and model logic in
   `tests/Unit`; Vitest in `tests/frontend`, mirroring the `resources/js` path; Pest

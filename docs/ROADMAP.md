@@ -420,7 +420,15 @@ Each finding lists the phase that fixes it.
       `mutation` job ran on real changes, list their scores and TIMEOUT counts, then
       decide: a `--min` (and `--ignore-min-score-on-zero-mutations`), whether to make
       `mutation` a required check, and, if timeouts were common, a longer limit or
-      no `--parallel`. → after 5 real runs
+      no `--parallel`. Constants and property defaults always count as UNCOVERED
+      (see the profile's **Mutation testing**), so a model's score is low however
+      good its tests are; a minimum has to allow for that, or the job has to stop
+      counting them. → after 5 real runs
+- [ ] **`User::hasPendingInvitation()` has no callers and no tests**, and
+      `User::hasInvitationExpired()` has two untested mutants (the missing
+      `invitation_sent_at` case and the exact 48-hour boundary). Found by the
+      `mutation` job's first real run. Delete the first or use it; add the two
+      tests. → Phase 2
 - [ ] **No browser tests in CI.** Add a few Playwright smoke tests for register, 2FA
       setup, and login. Both deferred 2FA issues only show up in a real browser.
       Groundwork is in place: `playwright.config.ts`, `tests/browser/` (including a
