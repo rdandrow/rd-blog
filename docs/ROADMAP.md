@@ -300,8 +300,9 @@ Each finding lists the phase that fixes it.
 - [x] **Dead page and layout:** `pages/Blog.vue` and `layouts/BlogLayout.vue`. No
       controller renders `Blog` (`/blog` renders `BlogSimple`), and only
       `tests/frontend/pages/Blog.test.ts` imports it. Delete all three, and check
-      whether `BlogSimple` should take the name. → done: deleted, and
-      `BlogSimple` is now `Blog`.
+      whether `BlogSimple` should take the name. → done: deleted, with the four
+      components only they used (`BlogHero`, `BlogFeatured`, `BlogGrid`,
+      `BlogCard`), and `BlogSimple` is now `Blog`.
 - [ ] **Starter-kit leftovers in the admin UI** (found with `browser-check`):
       `AppLogo.vue` says "Laravel Starter Kit", and the sidebar footer links go to
       the laravel/vue-starter-kit repo and its docs (`AppSidebar.vue`

@@ -41,7 +41,7 @@ new output against what the page should show.
 ## Frontend: Vitest (`tests/frontend`)
 
 Mirrors `resources/js`: `components/`, `composables/`, `pages/`. `setup.ts` mocks
-Inertia and the browser APIs jsdom lacks; [tests/frontend/README.md](../frontend/README.md)
+Inertia and the browser APIs happy-dom lacks; [tests/frontend/README.md](../frontend/README.md)
 covers it.
 
 ## Browser checks (`tests/browser`)
