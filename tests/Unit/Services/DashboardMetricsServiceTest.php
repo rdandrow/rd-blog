@@ -68,37 +68,48 @@ describe('DashboardMetricsService', function () {
             ->and($second['metricsByScope']['personal']['high_value_metrics']['published_posts'])->toBe(2);
     });
 
-    test('global metrics cache is invalidated when an author is deleted', function (string $store) {
-        // Deleting a user removes their posts by a database cascade, which fires no
-        // BlogPost events, so the User delete has to clear this cache itself.
+    test('global metrics cache is invalidated when an author is renamed or deleted', function (string $store, string $change) {
+        // Global metrics include author names, and deleting a user removes their posts
+        // by a database cascade that fires no BlogPost events, so these User changes
+        // have to clear this cache themselves.
         $path = sys_get_temp_dir().'/dashboard-cache-'.uniqid();
         config([
             'dashboard.cache.enabled' => true,
             'dashboard.cache.ttl_seconds' => 600,
             'cache.default' => $store,
-            'cache.stores.file.path' => $path,
         ]);
+        if ($store === 'file') {
+            config(['cache.stores.file.path' => $path]);
+        }
 
-        $masterAdmin = User::factory()->masterAdmin()->create();
-        $author = User::factory()->admin()->create();
+        try {
+            $masterAdmin = User::factory()->masterAdmin()->create();
+            $author = User::factory()->admin()->create(['name' => 'Old Name']);
 
-        BlogPost::factory()->create([
-            'user_id' => $author->id,
-            'is_published' => true,
-            'published_at' => now()->subDay(),
-        ]);
+            BlogPost::factory()->create([
+                'user_id' => $author->id,
+                'is_published' => true,
+                'published_at' => now()->subDay(),
+            ]);
 
-        $first = $this->service->getScopedMetricsForUser($masterAdmin);
+            $global = fn () => $this->service->getScopedMetricsForUser($masterAdmin)['metricsByScope']['global']['high_value_metrics'];
 
-        $author->delete();
+            expect($global()['published_posts'])->toBe(1)
+                ->and($global()['top_authors_by_published_posts_30d'][0]->name)->toBe('Old Name');
 
-        $second = $this->service->getScopedMetricsForUser($masterAdmin);
+            match ($change) {
+                'rename' => $author->update(['name' => 'New Name']),
+                'delete' => $author->delete(),
+            };
 
-        File::deleteDirectory($path);
-
-        expect($first['metricsByScope']['global']['high_value_metrics']['published_posts'])->toBe(1)
-            ->and($second['metricsByScope']['global']['high_value_metrics']['published_posts'])->toBe(0);
-    })->with(['array', 'file']);
+            match ($change) {
+                'rename' => expect($global()['top_authors_by_published_posts_30d'][0]->name)->toBe('New Name'),
+                'delete' => expect($global()['published_posts'])->toBe(0),
+            };
+        } finally {
+            File::deleteDirectory($path);
+        }
+    })->with(['array', 'file'])->with(['rename', 'delete']);
 
     test('scoped metrics caching is bypassed when ttl is zero', function () {
         config([

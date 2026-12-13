@@ -153,7 +153,7 @@ class BlogPost extends Model
         }
     }
 
-    public static function invalidateDashboardCache(): void
+    private static function invalidateDashboardCache(): void
     {
         try {
             app(DashboardMetricsService::class)->invalidateDashboardCache();

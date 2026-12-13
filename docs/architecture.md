@@ -118,10 +118,9 @@ new language, following `2026_02_16_000000`. The language name must match
   `CACHE_STORE=database`, keys are versioned (`blog:v{n}:...`), and the version
   lives under `blog:cache_version`.
 - **Invalidation:** saving or deleting a `BlogPost` flushes the tag or bumps the
-  version, and clears the dashboard cache. Renaming a `User` flushes or bumps
-  too (cached pages show author names), and deleting one also clears the
-  dashboard cache (their posts go by a database cascade that fires no `BlogPost`
-  events). Other user saves don't. A bump leaves old entries to expire.
+  version, and clears the dashboard cache. Renaming or deleting a `User` clears
+  both too: both caches show author names, and a user's posts go by a database
+  cascade that fires no `BlogPost` events. Other user saves don't. A bump leaves old entries to expire.
   `cache:clear` resets the version to 1, which is safe because it clears the
   entries too.
 - **Expiry:** one hour, but never past the next scheduled post's `published_at`.

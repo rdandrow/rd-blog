@@ -85,8 +85,8 @@ class DashboardSeeder extends Seeder
     }
 
     /**
-     * Enable 2FA for ~45% of all users to produce a meaningful adoption rate,
-     * picked from the users outside the login accounts.
+     * Enable 2FA for as many users as ~45% of those seeded so far (the invitation
+     * funnel adds more later), for a meaningful adoption rate.
      *
      * The values are encrypted the way Fortify stores them, and the login
      * accounts are never picked: nobody holds these secrets, so an account given

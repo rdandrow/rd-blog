@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Notifications\VerifyEmail;
+use App\Services\DashboardMetricsService;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -75,24 +76,26 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Cached blog pages show each post's author name, and deleting a user removes
-     * their posts by a database cascade that fires no BlogPost events. So a rename
-     * clears the blog cache, and a delete clears it and the dashboard cache, as a
-     * BlogPost delete would. Other saves (TrackLastActiveAt's, every few
-     * minutes per active user) leave it alone.
+     * The blog and dashboard caches both hold author names, and deleting a user
+     * removes their posts by a database cascade that fires no BlogPost events. So a
+     * rename or a delete clears both, as a BlogPost save or delete does. Other saves
+     * (TrackLastActiveAt's, every few minutes per active user) leave them alone.
      */
     protected static function booted(): void
     {
         static::updated(function (User $user) {
             if ($user->wasChanged('name')) {
-                BlogPost::invalidateBlogCache();
+                self::invalidateAuthorCaches();
             }
         });
 
-        static::deleted(function () {
-            BlogPost::invalidateBlogCache();
-            BlogPost::invalidateDashboardCache();
-        });
+        static::deleted(fn () => self::invalidateAuthorCaches());
+    }
+
+    private static function invalidateAuthorCaches(): void
+    {
+        BlogPost::invalidateBlogCache();
+        app(DashboardMetricsService::class)->invalidateDashboardCache();
     }
 
     /**
