@@ -265,12 +265,15 @@ Each finding lists the phase that fixes it.
       → done. Each claim kept in `docs/architecture.md` was checked against the
       code, and about ten that were false were dropped (for example, that Laravel
       doesn't use prepared statements, which matters under PgBouncer).
-- [ ] **The other long files in `tests/docs/`** (`FRONTEND_TESTING.md`,
+- [x] **The other long files in `tests/docs/`** (`FRONTEND_TESTING.md`,
       `PEST_BEST_PRACTICES.md`, `PHPUNIT_BEST_PRACTICES.md`, `VITEST_PLAN.md`, about
       3,500 lines). One describes PHPUnit, while the suite is Pest. Keep what the
       profile and kit skills don't already say, and delete the rest. Update what
       links to them: `tests/frontend/README.md` and the docblocks of
-      `MarkdownTableStructureTest` and `MarkdownCounterTest`. → Phase 2
+      `MarkdownTableStructureTest` and `MarkdownCounterTest`. → done: all four
+      are gone. The one repo fact they held that nothing else said (Pest groups)
+      is now in `tests/docs/README.md`, and `tests/frontend/README.md` is a short
+      guide to what `setup.ts` mocks.
 - [ ] Infection (`infection.json5`) is configured for PHPUnit, but the suite is Pest.
       Keep it only if it adds something over `pest --mutate`. The 0.35 bump is
       unverified: it couldn't run without a coverage driver, and PCOV is installed
@@ -294,23 +297,25 @@ Each finding lists the phase that fixes it.
 - [ ] `Admin/BlogPosts/Create.vue` (734) and `Edit.vue` (969): likely duplicates;
       extract one shared form component. → Phase 2
 - [ ] `Dashboard.vue` (775 lines): split into widgets. → Phase 2
-- [ ] **Dead page and layout:** `pages/Blog.vue` and `layouts/BlogLayout.vue`. No
+- [x] **Dead page and layout:** `pages/Blog.vue` and `layouts/BlogLayout.vue`. No
       controller renders `Blog` (`/blog` renders `BlogSimple`), and only
       `tests/frontend/pages/Blog.test.ts` imports it. Delete all three, and check
-      whether `BlogSimple` should take the name. → Phase 2
+      whether `BlogSimple` should take the name. → done: deleted, and
+      `BlogSimple` is now `Blog`.
 - [ ] **Starter-kit leftovers in the admin UI** (found with `browser-check`):
       `AppLogo.vue` says "Laravel Starter Kit", and the sidebar footer links go to
       the laravel/vue-starter-kit repo and its docs (`AppSidebar.vue`
       `footerNavItems`). `Welcome.vue` hardcodes "© 2025". → Phase 4
 - [ ] **The guest header is cramped at phone width** (390 px): "All Posts" and
       "Log in" wrap onto two lines (`browser-check` phone screenshots of `/`). → Phase 4
-- [ ] **The CSS build depends on local cache.** `resources/css/app.css` has
+- [x] **The CSS build depends on local cache.** `resources/css/app.css` has
       `@source '../../storage/framework/views/*.php'`, so Tailwind scans whatever
       compiled Blade views happen to exist, including Laravel's exception pages
       after a test run. On 2026-11-27, two builds of the same commit differed by
       about 12 KB and 180 selectors. Drop that line (the app's markup is Vue, and
       the pagination views are already a direct `@source`), then confirm with a
-      clean build that no used class goes missing. → Phase 2
+      clean build that no used class goes missing. → done: a clean build without
+      the line is byte-identical to a clean build with it.
 
 ### Dependencies
 

@@ -8,8 +8,7 @@
  *
  * Note: The actual markdown-to-HTML rendering is done by markdown-it
  * in JavaScript. These tests verify expected markdown structure and
- * server-side markdown preparation. For full frontend rendering tests,
- * see FRONTEND_TESTING.md for Vitest examples.
+ * server-side markdown preparation. The Vitest tests are in tests/frontend.
  */
 describe('Markdown Table Syntax', function () {
     it('validates basic table structure with headers and rows', function () {

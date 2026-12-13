@@ -8,7 +8,7 @@
  *
  * Note: The actual counting is done in Vue computed properties in JavaScript.
  * These tests verify the expected behavior and logic patterns.
- * For full frontend testing, see FRONTEND_TESTING.md for Vitest examples.
+ * The Vitest tests are in tests/frontend.
  */
 describe('Character Count Logic', function () {
     it('counts characters in simple text correctly', function () {

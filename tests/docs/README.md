@@ -31,6 +31,10 @@ helpers are in `tests/Traits/`. Use the `createTest*` helpers for users: they ad
 confirmed 2FA (`->withTwoFactor()`), which every route behind `ensure.2fa` needs. A
 bare `User::factory()` user has none and is redirected to 2FA setup.
 
+Most tests also carry Pest groups (`->group('blog-posts', 'admin')`) that cut
+across directories, so `vendor/bin/pest --group=comments` runs every comment test.
+`vendor/bin/pest --list-groups` lists them.
+
 Snapshots live in `tests/.pest/snapshots`. Never update one without checking the
 new output against what the page should show.
 
