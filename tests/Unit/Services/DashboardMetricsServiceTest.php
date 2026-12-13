@@ -7,6 +7,7 @@ use App\Services\DashboardMetricsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -66,6 +67,38 @@ describe('DashboardMetricsService', function () {
         expect($first['metricsByScope']['personal']['high_value_metrics']['published_posts'])->toBe(1)
             ->and($second['metricsByScope']['personal']['high_value_metrics']['published_posts'])->toBe(2);
     });
+
+    test('global metrics cache is invalidated when an author is deleted', function (string $store) {
+        // Deleting a user removes their posts by a database cascade, which fires no
+        // BlogPost events, so the User delete has to clear this cache itself.
+        $path = sys_get_temp_dir().'/dashboard-cache-'.uniqid();
+        config([
+            'dashboard.cache.enabled' => true,
+            'dashboard.cache.ttl_seconds' => 600,
+            'cache.default' => $store,
+            'cache.stores.file.path' => $path,
+        ]);
+
+        $masterAdmin = User::factory()->masterAdmin()->create();
+        $author = User::factory()->admin()->create();
+
+        BlogPost::factory()->create([
+            'user_id' => $author->id,
+            'is_published' => true,
+            'published_at' => now()->subDay(),
+        ]);
+
+        $first = $this->service->getScopedMetricsForUser($masterAdmin);
+
+        $author->delete();
+
+        $second = $this->service->getScopedMetricsForUser($masterAdmin);
+
+        File::deleteDirectory($path);
+
+        expect($first['metricsByScope']['global']['high_value_metrics']['published_posts'])->toBe(1)
+            ->and($second['metricsByScope']['global']['high_value_metrics']['published_posts'])->toBe(0);
+    })->with(['array', 'file']);
 
     test('scoped metrics caching is bypassed when ttl is zero', function () {
         config([
