@@ -28,6 +28,6 @@ class RegisterResponse implements RegisterResponseContract
             return redirect('/login');
         }
 
-        return redirect($user->homeUrl());
+        return redirect()->intended($user->homeUrl());
     }
 }

@@ -137,6 +137,10 @@ new language, following `2026_02_16_000000`. The language name must match
 | `DASHBOARD_CACHE_WARM_ENABLED` | `true` | the scheduler re-warms the cache every 5 minutes |
 | `DASHBOARD_VIEWS_RETENTION_DAYS` | unset (keep all) | the scheduler deletes older `blog_post_views` rows daily |
 
+A `BlogPost` save or delete, and a `User` rename or delete, clear the dashboard
+cache at once. Other user changes (new users and invitations, 2FA confirmed or
+disabled, invitation cleanup) show up when the cache expires.
+
 Pruning views lowers the lifetime totals the dashboard shows, which is why it's
 off by default. View tracking is best-effort: a failure is logged and never breaks
 the page. Crawlers, `HEAD` requests, and prefetches aren't counted. Active-user

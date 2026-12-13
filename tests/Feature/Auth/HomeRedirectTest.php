@@ -4,7 +4,7 @@
  * Role-based home redirect after login and registration.
  *
  * Admins (master and regular) land on the admin dashboard; members land on the
- * public home page. LoginResponse honours an intended URL; RegisterResponse does not.
+ * public home page. Both honour an intended URL.
  */
 
 use App\Http\Responses\LoginResponse;
@@ -50,9 +50,15 @@ it('honours the intended URL after login', function (string $role) {
 })->with(['master_admin', 'admin', 'member'])->group('auth', 'login');
 
 it('sends a user home by role after registration', function (string $role, string $home) {
-    session()->put('url.intended', url('/blog'));
-
     $response = (new RegisterResponse)->toResponse(homeRedirectRequest(userWithRole($role)));
 
     expect($response->getTargetUrl())->toBe(route($home));
 })->with('roles and homes')->group('auth', 'registration');
+
+it('honours the intended URL after registration', function (string $role) {
+    session()->put('url.intended', url('/blog'));
+
+    $response = (new RegisterResponse)->toResponse(homeRedirectRequest(userWithRole($role)));
+
+    expect($response->getTargetUrl())->toBe(url('/blog'));
+})->with(['master_admin', 'admin', 'member'])->group('auth', 'registration');
