@@ -18,7 +18,6 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
-        "infection/infection": "^0.35.12",
         "larastan/larastan": "^3.16",
         "laravel/pail": "^1.2.2",
         "laravel/pint": "^1.32",
@@ -103,7 +102,6 @@
         "preferred-install": "dist",
         "sort-packages": true,
         "allow-plugins": {
-            "infection/extension-installer": false,
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
         }

@@ -103,3 +103,130 @@ jobs:
         run: npm run test:run
         env:
           LARAVEL_BYPASS_ENV_CHECK: 1
+
+  # Mutation testing of the PHP classes a PR changes, so a PR can't add code its
+  # tests don't pin down. Report only: surviving mutants never fail it (there is
+  # no --min), and it isn't a required check. The score goes in the job summary.
+  mutation:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    # A PR that touches many classes can create thousands of mutants.
+    timeout-minutes: 30
+
+    env:
+      DB_USERNAME: ${{ secrets.DB_TEST_USERNAME || 'rd_blog_user' }}
+      DB_PASSWORD: ${{ secrets.DB_TEST_PASSWORD || 'secret' }}
+      DB_DATABASE: ${{ secrets.DB_TEST_DATABASE || 'rd_blog_test' }}
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ${{ secrets.DB_TEST_USERNAME || 'rd_blog_user' }}
+          POSTGRES_PASSWORD: ${{ secrets.DB_TEST_PASSWORD || 'secret' }}
+          POSTGRES_DB: ${{ secrets.DB_TEST_DATABASE || 'rd_blog_test' }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # The diff against the PR's base needs its history.
+          fetch-depth: 0
+
+      - name: List Changed PHP Files
+        id: changed
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        # Added, modified, or renamed files under app/; deleted ones have nothing
+        # to mutate. Comma-separated, which is what --path takes.
+        run: |
+          paths=$(git -c core.quotePath=false diff --name-only --diff-filter=d "origin/${BASE_REF}...HEAD" -- 'app/*.php' | paste -sd, -)
+          echo "paths=${paths}" >> "$GITHUB_OUTPUT"
+          if [ -z "$paths" ]; then
+            echo "No PHP files under app/ changed, so there is nothing to mutate." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Setup PHP
+        if: steps.changed.outputs.paths != ''
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.4
+          extensions: pdo, pdo_pgsql, pgsql
+          tools: composer:v2
+          # pest --mutate needs a coverage driver to know which tests reach each line.
+          coverage: pcov
+
+      - name: Setup Node
+        if: steps.changed.outputs.paths != ''
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Node Dependencies
+        if: steps.changed.outputs.paths != ''
+        run: npm ci
+
+      - name: Install Dependencies
+        if: steps.changed.outputs.paths != ''
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Prepare Environment
+        if: steps.changed.outputs.paths != ''
+        run: |
+          {
+            cat .env.example
+            echo "DB_DATABASE=${{ env.DB_DATABASE }}"
+            echo "DB_USERNAME=${{ env.DB_USERNAME }}"
+            echo "DB_PASSWORD=${{ env.DB_PASSWORD }}"
+          } > .env
+          php artisan config:clear
+          php artisan key:generate
+
+      - name: Build Assets
+        if: steps.changed.outputs.paths != ''
+        run: npm run build
+
+      - name: Mutate Changed Classes
+        if: steps.changed.outputs.paths != ''
+        env:
+          PATHS: ${{ steps.changed.outputs.paths }}
+        run: |
+          rc=0
+          ./vendor/bin/pest --mutate --parallel --path="$PATHS" --colors=never > mutation.txt 2>&1 || rc=$?
+          cat mutation.txt
+          {
+            echo "### Mutation testing of the changed classes"
+            echo
+            echo "Files: \`${PATHS//,/\`, \`}\`"
+            echo
+            if [ "$rc" -ne 0 ]; then
+              echo "The run failed (exit $rc) before scoring; see the job log. If the \`ci\` job failed too, fix that first."
+            else
+              echo '```'
+              grep -E '^ +(Mutations|Score):' mutation.txt || echo "(no score line found; see the job log)"
+              echo '```'
+              echo
+              # One line per mutant that survived, so the summary says where to look.
+              survivors=$(grep -E '^ +(UNTESTED|UNCOVERED|TIMEOUT) ' mutation.txt | sed -E 's/^ +//; s/ - ID: .*$//' || true)
+              if [ -n "$survivors" ]; then
+                echo "<details><summary>Mutants not killed by a failing test ($(printf '%s\n' "$survivors" | wc -l | tr -d ' '))</summary>"
+                echo
+                echo '```'
+                printf '%s\n' "$survivors" | head -n 300
+                echo '```'
+                echo
+                echo "</details>"
+                echo
+              fi
+              echo "UNTESTED means a test runs the line but nothing fails when it changes; UNCOVERED means no test runs it. Constants and property defaults (\`const\`, \`\$fillable\`, \`\$hidden\`) always show as UNCOVERED, because a coverage driver never counts a declaration as a line that ran; they lower the score but no test can change that. TIMEOUT counts as caught, but a mutant can also time out because its tests are slow (the limit is the first suite run's time plus 20%, or plus 5 seconds if that is more), so treat a high timeout count with suspicion. The log has each mutant's diff."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"

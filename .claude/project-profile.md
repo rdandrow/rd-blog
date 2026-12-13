@@ -83,10 +83,26 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   (for example after a PHP minor upgrade, which changes the extension directory),
   reinstall with `CPPFLAGS="-I$(brew --prefix pcre2)/include" pecl install pcov`;
   without that flag the build fails on `pcre2.h`. Local PHP is 8.5 while CI uses
-  8.4. CI has no driver (`coverage: none`). Infection is also installed
-  (`infection.json5`: Unit suite only, `minMsi` 70) but configured with
-  `testFramework: phpunit` while the tests are Pest. Confirm it runs before relying on
-  it; whether to keep it is a roadmap Phase 2 item.
+  8.4. One file or several: `--path=app/Models/User.php,app/Policies` (comma-separated
+  files or directories, no `--class` needed). In CI, the `mutation` job in `tests.yml`
+  runs that on the `app/` PHP files a PR adds or changes, with PCOV, and writes the
+  score to the job summary. It only reports: no `--min`, not a required check, and
+  surviving mutants exit 0. The `ci` job still has `coverage: none`. Infection was
+  removed in Phase 2 in favour of `pest --mutate`.
+  **Acting on the score:** when a PR's `mutation` summary lists UNTESTED mutants in
+  classes the PR changed, each one needs a test that kills it, or a reason in the PR
+  that it's equivalent (no input could tell it from the original; often the fix is to
+  delete the dead code). Triage them with `kit-testing:review-tests`' `mutation.md`
+  ("With a mutation tool"). Untested mutants in `App\Policies`, `App\Http\Middleware`,
+  or `App\Http\Controllers\Auth` block the PR. Elsewhere, judge each one. UNCOVERED
+  lines the PR added need a test too; uncovered lines it didn't touch are
+  pre-existing, so note them and don't fix them in that PR. The exception is a
+  declaration: a `const`, or a property default such as `$fillable` or `$hidden`.
+  Those always show as UNCOVERED, because a coverage driver never counts a
+  declaration as a line that ran, so Pest never runs a test against them. No test
+  changes that; skip them, and expect a model's score to be low because of them.
+  A high TIMEOUT count means the score may be too high (see the summary's note),
+  not that the tests are good.
 - **Test locations:** Pest feature tests (HTTP, auth, redirects: `actingAs`,
   `assertForbidden`) in `tests/Feature`; policies, services, and model logic in
   `tests/Unit`; Vitest in `tests/frontend`, mirroring the `resources/js` path; Pest
@@ -214,7 +230,8 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 - **Workflows:** `.github/workflows/lint.yml` (job `quality`: Pint, Prettier, ESLint,
   Wayfinder generate, type check, PHPStan; job `audit`: `composer audit` and `npm audit`,
   which never fail the job, so read its log) and `.github/workflows/tests.yml` (job `ci`: Postgres
-  16 service, migrations, FTS language check, build, Pest, Vitest).
+  16 service, migrations, FTS language check, build, Pest, Vitest; job `mutation`, PRs
+  only: `pest --mutate` on the changed `app/` files, report-only, not required).
 - **Required checks:** `quality` and `ci`, enforced on `develop` by the ruleset
   "develop: require CI": PR required, both checks green **and the branch up to date**
   with `develop`, no force-push or deletion, no bypass (the owner too). A stale
