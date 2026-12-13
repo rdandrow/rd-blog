@@ -513,6 +513,70 @@ describe('BlogPostService Caching', function () {
         });
     });
 
+    describe('User changes', function () {
+        // Both invalidation paths: tags (array) and versioned keys (file). The file store
+        // gets a directory of its own; see Versioned Cache Keys.
+        beforeEach(function () {
+            $this->fileCachePath = sys_get_temp_dir().'/blog-cache-'.uniqid();
+            config(['cache.stores.file.path' => $this->fileCachePath]);
+        });
+
+        afterEach(function () {
+            File::deleteDirectory($this->fileCachePath);
+        });
+
+        dataset('cache stores', ['array', 'file']);
+
+        function primeAuthorCache(BlogPostService $service, string $store): User
+        {
+            config(['cache.default' => $store]);
+            Cache::flush();
+
+            $author = User::factory()->create(['name' => 'Old Name']);
+            BlogPost::factory()->create([
+                'user_id' => $author->id,
+                'is_published' => true,
+                'is_featured' => false,
+                'published_at' => now()->subDay(),
+            ]);
+
+            expect($service->getRecentPosts()->first()->author->name)->toBe('Old Name')
+                ->and($service->getAvailableAuthors()->pluck('name')->all())->toBe(['Old Name']);
+
+            return $author;
+        }
+
+        it('shows an author\'s new name as soon as they are renamed', function (string $store) {
+            $author = primeAuthorCache($this->service, $store);
+
+            $author->update(['name' => 'New Name']);
+
+            expect($this->service->getRecentPosts()->first()->author->name)->toBe('New Name')
+                ->and($this->service->getAvailableAuthors()->pluck('name')->all())->toBe(['New Name']);
+        })->with('cache stores');
+
+        it('drops a deleted author and their posts at once', function (string $store) {
+            $author = primeAuthorCache($this->service, $store);
+
+            $author->delete();
+
+            expect($this->service->getRecentPosts())->toBeEmpty()
+                ->and($this->service->getAvailableAuthors())->toBeEmpty();
+        })->with('cache stores');
+
+        it('keeps the cache when a user save leaves the name alone', function (string $store) {
+            $author = primeAuthorCache($this->service, $store);
+
+            // Change the name behind the model's back, then save something else, as
+            // TrackLastActiveAt does on every throttled request. The cached name stays.
+            DB::table('users')->where('id', $author->id)->update(['name' => 'Changed In DB']);
+            $author->last_active_at = now();
+            $author->save();
+
+            expect($this->service->getRecentPosts()->first()->author->name)->toBe('Old Name');
+        })->with('cache stores');
+    });
+
     describe('Cache Performance', function () {
         it('reduces database queries with caching', function () {
             $author = User::factory()->create();

@@ -75,6 +75,23 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Cached blog pages show each post's author name, and deleting a user removes
+     * their posts by a database cascade that fires no BlogPost events. So a rename or
+     * a delete clears the blog cache. Other saves (TrackLastActiveAt's, every few
+     * minutes per active user) leave it alone.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (User $user) {
+            if ($user->wasChanged('name')) {
+                BlogPost::invalidateBlogCache();
+            }
+        });
+
+        static::deleted(fn () => BlogPost::invalidateBlogCache());
+    }
+
+    /**
      * Email a link that verifies this user's current address.
      */
     public function sendEmailVerificationNotification(): void

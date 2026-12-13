@@ -118,17 +118,15 @@ new language, following `2026_02_16_000000`. The language name must match
   `CACHE_STORE=database`, keys are versioned (`blog:v{n}:...`), and the version
   lives under `blog:cache_version`.
 - **Invalidation:** saving or deleting a `BlogPost` flushes the tag or bumps the
-  version, and clears the dashboard cache. A bump leaves old entries to expire.
+  version, and clears the dashboard cache. Renaming or deleting a `User` flushes
+  or bumps too (cached pages show author names, and a user's posts go by a
+  database cascade that fires no `BlogPost` events). Other user saves don't. A bump leaves old entries to expire.
   `cache:clear` resets the version to 1, which is safe because it clears the
   entries too.
 - **Expiry:** one hour, but never past the next scheduled post's `published_at`.
   No event fires when a post goes live, so the cache has to expire then.
 - **Failure:** if the cache backend errors, the app logs a warning and queries the
   database directly.
-- **Known gap:** renaming or deleting a user doesn't invalidate the blog cache.
-  Deleting a user removes their posts through a database cascade, which fires no
-  model events. Stale names or removed posts can show for up to an hour (see
-  `docs/ROADMAP.md`).
 
 ### Admin dashboard (`config/dashboard.php`)
 

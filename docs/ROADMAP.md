@@ -120,10 +120,11 @@ Each finding lists the phase that fixes it.
       managed host. Nothing uses the extension any more. Have it created on the
       host, or decide how to get past the migration, once the hosting is known.
       Found in the Phase 2 docs audit. → before deploying
-- [ ] **Renaming or deleting a user leaves the blog cache stale.** Only `BlogPost`
+- [x] **Renaming or deleting a user leaves the blog cache stale.** Only `BlogPost`
       save and delete events invalidate it. Deleting a user removes their posts by
       a database cascade, which fires no model events, so their posts and old name
-      can show for up to an hour. Found in the Phase 2 docs audit. → Phase 2
+      can show for up to an hour. Found in the Phase 2 docs audit. → done:
+      `User::booted()` clears it on a name change or a delete.
 - [x] **Role-based home redirect is copied in three places** (`LoginResponse`,
       `RegisterResponse`, `RegisterController::homeFor`). Extract it once. → done:
       `User::homeUrl()`.
