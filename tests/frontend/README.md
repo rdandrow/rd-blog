@@ -3,8 +3,11 @@
 Vitest with `@vue/test-utils` and Testing Library, in a `happy-dom` environment
 (the `test` block of `vite.config.ts`). The layout mirrors `resources/js`:
 `components/`, `composables/`, `pages/`. Commands are in
-[CLAUDE.md](../../CLAUDE.md); `npm test` watches, `npm run test:ui` opens the UI, and
-`npm run test:coverage` reports coverage locally (no threshold is enforced).
+[CLAUDE.md](../../CLAUDE.md); `npm test` watches and `npm run test:ui` opens the UI.
+`npm run test:coverage` prints a coverage report and then exits 1: `vite.config.ts`
+sets thresholds (85% of lines, functions, and statements, 80% of branches) that the
+suite is far below (about 52% of lines). CI doesn't run it, so read the report and
+ignore the exit code.
 
 ## What `setup.ts` already does
 

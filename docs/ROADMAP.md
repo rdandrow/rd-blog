@@ -377,6 +377,12 @@ Each finding lists the phase that fixes it.
       then add `pest --coverage --min=<that number>` as a floor, or set
       `coverage: none`. → done: `coverage: none`. A floor would be a new gate with
       no stated need, and the Phase 2 mutation check picks its own driver.
+- [ ] **The local coverage commands fail on thresholds nothing meets.**
+      `vite.config.ts` sets Vitest thresholds of 85% (80% for branches), but the
+      suite covers about 52% of lines, so `npm run test:coverage` always exits 1.
+      `composer test:coverage` has the same kind of floor (`--min=80`, not
+      measured). CI runs neither. Drop the thresholds, or set them to today's
+      numbers. Found in the audit of the prune-leftovers PR. → Phase 2
 - [x] **No PHP static analysis.** Larastan runs at level 5 in the `quality` check, as
       `composer analyse`. 74 errors at the start, 60 fixed, mostly by giving models
       their types. The other 14 were `HasBatchOperations`, and Phase 2 deleted them
