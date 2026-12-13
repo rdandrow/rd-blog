@@ -233,6 +233,18 @@ Each finding lists the phase that fixes it.
       a random component (`Str::ulid()`, or `$file->hashName()`). → done: a ULID. The
       extension now comes from the file's content, because the browser's was kept, so an
       image named `page.html` would have been served as a web page.
+- [ ] **A post card whose image fails to load shows a blank box.** On `Blog.vue`
+      and `Welcome.vue`, the `<img>`'s `@error` handler hides the image, but the
+      placeholder is `v-if="!post.featured_image"`, so it only shows when the post
+      has no image at all. The seeded Unsplash image that no longer loads shows
+      this on `/blog` today. Show the placeholder when the image errors too. Found
+      by the code review of the prune-leftovers PR. → Phase 4
+- [ ] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
+      have `v-memo="[post.id, post.title, post.featured_image]"`, so a card doesn't
+      re-render when only its excerpt, tags, date, or reading time change while the
+      page stays mounted (a partial reload, for example). Drop the `v-memo` (a page
+      has a few dozen cards at most), or list every field the card shows. Found by
+      the same review. → Phase 4
 
 ### Over-engineering for a blog (prune)
 
@@ -265,12 +277,15 @@ Each finding lists the phase that fixes it.
       → done. Each claim kept in `docs/architecture.md` was checked against the
       code, and about ten that were false were dropped (for example, that Laravel
       doesn't use prepared statements, which matters under PgBouncer).
-- [ ] **The other long files in `tests/docs/`** (`FRONTEND_TESTING.md`,
+- [x] **The other long files in `tests/docs/`** (`FRONTEND_TESTING.md`,
       `PEST_BEST_PRACTICES.md`, `PHPUNIT_BEST_PRACTICES.md`, `VITEST_PLAN.md`, about
       3,500 lines). One describes PHPUnit, while the suite is Pest. Keep what the
       profile and kit skills don't already say, and delete the rest. Update what
       links to them: `tests/frontend/README.md` and the docblocks of
-      `MarkdownTableStructureTest` and `MarkdownCounterTest`. → Phase 2
+      `MarkdownTableStructureTest` and `MarkdownCounterTest`. → done: all four
+      are gone. The one repo fact they held that nothing else said (Pest groups)
+      is now in `tests/docs/README.md`, and `tests/frontend/README.md` is a short
+      guide to what `setup.ts` mocks.
 - [ ] Infection (`infection.json5`) is configured for PHPUnit, but the suite is Pest.
       Keep it only if it adds something over `pest --mutate`. The 0.35 bump is
       unverified: it couldn't run without a coverage driver, and PCOV is installed
@@ -294,23 +309,26 @@ Each finding lists the phase that fixes it.
 - [ ] `Admin/BlogPosts/Create.vue` (734) and `Edit.vue` (969): likely duplicates;
       extract one shared form component. → Phase 2
 - [ ] `Dashboard.vue` (775 lines): split into widgets. → Phase 2
-- [ ] **Dead page and layout:** `pages/Blog.vue` and `layouts/BlogLayout.vue`. No
+- [x] **Dead page and layout:** `pages/Blog.vue` and `layouts/BlogLayout.vue`. No
       controller renders `Blog` (`/blog` renders `BlogSimple`), and only
       `tests/frontend/pages/Blog.test.ts` imports it. Delete all three, and check
-      whether `BlogSimple` should take the name. → Phase 2
+      whether `BlogSimple` should take the name. → done: deleted, with the four
+      components only they used (`BlogHero`, `BlogFeatured`, `BlogGrid`,
+      `BlogCard`), and `BlogSimple` is now `Blog`.
 - [ ] **Starter-kit leftovers in the admin UI** (found with `browser-check`):
       `AppLogo.vue` says "Laravel Starter Kit", and the sidebar footer links go to
       the laravel/vue-starter-kit repo and its docs (`AppSidebar.vue`
       `footerNavItems`). `Welcome.vue` hardcodes "© 2025". → Phase 4
 - [ ] **The guest header is cramped at phone width** (390 px): "All Posts" and
       "Log in" wrap onto two lines (`browser-check` phone screenshots of `/`). → Phase 4
-- [ ] **The CSS build depends on local cache.** `resources/css/app.css` has
+- [x] **The CSS build depends on local cache.** `resources/css/app.css` has
       `@source '../../storage/framework/views/*.php'`, so Tailwind scans whatever
       compiled Blade views happen to exist, including Laravel's exception pages
       after a test run. On 2026-11-27, two builds of the same commit differed by
       about 12 KB and 180 selectors. Drop that line (the app's markup is Vue, and
       the pagination views are already a direct `@source`), then confirm with a
-      clean build that no used class goes missing. → Phase 2
+      clean build that no used class goes missing. → done: a clean build without
+      the line is byte-identical to a clean build with it.
 
 ### Dependencies
 
@@ -371,6 +389,13 @@ Each finding lists the phase that fixes it.
       then add `pest --coverage --min=<that number>` as a floor, or set
       `coverage: none`. → done: `coverage: none`. A floor would be a new gate with
       no stated need, and the Phase 2 mutation check picks its own driver.
+- [x] **The local coverage commands failed on thresholds nothing met.**
+      `vite.config.ts` set Vitest thresholds of 85% (80% for branches), but the
+      suite covers about 52% of lines, so `npm run test:coverage` always exited 1.
+      `composer test:coverage` had the same kind of floor (`--min=80`, not
+      measured). CI runs neither. Found in the audit of the prune-leftovers PR.
+      → done: both floors are gone, for the same reason as the item above. The
+      commands still print their reports.
 - [x] **No PHP static analysis.** Larastan runs at level 5 in the `quality` check, as
       `composer analyse`. 74 errors at the start, 60 fixed, mostly by giving models
       their types. The other 14 were `HasBatchOperations`, and Phase 2 deleted them

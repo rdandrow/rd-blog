@@ -1,156 +1,28 @@
-# Frontend Tests
+# Frontend tests
 
-This directory contains frontend tests using Vitest, @vue/test-utils, and Testing Library.
+Vitest with `@vue/test-utils` and Testing Library, in a `happy-dom` environment
+(the `test` block of `vite.config.ts`). The layout mirrors `resources/js`:
+`components/`, `composables/`, `pages/`. Commands are in
+[CLAUDE.md](../../CLAUDE.md); `npm test` watches, `npm run test:ui` opens the UI, and
+`npm run test:coverage` reports coverage locally (no threshold is enforced, and CI
+doesn't run it).
 
-## Structure
+## What `setup.ts` already does
 
-```
-tests/frontend/
-├── setup.ts              # Test environment setup (localStorage, Inertia mocks, etc.)
-├── setup.test.ts         # Verify test setup works correctly
-├── components/           # Tests for Vue components
-├── composables/          # Tests for Vue composables
-└── pages/                # Tests for Inertia pages
-```
+- Replaces `localStorage` and `sessionStorage` with one in-memory store.
+- Mocks `@inertiajs/vue3`'s `router` (`get`, `post`, `put`, `patch`, `delete`,
+  `reload`, `visit`, `on`) and `usePage()`, which returns an admin user. That
+  `usePage` is a plain function, not a spy, so `vi.mocked(usePage).mockReturnValue()`
+  fails on it. A page that needs other props mocks `@inertiajs/vue3` again in its
+  own file, with `usePage: vi.fn()` (see `pages/Blog.test.ts`).
+- Adds a `csrf-token` meta tag and a `window.matchMedia` that never matches.
+- **Silences `console.warn` and `console.error`.** Vue's warnings (a missing prop,
+  an unknown component) don't show up in test output. When a test misbehaves for
+  no visible reason, spy on them to see what Vue said.
 
-## Running Tests
+`vite.config.ts` restores mocks, stubbed env vars, and stubbed globals after each
+test, so a test doesn't need its own cleanup for those. Every test must still pass
+alone and under `--sequence.shuffle`.
 
-```bash
-# Run tests in watch mode (development)
-npm test
-
-# Run tests once (CI)
-npm run test:run
-
-# Run tests with UI
-npm run test:ui
-
-# Run tests with coverage report
-npm run test:coverage
-```
-
-## Coverage Targets
-
-- **Composables & Utils**: 95-100%
-- **Admin Features**: 90-95%
-- **Auth & Security**: 90-95%
-- **Shared Components**: 85-90%
-- **Public Pages**: 80-85%
-- **Overall Project**: 85% minimum, 90% target
-
-## Writing Tests
-
-### Composables
-
-Test composables in isolation:
-
-```typescript
-import { describe, it, expect, beforeEach } from 'vitest';
-import { useYourComposable } from '@/composables/useYourComposable';
-import { ref } from 'vue';
-
-describe('useYourComposable', () => {
-    beforeEach(() => {
-        // Reset state
-    });
-
-    it('should do something', () => {
-        const result = useYourComposable();
-        expect(result).toBeDefined();
-    });
-});
-```
-
-### Components
-
-Test components using @vue/test-utils:
-
-```typescript
-import { describe, it, expect } from 'vitest';
-import { mount } from '@vue/test-utils';
-import YourComponent from '@/components/YourComponent.vue';
-
-describe('YourComponent', () => {
-    it('should render correctly', () => {
-        const wrapper = mount(YourComponent, {
-            props: {
-                // your props
-            },
-        });
-
-        expect(wrapper.text()).toContain('Expected text');
-    });
-
-    it('should emit events', async () => {
-        const wrapper = mount(YourComponent);
-
-        await wrapper.find('button').trigger('click');
-
-        expect(wrapper.emitted('eventName')).toBeTruthy();
-    });
-});
-```
-
-## Best Practices
-
-- Use `describe()` blocks to group related tests
-- Use descriptive test names that explain the behavior
-- Follow Arrange-Act-Assert pattern
-- Clean up after each test with `beforeEach()` / `afterEach()`
-- Test behavior, not implementation
-- Mock external dependencies
-- Use `vi.useFakeTimers()` for time-dependent tests
-- Always restore mocks with `vi.restoreAllMocks()`
-
-## Mocking
-
-### Inertia Router
-
-Already mocked in `setup.ts`. Use like:
-
-```typescript
-import { router } from '@inertiajs/vue3';
-import { vi } from 'vitest';
-
-// Verify router was called
-expect(router.post).toHaveBeenCalledWith('/url', { data: 'value' });
-```
-
-### localStorage
-
-Already mocked in `setup.ts`. Use normally:
-
-```typescript
-localStorage.setItem('key', 'value');
-expect(localStorage.getItem('key')).toBe('value');
-```
-
-### Fetch/API calls
-
-Mock globally or per-test:
-
-```typescript
-global.fetch = vi.fn().mockResolvedValue({
-    ok: true,
-    json: async () => ({ success: true }),
-});
-```
-
-## Debugging
-
-- Use `test.only()` to run a single test
-- Use `test.skip()` to skip tests
-- Add `console.log()` in tests (they're not suppressed)
-- Run with UI: `npm run test:ui` for interactive debugging
-- Use debugger: Add `debugger` statement in test or source
-
-## CI Integration
-
-Tests run in CI via `npm run test:run`, without coverage. The coverage targets
-above are goals, not enforced thresholds: `npm run test:coverage` reports
-coverage locally, and `vite.config.ts` sets no minimum.
-
-## Documentation
-
-See [FRONTEND_TESTING.md](../docs/FRONTEND_TESTING.md) for detailed testing examples.
-See [../docs/VITEST_PLAN.md](../docs/VITEST_PLAN.md) for comprehensive Vitest best practices.
+The traps that have caused flaky tests here (time zones, order dependence) are in
+the **Test** section of [.claude/project-profile.md](../../.claude/project-profile.md).

@@ -150,7 +150,7 @@ describe('Blog Index (Listing)', function () {
     it('allows guests to view blog list page', function () {
         $response = $this->get(route('blog'));
 
-        expect($response)->toBeSuccessfulInertiaResponse('BlogSimple');
+        expect($response)->toBeSuccessfulInertiaResponse('Blog');
     })->group('public', 'guest', 'blog-list');
 
     it('allows authenticated users to view blog list page', function () {
@@ -158,7 +158,7 @@ describe('Blog Index (Listing)', function () {
 
         $response = $this->actingAs($user)->get(route('blog'));
 
-        expect($response)->toBeSuccessfulInertiaResponse('BlogSimple');
+        expect($response)->toBeSuccessfulInertiaResponse('Blog');
     })->group('public', 'authenticated', 'blog-list');
 
     it('displays all published posts', function () {
@@ -808,7 +808,7 @@ describe('Edge Cases', function () {
     it('handles empty blog with no posts on blog list', function () {
         $response = $this->get(route('blog'));
 
-        expect($response)->toBeSuccessfulInertiaResponse('BlogSimple')
+        expect($response)->toBeSuccessfulInertiaResponse('Blog')
             ->and($response)->assertInertia(fn ($page) => $page
             ->has('posts.data', 0)
             ->has('featured_posts', 0)
