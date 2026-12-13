@@ -89,6 +89,15 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   score to the job summary. It only reports: no `--min`, not a required check, and
   surviving mutants exit 0. The `ci` job still has `coverage: none`. Infection was
   removed in Phase 2 in favour of `pest --mutate`.
+  **Acting on the score:** when a PR's `mutation` summary lists UNTESTED mutants in
+  classes the PR changed, each one needs a test that kills it, or a reason in the PR
+  that it's equivalent (no input could tell it from the original; often the fix is to
+  delete the dead code). Triage them with `kit-testing:review-tests`' `mutation.md`
+  ("With a mutation tool"). Untested mutants in `App\Policies`, `App\Http\Middleware`,
+  or `App\Http\Controllers\Auth` block the PR. Elsewhere, judge each one. UNCOVERED
+  lines the PR added need a test too; uncovered lines it didn't touch are
+  pre-existing, so note them and don't fix them in that PR. A high TIMEOUT count
+  means the score may be too high (see the summary's note), not that the tests are good.
 - **Test locations:** Pest feature tests (HTTP, auth, redirects: `actingAs`,
   `assertForbidden`) in `tests/Feature`; policies, services, and model logic in
   `tests/Unit`; Vitest in `tests/frontend`, mirroring the `resources/js` path; Pest

@@ -416,6 +416,11 @@ Each finding lists the phase that fixes it.
       adds or changes and puts the score in the job summary. Decided 2026-12-13: it
       reports only (no minimum score, not a required check) until a few PRs' results
       show what a fair minimum would be.
+- [ ] **The mutation check has no minimum score.** After about 5 PRs whose
+      `mutation` job ran on real changes, list their scores and TIMEOUT counts, then
+      decide: a `--min` (and `--ignore-min-score-on-zero-mutations`), whether to make
+      `mutation` a required check, and, if timeouts were common, a longer limit or
+      no `--parallel`. → after 5 real runs
 - [ ] **No browser tests in CI.** Add a few Playwright smoke tests for register, 2FA
       setup, and login. Both deferred 2FA issues only show up in a real browser.
       Groundwork is in place: `playwright.config.ts`, `tests/browser/` (including a
