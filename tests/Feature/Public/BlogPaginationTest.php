@@ -16,7 +16,7 @@ function blogPageProps(array $query = []): array
 
     test()->get(route('blog', $query))->assertOk()
         ->assertInertia(function (Assert $page) use (&$props) {
-            $props = $page->component('BlogSimple')->toArray()['props'];
+            $props = $page->component('Blog')->toArray()['props'];
         });
 
     return $props;

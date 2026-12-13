@@ -58,7 +58,7 @@ class PublicBlogController extends Controller
             return redirect()->to($posts->url($posts->lastPage()));
         }
 
-        return Inertia::render('BlogSimple', [
+        return Inertia::render('Blog', [
             'canRegister' => Features::enabled(Features::registration()),
             'posts' => $posts->through(fn (BlogPost $post) => BlogPostResource::make($post)->resolve($request)),
             'perPageOptions' => BlogPostService::PER_PAGE_OPTIONS,

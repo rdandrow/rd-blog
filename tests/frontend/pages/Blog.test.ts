@@ -1,4 +1,4 @@
-import BlogSimple from '@/pages/BlogSimple.vue';
+import Blog from '@/pages/Blog.vue';
 import type { BlogPost, SearchFilters } from '@/types';
 import { router, usePage } from '@inertiajs/vue3';
 import { mount } from '@vue/test-utils';
@@ -55,10 +55,10 @@ const mountPage = ({
     };
     vi.mocked(usePage).mockReturnValue({ props } as any);
 
-    return mount(BlogSimple, { global: { mocks: { $page: { props } } } });
+    return mount(Blog, { global: { mocks: { $page: { props } } } });
 };
 
-describe('BlogSimple', () => {
+describe('Blog', () => {
     beforeEach(() => vi.clearAllMocks());
 
     it('lists every post the server sends, including featured ones', () => {
