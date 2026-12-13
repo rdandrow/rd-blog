@@ -110,6 +110,8 @@ jobs:
   mutation:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    # A PR that touches many classes can create thousands of mutants.
+    timeout-minutes: 30
 
     env:
       DB_USERNAME: ${{ secrets.DB_TEST_USERNAME || 'rd_blog_user' }}
@@ -145,7 +147,7 @@ jobs:
         # Added, modified, or renamed files under app/; deleted ones have nothing
         # to mutate. Comma-separated, which is what --path takes.
         run: |
-          paths=$(git diff --name-only --diff-filter=d "origin/${BASE_REF}...HEAD" -- 'app/*.php' | paste -sd, -)
+          paths=$(git -c core.quotePath=false diff --name-only --diff-filter=d "origin/${BASE_REF}...HEAD" -- 'app/*.php' | paste -sd, -)
           echo "paths=${paths}" >> "$GITHUB_OUTPUT"
           if [ -z "$paths" ]; then
             echo "No PHP files under app/ changed, so there is nothing to mutate." >> "$GITHUB_STEP_SUMMARY"
@@ -197,16 +199,22 @@ jobs:
         env:
           PATHS: ${{ steps.changed.outputs.paths }}
         run: |
-          set -o pipefail
-          ./vendor/bin/pest --mutate --parallel --path="$PATHS" --colors=never | tee mutation.txt
+          rc=0
+          ./vendor/bin/pest --mutate --parallel --path="$PATHS" --colors=never > mutation.txt 2>&1 || rc=$?
+          cat mutation.txt
           {
             echo "### Mutation testing of the changed classes"
             echo
             echo "Files: \`${PATHS//,/\`, \`}\`"
             echo
-            echo '```'
-            grep -E '^ +(Mutations|Score):' mutation.txt
-            echo '```'
-            echo
-            echo "UNTESTED means a test runs the line but nothing fails when it changes; UNCOVERED means no test runs it. The log has each mutant's diff."
+            if [ "$rc" -ne 0 ]; then
+              echo "The run failed (exit $rc) before scoring; see the job log. If the \`ci\` job failed too, fix that first."
+            else
+              echo '```'
+              grep -E '^ +(Mutations|Score):' mutation.txt || echo "(no score line found; see the job log)"
+              echo '```'
+              echo
+              echo "UNTESTED means a test runs the line but nothing fails when it changes; UNCOVERED means no test runs it. TIMEOUT counts as caught, but a mutant can also time out because its tests are slow (the limit is the first suite run's time plus 20%), so treat a high timeout count with suspicion. The log has each mutant's diff."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
