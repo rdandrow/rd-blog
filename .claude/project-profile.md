@@ -102,6 +102,14 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     with a real `UploadedFile`. `Storage::fake` can throw where the real disk returns
     false.
   - CI runs in UTC, so pin `vi.stubEnv('TZ', 'America/New_York')` in date tests.
+  - `$model->update([...])` silently drops attributes that aren't in `$fillable`
+    (`User::last_active_at`, for one): nothing is saved and no model event fires, so
+    a test built on it passes for the wrong reason. Write the way the app does
+    (`$user->last_active_at = now(); $user->save();`), and mutation-check it.
+  - `vendor/bin/pint --test <paths>` ignores `pint.json`'s `notPath`, so naming
+    `database/` reports the excluded shipped migrations. Run it without paths.
+  - `pest --parallel` (paratest) accepts one path only. To run several files in
+    parallel, run `composer test`; repeat a few files without `--parallel`.
 
 ## Plan
 
