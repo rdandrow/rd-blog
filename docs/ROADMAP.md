@@ -120,18 +120,22 @@ Each finding lists the phase that fixes it.
       managed host. Nothing uses the extension any more. Have it created on the
       host, or decide how to get past the migration, once the hosting is known.
       Found in the Phase 2 docs audit. → before deploying
-- [ ] **Renaming or deleting a user leaves the blog cache stale.** Only `BlogPost`
+- [x] **Renaming or deleting a user leaves the blog cache stale.** Only `BlogPost`
       save and delete events invalidate it. Deleting a user removes their posts by
       a database cascade, which fires no model events, so their posts and old name
-      can show for up to an hour. Found in the Phase 2 docs audit. → Phase 2
-- [ ] **Role-based home redirect is copied in three places** (`LoginResponse`,
-      `RegisterResponse`, `RegisterController::homeFor`). Extract it once. → Phase 2
-- [ ] **`DashboardSeeder` writes plain-text 2FA secrets** (`Str::random(32)`), which
+      can show for up to an hour. Found in the Phase 2 docs audit. → done:
+      `User::booted()` clears it on a name change or a delete.
+- [x] **Role-based home redirect is copied in three places** (`LoginResponse`,
+      `RegisterResponse`, `RegisterController::homeFor`). Extract it once. → done:
+      `User::homeUrl()`.
+- [x] **`DashboardSeeder` writes plain-text 2FA secrets** (`Str::random(32)`), which
       don't decrypt, with `two_factor_confirmed_at` set, on about 45% of users chosen
       at random, including possibly the named login accounts. Such an account gets
       a 2FA challenge no code can pass: only the setup page replaces unusable
       secrets, and login never reaches it. Seeded data should match real data, and
-      the named accounts should never be locked out. → Phase 2
+      the named accounts should never be locked out. → done: it
+      stores Fortify-encrypted values and never picks the README's login accounts
+      (`DatabaseSeeder::LOGIN_ACCOUNTS`).
 - [x] **`BlogPostPolicy::create` returned true for every user.** Only the route's
       `admin` middleware keeps members out. `BlogPostPolicyTest` asserts this
       behavior ("allows all authenticated users to create posts"), so the test

@@ -18,6 +18,20 @@ class DatabaseSeeder extends Seeder
     private const DETERMINISTIC_SEED = 20260330;
 
     /**
+     * The accounts README.md lists for logging in. They're seeded without 2FA, so
+     * the first login goes through 2FA setup; DashboardSeeder must leave them so.
+     */
+    public const LOGIN_ACCOUNTS = [
+        'ryan@example.com',
+        'sarah@example.com',
+        'mike@example.com',
+        'emily@example.com',
+        'james@example.com',
+        'priya@example.com',
+        'alex@example.com',
+    ];
+
+    /**
      * Seed the application's database.
      */
     public function run(): void

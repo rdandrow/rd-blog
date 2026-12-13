@@ -118,17 +118,15 @@ new language, following `2026_02_16_000000`. The language name must match
   `CACHE_STORE=database`, keys are versioned (`blog:v{n}:...`), and the version
   lives under `blog:cache_version`.
 - **Invalidation:** saving or deleting a `BlogPost` flushes the tag or bumps the
-  version, and clears the dashboard cache. A bump leaves old entries to expire.
+  version, and clears the dashboard cache. Renaming or deleting a `User` clears
+  both too: both caches show author names, and a user's posts go by a database
+  cascade that fires no `BlogPost` events. Other user saves don't. A bump leaves old entries to expire.
   `cache:clear` resets the version to 1, which is safe because it clears the
   entries too.
 - **Expiry:** one hour, but never past the next scheduled post's `published_at`.
   No event fires when a post goes live, so the cache has to expire then.
 - **Failure:** if the cache backend errors, the app logs a warning and queries the
   database directly.
-- **Known gap:** renaming or deleting a user doesn't invalidate the blog cache.
-  Deleting a user removes their posts through a database cascade, which fires no
-  model events. Stale names or removed posts can show for up to an hour (see
-  `docs/ROADMAP.md`).
 
 ### Admin dashboard (`config/dashboard.php`)
 
@@ -138,6 +136,10 @@ new language, following `2026_02_16_000000`. The language name must match
 | `DASHBOARD_CACHE_TTL_SECONDS` | `600` | how long metrics stay cached |
 | `DASHBOARD_CACHE_WARM_ENABLED` | `true` | the scheduler re-warms the cache every 5 minutes |
 | `DASHBOARD_VIEWS_RETENTION_DAYS` | unset (keep all) | the scheduler deletes older `blog_post_views` rows daily |
+
+A `BlogPost` save or delete, and a `User` rename or delete, clear the dashboard
+cache at once. Other user changes (new users and invitations, 2FA confirmed or
+disabled, invitation cleanup) show up when the cache expires.
 
 Pruning views lowers the lifetime totals the dashboard shows, which is why it's
 off by default. View tracking is best-effort: a failure is logged and never breaks

@@ -50,7 +50,7 @@ class RegisterController extends Controller
                 $response = Inertia::render('auth/SetupTwoFactor', [
                     'step' => 'recovery',
                     'recoveryCodes' => $user->recoveryCodes(),
-                    'continueUrl' => $request->session()->get(self::CONTINUE_URL, $this->homeFor($user)),
+                    'continueUrl' => $request->session()->get(self::CONTINUE_URL, $user->homeUrl()),
                 ]);
 
                 // Set after rendering, so it applies to the next page, not this one.
@@ -59,7 +59,7 @@ class RegisterController extends Controller
                 return $response;
             }
 
-            return redirect()->intended($this->homeFor($user));
+            return redirect()->intended($user->homeUrl());
         }
 
         if (! $this->hasUsablePendingSecret($user)) {
@@ -86,7 +86,7 @@ class RegisterController extends Controller
         $user = $request->user();
 
         if ($user->hasEnabledTwoFactorAuthentication()) {
-            return redirect()->intended($this->homeFor($user));
+            return redirect()->intended($user->homeUrl());
         }
 
         if (! $this->hasUsablePendingSecret($user)) {
@@ -110,7 +110,7 @@ class RegisterController extends Controller
         $user = $request->user();
 
         if ($user->hasEnabledTwoFactorAuthentication()) {
-            return redirect()->intended($this->homeFor($user));
+            return redirect()->intended($user->homeUrl());
         }
 
         if (empty($user->two_factor_secret)) {
@@ -121,7 +121,7 @@ class RegisterController extends Controller
 
         return redirect()->route('register.setup-two-factor')
             ->with(self::JUST_CONFIRMED, true)
-            ->with(self::CONTINUE_URL, $request->session()->pull('url.intended', $this->homeFor($user)));
+            ->with(self::CONTINUE_URL, $request->session()->pull('url.intended', $user->homeUrl()));
     }
 
     /**
@@ -142,10 +142,5 @@ class RegisterController extends Controller
         }
 
         return true;
-    }
-
-    private function homeFor(User $user): string
-    {
-        return $user->isAdmin() ? route('dashboard') : route('home');
     }
 }

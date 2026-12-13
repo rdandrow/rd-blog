@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Notifications\VerifyEmail;
+use App\Services\DashboardMetricsService;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -75,6 +76,29 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * The blog and dashboard caches both hold author names, and deleting a user
+     * removes their posts by a database cascade that fires no BlogPost events. So a
+     * rename or a delete clears both, as a BlogPost save or delete does. Other saves
+     * (TrackLastActiveAt's, every few minutes per active user) leave them alone.
+     */
+    protected static function booted(): void
+    {
+        static::updated(function (User $user) {
+            if ($user->wasChanged('name')) {
+                self::invalidateAuthorCaches();
+            }
+        });
+
+        static::deleted(fn () => self::invalidateAuthorCaches());
+    }
+
+    private static function invalidateAuthorCaches(): void
+    {
+        BlogPost::invalidateBlogCache();
+        app(DashboardMetricsService::class)->invalidateDashboardCache();
+    }
+
+    /**
      * Email a link that verifies this user's current address.
      */
     public function sendEmailVerificationNotification(): void
@@ -136,6 +160,15 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isRegularAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    /**
+     * Where the user lands after login or registration: admins on the dashboard,
+     * members on the public home page.
+     */
+    public function homeUrl(): string
+    {
+        return $this->isAdmin() ? route('dashboard') : route('home');
     }
 
     /**

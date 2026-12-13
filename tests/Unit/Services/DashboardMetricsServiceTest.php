@@ -7,6 +7,7 @@ use App\Services\DashboardMetricsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -66,6 +67,49 @@ describe('DashboardMetricsService', function () {
         expect($first['metricsByScope']['personal']['high_value_metrics']['published_posts'])->toBe(1)
             ->and($second['metricsByScope']['personal']['high_value_metrics']['published_posts'])->toBe(2);
     });
+
+    test('global metrics cache is invalidated when an author is renamed or deleted', function (string $store, string $change) {
+        // Global metrics include author names, and deleting a user removes their posts
+        // by a database cascade that fires no BlogPost events, so these User changes
+        // have to clear this cache themselves.
+        $path = sys_get_temp_dir().'/dashboard-cache-'.uniqid();
+        config([
+            'dashboard.cache.enabled' => true,
+            'dashboard.cache.ttl_seconds' => 600,
+            'cache.default' => $store,
+        ]);
+        if ($store === 'file') {
+            config(['cache.stores.file.path' => $path]);
+        }
+
+        try {
+            $masterAdmin = User::factory()->masterAdmin()->create();
+            $author = User::factory()->admin()->create(['name' => 'Old Name']);
+
+            BlogPost::factory()->create([
+                'user_id' => $author->id,
+                'is_published' => true,
+                'published_at' => now()->subDay(),
+            ]);
+
+            $global = fn () => $this->service->getScopedMetricsForUser($masterAdmin)['metricsByScope']['global']['high_value_metrics'];
+
+            expect($global()['published_posts'])->toBe(1)
+                ->and($global()['top_authors_by_published_posts_30d'][0]->name)->toBe('Old Name');
+
+            match ($change) {
+                'rename' => $author->update(['name' => 'New Name']),
+                'delete' => $author->delete(),
+            };
+
+            match ($change) {
+                'rename' => expect($global()['top_authors_by_published_posts_30d'][0]->name)->toBe('New Name'),
+                'delete' => expect($global()['published_posts'])->toBe(0),
+            };
+        } finally {
+            File::deleteDirectory($path);
+        }
+    })->with(['array', 'file'])->with(['rename', 'delete']);
 
     test('scoped metrics caching is bypassed when ttl is zero', function () {
         config([

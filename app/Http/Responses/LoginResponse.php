@@ -24,16 +24,10 @@ class LoginResponse implements LoginResponseContract, TwoFactorLoginResponseCont
             return redirect('/login');
         }
 
-        // Redirect based on user role
         if (! $user->hasEnabledTwoFactorAuthentication()) {
             return redirect()->route('register.setup-two-factor');
         }
 
-        if ($user->isMasterAdmin() || $user->isRegularAdmin()) {
-            return redirect()->intended('/admin/dashboard');
-        }
-
-        // Members redirect to home page
-        return redirect()->intended('/');
+        return redirect()->intended($user->homeUrl());
     }
 }
