@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useMarkdown } from '@/composables/useMarkdown';
+import SplitMarkdownView from '@/components/markdown-editor/SplitMarkdownView.vue';
 import { MAX_BLOG_POST_CHARACTERS } from '@/constants/editor';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import MarkdownEditor from './MarkdownEditor.vue';
@@ -32,9 +32,10 @@ const localValue = computed({
     set: (value) => emit('update:modelValue', value),
 });
 
-// Markdown rendering for split view preview
-const { render } = useMarkdown();
-const previewHtml = computed(() => render(localValue.value));
+// Icons for the view-mode button: columns for split view, lines for tab view
+const SPLIT_ICON =
+    'M9 4H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-5M9 4h10a2 2 0 012 2v5M9 4v16';
+const TAB_ICON = 'M4 6h16M4 12h16M4 18h16';
 
 /**
  * Helper function to manage body overflow state
@@ -115,8 +116,9 @@ onUnmounted(() => {
                         class="flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                     >
                         <svg
-                            v-if="viewMode === 'tab'"
-                            class="h-3.5 w-3.5"
+                            :class="
+                                viewMode === 'tab' ? 'h-3.5 w-3.5' : 'h-4 w-4'
+                            "
                             fill="none"
                             stroke="currentColor"
                             viewBox="0 0 24 24"
@@ -125,21 +127,7 @@ onUnmounted(() => {
                                 stroke-linecap="round"
                                 stroke-linejoin="round"
                                 stroke-width="2"
-                                d="M9 4H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-5M9 4h10a2 2 0 012 2v5M9 4v16"
-                            />
-                        </svg>
-                        <svg
-                            v-else
-                            class="h-4 w-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                stroke-width="2"
-                                d="M4 6h16M4 12h16M4 18h16"
+                                :d="viewMode === 'tab' ? SPLIT_ICON : TAB_ICON"
                             />
                         </svg>
                         <span class="hidden sm:inline">{{
@@ -184,73 +172,12 @@ onUnmounted(() => {
                 </div>
 
                 <!-- Split View Mode: Editor + Preview side by side -->
-                <div v-else>
-                    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                        <!-- Left: Editor textarea -->
-                        <div class="space-y-2">
-                            <div
-                                class="text-xs font-medium text-muted-foreground"
-                            >
-                                Editor
-                            </div>
-                            <textarea
-                                v-model="localValue"
-                                :rows="rows"
-                                :maxlength="MAX_BLOG_POST_CHARACTERS"
-                                class="w-full resize-y rounded-md border border-border bg-background px-3 py-2 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-transparent focus:ring-2 focus:ring-ring focus:outline-none"
-                                :placeholder="placeholder"
-                            ></textarea>
-                            <div
-                                class="flex justify-between text-xs text-muted-foreground"
-                            >
-                                <span
-                                    >{{
-                                        localValue.trim()
-                                            ? localValue
-                                                  .trim()
-                                                  .split(/\s+/)
-                                                  .filter((w) => w.length > 0)
-                                                  .length
-                                            : 0
-                                    }}
-                                    words</span
-                                >
-                                <span
-                                    >{{ localValue.length.toLocaleString() }} /
-                                    {{
-                                        MAX_BLOG_POST_CHARACTERS.toLocaleString()
-                                    }}
-                                    characters</span
-                                >
-                            </div>
-                        </div>
-
-                        <!-- Right: Live Preview -->
-                        <div class="space-y-2">
-                            <div
-                                class="text-xs font-medium text-muted-foreground"
-                            >
-                                Preview
-                            </div>
-                            <div
-                                class="overflow-auto rounded-md border border-border bg-muted/30 p-4"
-                                :style="{ maxHeight: rows * 1.5 + 'rem' }"
-                            >
-                                <div
-                                    v-if="localValue.trim()"
-                                    class="prose prose-sm max-w-none dark:prose-invert"
-                                    v-html="previewHtml"
-                                ></div>
-                                <div
-                                    v-else
-                                    class="text-sm text-muted-foreground italic"
-                                >
-                                    Preview will appear here...
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <SplitMarkdownView
+                    v-else
+                    v-model="localValue"
+                    :placeholder="placeholder"
+                    :rows="rows"
+                />
             </div>
         </div>
 
@@ -297,7 +224,6 @@ onUnmounted(() => {
                             class="flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                         >
                             <svg
-                                v-if="viewMode === 'tab'"
                                 class="h-4 w-4"
                                 fill="none"
                                 stroke="currentColor"
@@ -307,21 +233,11 @@ onUnmounted(() => {
                                     stroke-linecap="round"
                                     stroke-linejoin="round"
                                     stroke-width="2"
-                                    d="M9 4H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-5M9 4h10a2 2 0 012 2v5M9 4v16"
-                                />
-                            </svg>
-                            <svg
-                                v-else
-                                class="h-4 w-4"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M4 6h16M4 12h16M4 18h16"
+                                    :d="
+                                        viewMode === 'tab'
+                                            ? SPLIT_ICON
+                                            : TAB_ICON
+                                    "
                                 />
                             </svg>
                             <span>{{
@@ -352,72 +268,13 @@ onUnmounted(() => {
                     </div>
 
                     <!-- Split View: Editor + Preview -->
-                    <div
+                    <SplitMarkdownView
                         v-else
-                        class="grid min-h-0 flex-1 grid-cols-2 gap-6 p-6"
-                    >
-                        <!-- Editor -->
-                        <div class="flex min-h-0 flex-col">
-                            <div
-                                class="mb-3 flex-shrink-0 text-sm font-medium text-foreground"
-                            >
-                                Editor
-                            </div>
-                            <textarea
-                                v-model="localValue"
-                                :maxlength="MAX_BLOG_POST_CHARACTERS"
-                                class="min-h-0 w-full flex-1 resize-none rounded-md border border-border bg-background px-4 py-3 font-mono text-sm text-foreground placeholder:text-muted-foreground focus:border-transparent focus:ring-2 focus:ring-ring focus:outline-none"
-                                :placeholder="placeholder"
-                            ></textarea>
-                            <div
-                                class="mt-2 flex flex-shrink-0 justify-between text-xs text-muted-foreground"
-                            >
-                                <span
-                                    >{{
-                                        localValue.trim()
-                                            ? localValue
-                                                  .trim()
-                                                  .split(/\s+/)
-                                                  .filter((w) => w.length > 0)
-                                                  .length
-                                            : 0
-                                    }}
-                                    words</span
-                                >
-                                <span
-                                    >{{ localValue.length.toLocaleString() }} /
-                                    {{
-                                        MAX_BLOG_POST_CHARACTERS.toLocaleString()
-                                    }}
-                                    characters</span
-                                >
-                            </div>
-                        </div>
-
-                        <!-- Preview -->
-                        <div class="flex min-h-0 flex-col">
-                            <div
-                                class="mb-3 flex-shrink-0 text-sm font-medium text-foreground"
-                            >
-                                Preview
-                            </div>
-                            <div
-                                class="min-h-0 flex-1 overflow-y-auto rounded-md border border-border bg-muted/30 p-6"
-                            >
-                                <div
-                                    v-if="localValue.trim()"
-                                    class="prose prose-sm max-w-none dark:prose-invert"
-                                    v-html="previewHtml"
-                                ></div>
-                                <div
-                                    v-else
-                                    class="text-sm text-muted-foreground italic"
-                                >
-                                    Preview will appear here...
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                        v-model="localValue"
+                        :placeholder="placeholder"
+                        :rows="rows"
+                        full-screen
+                    />
                 </div>
             </div>
         </Teleport>
