@@ -217,7 +217,7 @@ const submit = () => {
                         ? `You are editing a post by ${otherAuthorName}`
                         : 'Update your blog post content and settings'
                 "
-                :saved-text="savedText"
+                :saved-text="savedText()"
             />
 
             <AutoSaveNotices

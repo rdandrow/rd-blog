@@ -118,7 +118,7 @@ const submit = () => {
             <PostFormHeader
                 title="Create New Blog Post"
                 description="Write and publish a new article for your blog"
-                :saved-text="savedText"
+                :saved-text="savedText()"
             />
 
             <AutoSaveNotices

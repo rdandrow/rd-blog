@@ -57,12 +57,15 @@ const warnings = computed(() =>
     tab.value === 'preview' ? lintMarkdown(value.value) : [],
 );
 
-/** Applies an edit to the text, then focuses the textarea with its selection. */
+/**
+ * Applies an edit to the text, then, if the textarea is showing, focuses it with the
+ * edit's selection.
+ */
 const apply = async (edit: TextEdit) => {
-    const el = textareaRef.value;
-    if (!el) return;
     value.value = edit.text;
     await nextTick();
+    const el = textareaRef.value;
+    if (!el) return;
     el.focus();
     el.setSelectionRange(edit.selectionStart, edit.selectionEnd);
 };
@@ -127,9 +130,11 @@ const uploadImage = async (file: File) => {
     isUploadingImage.value = true;
     uploadStatus.value = `Uploading ${file.name}...`;
     clearTimeout(statusTimer);
+    // Where it was pasted, in case the textarea is gone (Preview) when it finishes.
+    const pastedAt = selection();
     try {
         const url = await uploadEditorImage(file);
-        const { start, end } = selection();
+        const { start, end } = textareaRef.value ? selection() : pastedAt;
         await apply(
             insertText(value.value, start, end, imageMarkdown(file.name, url)),
         );
@@ -137,9 +142,7 @@ const uploadImage = async (file: File) => {
     } catch (error) {
         console.error('Image upload error:', error);
         showStatus(
-            error instanceof Error
-                ? `Error: ${error.message}`
-                : 'Upload failed',
+            `Error: ${error instanceof Error ? error.message : 'Upload failed'}`,
             3000,
         );
     } finally {

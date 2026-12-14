@@ -258,6 +258,55 @@ describe('MarkdownEditor image paste', () => {
     });
 });
 
+describe('MarkdownEditor image upload, edge cases', () => {
+    const paste = async (w: VueWrapper, file: File) => {
+        const event = new Event('paste', { cancelable: true });
+        Object.defineProperty(event, 'clipboardData', {
+            value: { items: [{ type: file.type, getAsFile: () => file }] },
+        });
+        textarea(w).dispatchEvent(event);
+        await nextTick();
+    };
+
+    it('inserts an image that finishes after switching to Preview, where it was pasted', async () => {
+        let respond!: (value: unknown) => void;
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => new Promise((resolve) => (respond = resolve))),
+        );
+        const w = mountEditor('ab');
+        select(w, 1);
+        await paste(w, new File(['x'], 'late.png', { type: 'image/png' }));
+
+        await w
+            .findAll('button')
+            .find((b) => b.text() === 'Preview')!
+            .trigger('click');
+        respond({
+            ok: true,
+            headers: { get: () => 'application/json' },
+            json: async () => ({ url: '/storage/late.png' }),
+        });
+        await flushPromises();
+
+        expect(lastEmitted(w)).toBe('a![late](/storage/late.png)b');
+        expect(w.text()).toContain('Image uploaded successfully!');
+    });
+
+    it('shows a failure that is not an Error as an error', async () => {
+        vi.stubGlobal('fetch', vi.fn().mockRejectedValue('offline'));
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const w = mountEditor('');
+        select(w, 0);
+
+        await paste(w, new File(['x'], 'a.png', { type: 'image/png' }));
+        await flushPromises();
+
+        expect(w.text()).toContain('Error: Upload failed');
+        expect(w.find('.text-destructive').exists()).toBe(true);
+    });
+});
+
 describe('MarkdownEditor preview', () => {
     it('lists markdown problems in preview, and clears them on going back to write', async () => {
         const w = mountEditor('**open');

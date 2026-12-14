@@ -107,12 +107,25 @@ describe('usePostDraft', () => {
     it('offers nothing when there is no draft, and saves from the start', () => {
         const { form, draft } = mountDraft();
         expect(draft.draftFound.value).toBe(false);
-        expect(draft.savedText.value).toBeNull();
+        expect(draft.savedText()).toBeNull();
 
         form.title = 'Typed';
         vi.advanceTimersByTime(30000);
 
         expect(localStorage.getItem(KEY)).toContain('Typed');
-        expect(draft.savedText.value).toEqual(expect.any(String));
+        expect(draft.savedText()).toEqual(expect.any(String));
+    });
+
+    it('keeps the "saved" time current between saves', () => {
+        vi.setSystemTime(new Date('2026-12-14T10:00:00Z'));
+        const { form, draft } = mountDraft();
+        form.title = 'Typed';
+        vi.advanceTimersByTime(30000);
+        const justSaved = draft.savedText();
+
+        // Nothing new to save, so lastSaved stays put while the clock moves on
+        vi.setSystemTime(new Date('2026-12-14T10:07:30Z'));
+
+        expect(draft.savedText()).not.toBe(justSaved);
     });
 });

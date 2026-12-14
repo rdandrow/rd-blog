@@ -40,6 +40,13 @@ describe('shortcutAction', () => {
         expect(shortcutAction(press(key, code, { shift: true }))).toBe(action);
     });
 
+    it('runs the quote shortcut from the key that types "." on other layouts', () => {
+        // French AZERTY: "." is Shift plus the key whose code is Comma
+        expect(shortcutAction(press('.', 'Comma', { shift: true }))).toBe(
+            'quote',
+        );
+    });
+
     it('leaves Ctrl+Shift+E to the full-screen toggle', () => {
         expect(shortcutAction(press('E', 'KeyE', { shift: true }))).toBeNull();
     });

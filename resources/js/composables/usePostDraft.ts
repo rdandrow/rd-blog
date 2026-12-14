@@ -82,9 +82,12 @@ export const usePostDraft = <
 
     return {
         autoSaveError: error,
-        savedText: computed(() =>
-            lastSaved.value ? getLastSavedText() : null,
-        ),
+        /**
+         * "Draft saved ..." text, or null before the first save. A function, not a
+         * computed: the relative time changes while lastSaved doesn't, so it's read
+         * at each render.
+         */
+        savedText: () => (lastSaved.value ? getLastSavedText() : null),
         draftFound,
         restoreFoundDraft,
         dismissFoundDraft,
