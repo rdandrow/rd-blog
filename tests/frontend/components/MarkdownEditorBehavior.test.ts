@@ -1,0 +1,295 @@
+import MarkdownEditor from '@/components/MarkdownEditor.vue';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
+
+// What the editor does with the text, as an author would see it. MarkdownEditor.test.ts
+// covers what it renders; the text edits themselves are in tests/frontend/lib.
+
+vi.mock('@/composables/useMarkdown', () => ({
+    useMarkdown: () => ({ render: (md: string) => `<p>${md}</p>` }),
+}));
+
+let wrapper: VueWrapper | undefined;
+
+const mountEditor = (modelValue = '') => {
+    wrapper = mount(MarkdownEditor, {
+        props: {
+            modelValue,
+            'onUpdate:modelValue': (v: string) =>
+                wrapper!.setProps({ modelValue: v }),
+        },
+        attachTo: document.body,
+    });
+    return wrapper;
+};
+
+const textarea = (w: VueWrapper) =>
+    w.find('textarea').element as HTMLTextAreaElement;
+
+const lastEmitted = (w: VueWrapper) =>
+    (w.emitted('update:modelValue') ?? []).at(-1)?.[0];
+
+const select = (w: VueWrapper, start: number, end = start) => {
+    const el = textarea(w);
+    el.focus();
+    el.setSelectionRange(start, end);
+};
+
+const toolbarButton = (w: VueWrapper, label: string) =>
+    w.find(`button[aria-label^="${label} ("]`);
+
+afterEach(() => {
+    wrapper?.unmount();
+    wrapper = undefined;
+    vi.unstubAllGlobals();
+});
+
+describe('MarkdownEditor toolbar', () => {
+    it('wraps the selection when a button is clicked', async () => {
+        const w = mountEditor('say hello');
+        select(w, 4, 9);
+
+        await toolbarButton(w, 'Bold').trigger('click');
+
+        expect(lastEmitted(w)).toBe('say **hello**');
+        expect(textarea(w).selectionStart).toBe(11);
+    });
+
+    it('turns the current line into a heading', async () => {
+        const w = mountEditor('Title');
+        select(w, 2);
+
+        await toolbarButton(w, 'Heading 2').trigger('click');
+
+        expect(lastEmitted(w)).toBe('## Title');
+    });
+
+    it('inserts a table with its first header selected', async () => {
+        const w = mountEditor('');
+        select(w, 0);
+
+        await toolbarButton(w, 'Table').trigger('click');
+        await nextTick();
+
+        const el = textarea(w);
+        expect(el.value.slice(el.selectionStart, el.selectionEnd)).toBe(
+            'Header 1',
+        );
+    });
+
+    it('has one button per action, in groups, with only the first in the tab order', () => {
+        const w = mountEditor();
+        const buttons = w.findAll(
+            '[role="toolbar"] button[data-toolbar-button]',
+        );
+
+        expect(buttons.map((b) => b.text())).toEqual([
+            'H1',
+            'H2',
+            'H3',
+            'B',
+            'I',
+            'S',
+            'Link',
+            '`code`',
+            '```',
+            '❝ Quote',
+            '• List',
+            '1. List',
+            '⊞ Table',
+        ]);
+        expect(buttons.map((b) => b.attributes('tabindex'))).toEqual([
+            '0',
+            ...Array(12).fill('-1'),
+        ]);
+    });
+
+    it('moves focus along the toolbar with the arrow keys, and back with Escape', async () => {
+        const w = mountEditor('text');
+        select(w, 0);
+
+        await w.find('textarea').trigger('keydown', {
+            key: 'Tab',
+            ctrlKey: true,
+        });
+        const buttons = w.findAll('button[data-toolbar-button]');
+        expect(document.activeElement).toBe(buttons[0].element);
+
+        await buttons[0].trigger('keydown', { key: 'ArrowRight' });
+        expect(document.activeElement).toBe(buttons[1].element);
+
+        await buttons[1].trigger('keydown', { key: 'ArrowLeft' });
+        await w.find('[role="toolbar"]').trigger('keydown', {
+            key: 'ArrowLeft',
+        });
+        expect(document.activeElement).toBe(buttons.at(-1)!.element);
+
+        await w.find('[role="toolbar"]').trigger('keydown', { key: 'Escape' });
+        expect(document.activeElement).toBe(textarea(w));
+    });
+});
+
+describe('MarkdownEditor keyboard', () => {
+    it('runs a shortcut while the textarea has focus', async () => {
+        const w = mountEditor('word');
+        select(w, 0, 4);
+
+        document.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'i', ctrlKey: true }),
+        );
+        await nextTick();
+
+        expect(lastEmitted(w)).toBe('*word*');
+    });
+
+    it('ignores shortcuts when the textarea does not have focus', async () => {
+        const w = mountEditor('word');
+
+        document.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'b', ctrlKey: true }),
+        );
+        await nextTick();
+
+        expect(w.emitted('update:modelValue')).toBeUndefined();
+    });
+
+    it('continues a list on Enter', async () => {
+        const w = mountEditor('- one');
+        select(w, 5);
+
+        await w.find('textarea').trigger('keydown', { key: 'Enter' });
+
+        expect(lastEmitted(w)).toBe('- one\n- ');
+    });
+
+    it('removes its document listener once unmounted', () => {
+        // A leftover listener does nothing visible (its textarea is gone), so check
+        // the listener itself.
+        const add = vi.spyOn(document, 'addEventListener');
+        const remove = vi.spyOn(document, 'removeEventListener');
+        const w = mountEditor('word');
+        const keydownHandlers = add.mock.calls
+            .filter(([type]) => type === 'keydown')
+            .map(([, handler]) => handler);
+        expect(keydownHandlers).toHaveLength(1);
+
+        w.unmount();
+        wrapper = undefined;
+
+        expect(remove).toHaveBeenCalledWith('keydown', keydownHandlers[0]);
+        add.mockRestore();
+        remove.mockRestore();
+    });
+});
+
+describe('MarkdownEditor image paste', () => {
+    const paste = async (w: VueWrapper, file: File) => {
+        const event = new Event('paste', { cancelable: true });
+        Object.defineProperty(event, 'clipboardData', {
+            value: { items: [{ type: file.type, getAsFile: () => file }] },
+        });
+        textarea(w).dispatchEvent(event);
+        await flushPromises();
+    };
+
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['setTimeout'] });
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('uploads a pasted image and inserts it at the caret', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({
+                ok: true,
+                headers: { get: () => 'application/json' },
+                json: async () => ({ url: '/storage/x.png' }),
+            }),
+        );
+        const w = mountEditor('ab');
+        select(w, 1);
+
+        await paste(w, new File(['x'], 'shot.png', { type: 'image/png' }));
+
+        expect(lastEmitted(w)).toBe('a![shot](/storage/x.png)b');
+        expect(w.text()).toContain('Image uploaded successfully!');
+
+        vi.advanceTimersByTime(2000);
+        await nextTick();
+        expect(w.text()).not.toContain('Image uploaded successfully!');
+    });
+
+    it('shows why an upload failed, and sends nothing for a wrong type', async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal('fetch', fetchMock);
+        const w = mountEditor('');
+        select(w, 0);
+
+        await paste(w, new File(['x'], 'a.bmp', { type: 'image/bmp' }));
+
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(w.text()).toContain(
+            'Error: Only JPEG, PNG, GIF, and WebP images are allowed',
+        );
+        expect(w.emitted('update:modelValue')).toBeUndefined();
+    });
+
+    it('shows the server error when the upload is refused', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({
+                ok: false,
+                statusText: 'Unprocessable',
+                headers: { get: () => 'application/json' },
+                json: async () => ({ errors: { image: ['Too big.'] } }),
+            }),
+        );
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const w = mountEditor('');
+        select(w, 0);
+
+        await paste(w, new File(['x'], 'a.png', { type: 'image/png' }));
+
+        expect(w.text()).toContain('Error: Too big.');
+    });
+});
+
+describe('MarkdownEditor preview', () => {
+    it('lists markdown problems in preview, and clears them on going back to write', async () => {
+        const w = mountEditor('**open');
+
+        await w
+            .findAll('button')
+            .find((b) => b.text() === 'Preview')!
+            .trigger('click');
+        expect(w.text()).toContain('Unclosed bold formatting (**) detected');
+
+        await w
+            .findAll('button')
+            .find((b) => b.text() === 'Write')!
+            .trigger('click');
+        expect(w.text()).not.toContain('Markdown Syntax Issues');
+    });
+
+    it('lists the keyboard shortcuts in the help', () => {
+        const help = mountEditor()
+            .findAll('details')
+            .find((d) => d.text().startsWith('Keyboard Shortcuts'))!;
+
+        for (const shortcut of [
+            'Ctrl/Cmd+1',
+            'Ctrl/Cmd+B',
+            'Ctrl/Cmd+Shift+X',
+            'Ctrl/Cmd+Shift+8',
+            'Ctrl/Cmd+Shift+T',
+            'Ctrl/Cmd+Tab',
+            'Ctrl/Cmd+Shift+S',
+        ]) {
+            expect(help.text()).toContain(shortcut);
+        }
+    });
+});
