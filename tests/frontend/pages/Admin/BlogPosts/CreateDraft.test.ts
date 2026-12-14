@@ -83,7 +83,7 @@ describe('Create page auto-save', () => {
             await wrapper.find('form').trigger('submit');
             await flushPromises();
             const options = forms[0].post.mock.calls[0][1];
-            options.onError({ featured_image: 'Rejected' });
+            options.onError?.({ featured_image: 'Rejected' });
             expect(localStorage).toHaveLength(1);
 
             // Auto-save is still running after a rejection

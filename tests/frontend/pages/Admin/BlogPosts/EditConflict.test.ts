@@ -174,6 +174,8 @@ describe('Edit page: the post changed since the form was loaded', () => {
         const [url, file] = wrapper.findAll('input[type="radio"]');
         await file.trigger('change');
         form.featured_image_file = new File(['x'], 'x.png');
+        // A browser renders before the next click; the field reads the form from props.
+        await flushPromises();
 
         await url.trigger('change');
 
