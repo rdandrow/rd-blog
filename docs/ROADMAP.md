@@ -245,7 +245,10 @@ Each finding lists the phase that fixes it.
       Ctrl; pick a free combination such as Alt+F10 and fix the help text. Enter over
       a selection inside a list item adds a marker without replacing the selection
       (`continueList` ignores the selection's end). A numbered list made from lines
-      with blank lines between them skips numbers (`1. a`, blank, `3. b`). → Phase 4
+      with blank lines between them skips numbers (`1. a`, blank, `3. b`). An image still uploading when the
+      full-screen or split view is toggled is stored but never inserted, with no
+      message (that toggle replaces the editor). "Draft saved ..." only updates when
+      the page redraws, so it can say "just now" while the author is idle. → Phase 4
 - [ ] **A post card whose image fails to load shows a blank box.** On `Blog.vue`
       and `Welcome.vue`, the `<img>`'s `@error` handler hides the image, but the
       placeholder is `v-if="!post.featured_image"`, so it only shows when the post
@@ -322,7 +325,7 @@ Each finding lists the phase that fixes it.
 - [x] `MarkdownEditor.vue` (1,690 lines): split into toolbar, editor, and preview
       parts. → done: the text edits, markdown lint, shortcut map, and image upload
       are modules in `resources/js/lib` with their own tests, and the template is
-      split into `components/markdown-editor`. `ExpandableMarkdownEditor.vue` (425)
+      split into `components/markdown-editor`. `ExpandableMarkdownEditor.vue` (425 → 282)
       shares one split view between its inline and full-screen modes.
 - [x] `Admin/BlogPosts/Create.vue` (734) and `Edit.vue` (969): likely duplicates;
       extract one shared form component. → done: the fields are components in

@@ -62,8 +62,9 @@ skill's step 4 for a split, and the rest (baseline, review, PR) still applies.
    node ./_pixdiff.mjs "$BROWSER_OUT/baseline" "$BROWSER_OUT/shots"; rm ./_pixdiff.mjs
    ```
 
-   Take the "after" shots in screenshot mode (no `BROWSER_COMPARE`) so they land in
-   `shots/`. Expect `identical` for every file; read any difference.
+   Clear `$BROWSER_OUT/shots` first, then take the "after" shots in screenshot mode
+   (no `BROWSER_COMPARE`) so they land there. Expect `identical` for every file
+   (exit 0); read any difference, and rerun any page reported missing.
 4. A scratch check (`tests/browser/_scratch-*.check.ts`) for the interactions:
    keyboard shortcuts, uploads, and an actual save, against the dev server. Delete it
    afterwards.
