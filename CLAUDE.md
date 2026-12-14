@@ -26,8 +26,10 @@ packages) are in `.claude/project-profile.md`, which every kit skill reads first
   `tests/browser` harness (screenshots in light, dark, desktop, and phone; console and
   network errors; logged-in pages through 2FA; before/after diffs against develop;
   screenshots as PR evidence). Use it for every user-visible change.
-- `kit-dev:wrap-up`: at the end of a session. General lessons go in the profile's
-  **Kit candidates**.
+- `kit-dev:wrap-up`: at the end of a session. General lessons go in
+  `.claude/kit-candidates.md`.
+- `split-large-component` (local): splitting an oversized Vue file (Phase 2's size
+  rule) without changing its behavior or look.
 - `kit-agents:delegate`: when answering means reading across many files or docs (an
   audit, mapping tests to requirements, checking official docs before an upgrade).
   Load it first: it picks the read-only sub-agent and must be followed to verify
