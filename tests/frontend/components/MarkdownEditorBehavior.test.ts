@@ -268,7 +268,7 @@ describe('MarkdownEditor image upload, edge cases', () => {
         await nextTick();
     };
 
-    it('inserts an image that finishes after switching to Preview, where it was pasted', async () => {
+    it('says so when an upload finishes after switching to Preview, and changes nothing', async () => {
         let respond!: (value: unknown) => void;
         vi.stubGlobal(
             'fetch',
@@ -289,8 +289,9 @@ describe('MarkdownEditor image upload, edge cases', () => {
         });
         await flushPromises();
 
-        expect(lastEmitted(w)).toBe('a![late](/storage/late.png)b');
-        expect(w.text()).toContain('Image uploaded successfully!');
+        expect(w.emitted('update:modelValue')).toBeUndefined();
+        expect(w.text()).not.toContain('Image uploaded successfully!');
+        expect(w.text()).toContain('paste it again in Write');
     });
 
     it('shows a failure that is not an Error as an error', async () => {

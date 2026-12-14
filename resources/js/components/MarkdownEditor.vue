@@ -57,15 +57,12 @@ const warnings = computed(() =>
     tab.value === 'preview' ? lintMarkdown(value.value) : [],
 );
 
-/**
- * Applies an edit to the text, then, if the textarea is showing, focuses it with the
- * edit's selection.
- */
+/** Applies an edit to the text, then focuses the textarea with its selection. */
 const apply = async (edit: TextEdit) => {
-    value.value = edit.text;
-    await nextTick();
     const el = textareaRef.value;
     if (!el) return;
+    value.value = edit.text;
+    await nextTick();
     el.focus();
     el.setSelectionRange(edit.selectionStart, edit.selectionEnd);
 };
@@ -130,11 +127,17 @@ const uploadImage = async (file: File) => {
     isUploadingImage.value = true;
     uploadStatus.value = `Uploading ${file.name}...`;
     clearTimeout(statusTimer);
-    // Where it was pasted, in case the textarea is gone (Preview) when it finishes.
-    const pastedAt = selection();
     try {
         const url = await uploadEditorImage(file);
-        const { start, end } = textareaRef.value ? selection() : pastedAt;
+        if (!textareaRef.value) {
+            // The preview is showing, so there's no caret to insert at.
+            showStatus(
+                'Error: The image was uploaded while the preview was showing; paste it again in Write to insert it',
+                5000,
+            );
+            return;
+        }
+        const { start, end } = selection();
         await apply(
             insertText(value.value, start, end, imageMarkdown(file.name, url)),
         );
