@@ -31,6 +31,19 @@ describe('shortcutAction', () => {
         expect(shortcutAction(press(key, code, { shift }))).toBe(action);
     });
 
+    // With Shift held, a US keyboard reports the shifted character as `key`.
+    it.each([
+        ['*', 'Digit8', 'bulletList'],
+        ['&', 'Digit7', 'numberedList'],
+        ['>', 'Period', 'quote'],
+    ])('Ctrl+Shift+%s (%s) runs %s', (key, code, action) => {
+        expect(shortcutAction(press(key, code, { shift: true }))).toBe(action);
+    });
+
+    it('leaves Ctrl+Shift+E to the full-screen toggle', () => {
+        expect(shortcutAction(press('E', 'KeyE', { shift: true }))).toBeNull();
+    });
+
     it('accepts Cmd as well as Ctrl', () => {
         expect(shortcutAction(press('b', 'KeyB', { meta: true }))).toBe('bold');
     });

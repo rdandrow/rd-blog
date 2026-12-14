@@ -140,6 +140,10 @@ const ANY_SHIFT: Record<string, EditorAction> = {
     b: 'bold',
     i: 'italic',
     k: 'link',
+};
+
+/** Shortcuts without Shift. Ctrl+Shift+E toggles ExpandableMarkdownEditor's full screen. */
+const NO_SHIFT: Record<string, EditorAction> = {
     e: 'codeInline',
 };
 
@@ -153,12 +157,24 @@ const WITH_SHIFT: Record<string, EditorAction> = {
     '.': 'quote',
 };
 
+/**
+ * The key without Shift. Letters come from `key`, so they follow the keyboard layout.
+ * With Shift held, `key` is the shifted character ("*" for Shift+8 on a US layout),
+ * so digits and the period come from `code`, the physical key.
+ */
+const baseKey = (event: ShortcutKey): string => {
+    const digit = event.code?.match(/^Digit(\d)$/)?.[1];
+    if (digit) return digit;
+    if (event.code === 'Period') return '.';
+    return event.key.toLowerCase();
+};
+
 /** The action a key press asks for, or null when it isn't an editor shortcut. */
 export const shortcutAction = (event: ShortcutKey): EditorAction | null => {
     if (!event.ctrlKey && !event.metaKey) return null;
 
-    const key = event.key.toLowerCase();
+    const key = baseKey(event);
     if (key in ANY_SHIFT) return ANY_SHIFT[key];
-    if (event.shiftKey && key in WITH_SHIFT) return WITH_SHIFT[key];
-    return null;
+    const byShift = event.shiftKey ? WITH_SHIFT : NO_SHIFT;
+    return byShift[key] ?? null;
 };
