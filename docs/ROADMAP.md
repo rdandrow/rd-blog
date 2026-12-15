@@ -331,7 +331,11 @@ Each finding lists the phase that fixes it.
       extract one shared form component. → done: the fields are components in
       `components/blog-post-form`, and draft recovery is `usePostDraft`. The pages
       keep only how they send.
-- [ ] `Dashboard.vue` (960 lines): split into widgets. → Phase 2
+- [x] `Dashboard.vue` (960 lines): split into widgets. → done: the payload's types,
+      sums, and formatting are `resources/js/lib/dashboardMetrics.ts`, the theme
+      observer is `useChartTheme`, and each section is a component in
+      `components/dashboard` built from one `StatCard`. The page keeps the scope
+      switch.
 - [ ] **Other pages over about 400 lines**, which Phase 2's "done when" covers:
       `BlogPost.vue` (667), `Welcome.vue` (442), `Blog.vue` (421), and
       `SearchSidebar.vue` (424). Split each, or write down why it stays. → Phase 2
@@ -448,11 +452,11 @@ Each finding lists the phase that fixes it.
       (see the profile's **Mutation testing**), so a model's score is low however
       good its tests are; a minimum has to allow for that, or the job has to stop
       counting them. → after 5 real runs
-- [ ] **`User::hasPendingInvitation()` has no callers and no tests**, and
-      `User::hasInvitationExpired()` has two untested mutants (the missing
+- [x] **`User::hasPendingInvitation()` had no callers and no tests**, and
+      `User::hasInvitationExpired()` had two untested mutants (the missing
       `invitation_sent_at` case and the exact 48-hour boundary). Found by the
       `mutation` job's first real run. Delete the first or use it; add the two
-      tests. → Phase 2
+      tests. → done: deleted, and both cases are tested.
 - [ ] **No browser tests in CI.** Add a few Playwright smoke tests for register, 2FA
       setup, and login. Both deferred 2FA issues only show up in a real browser.
       Groundwork is in place: `playwright.config.ts`, `tests/browser/` (including a
