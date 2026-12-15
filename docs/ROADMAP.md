@@ -249,6 +249,16 @@ Each finding lists the phase that fixes it.
       full-screen or split view is toggled is stored but never inserted, with no
       message (that toggle replaces the editor). "Draft saved ..." only updates when
       the page redraws, so it can say "just now" while the author is idle. → Phase 4
+- [ ] **Dashboard details found in review** (`/code-review` of the dashboard split;
+      all older than it). "Updated:" shows when the page was requested, not when the
+      numbers were computed: `DashboardController` sends `now()` while the metrics
+      come from a 10-minute cache. The peak-day count is the one number printed
+      without separators ("(1200)" beside "2,405"). An invitation sent exactly 48
+      hours ago is expired to the model and the cleanup command, but Pending in the
+      dashboard funnel (`DashboardMetricsService` uses `>=` where they use `<`). And
+      if Global is selected when the global numbers are absent, the page shows
+      personal numbers under platform labels; the server never sends that today.
+      → Phase 4
 - [ ] **A post card whose image fails to load shows a blank box.** On `Blog.vue`
       and `Welcome.vue`, the `<img>`'s `@error` handler hides the image, but the
       placeholder is `v-if="!post.featured_image"`, so it only shows when the post
