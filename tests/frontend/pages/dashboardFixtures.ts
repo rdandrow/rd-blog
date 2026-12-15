@@ -1,4 +1,5 @@
 // Shared fixtures for the dashboard's behavior and widget tests.
+import type { ScopeMetrics } from '@/lib/dashboardMetrics';
 
 export const TODAY = '2026-04-14';
 
@@ -12,11 +13,11 @@ export const trend = (activeDays: Record<string, number> = {}) =>
         return { day, count: activeDays[day] ?? 0 };
     });
 
-export const personalMetrics = () => ({
-    total_blog_post_views: null as number | null,
-    total_anonymous_blog_post_views: null as number | null,
-    average_views_per_blog_post: null as number | null,
-    anonymous_view_share_percentage: null as number | null,
+export const personalMetrics = (): ScopeMetrics => ({
+    total_blog_post_views: null,
+    total_anonymous_blog_post_views: null,
+    average_views_per_blog_post: null,
+    anonymous_view_share_percentage: null,
     total_followers: 3,
     comments_per_blog_post: [
         {
@@ -27,8 +28,8 @@ export const personalMetrics = () => ({
             likes_count: 1,
         },
     ],
-    views_30d: [] as Array<{ day: string; count: number }>,
-    anonymous_views_30d: [] as Array<{ day: string; count: number }>,
+    views_30d: [],
+    anonymous_views_30d: [],
     high_value_metrics: {
         published_posts: 1234,
         draft_posts: 1,
@@ -37,7 +38,7 @@ export const personalMetrics = () => ({
         total_likes_on_published_posts: 77,
         avg_comments_per_published_post: 2.5,
         avg_likes_per_published_post: 3.5,
-        active_authors_30d: null as number | null,
+        active_authors_30d: null,
         top_authors_by_published_posts_30d: [
             { id: 1, name: 'Admin Author', published_posts_count: 2 },
         ],
@@ -45,23 +46,17 @@ export const personalMetrics = () => ({
         posts_published_30d: trend(),
         comments_created_30d: trend(),
         likes_created_30d: trend(),
-        two_factor_adoption_rate: null as number | null,
+        two_factor_adoption_rate: null,
         invitation_funnel: {
-            pending: null as number | null,
-            accepted: null as number | null,
-            expired: null as number | null,
+            pending: null,
+            accepted: null,
+            expired: null,
         },
-        user_trends: null as null | {
-            total_users: number;
-            daily_active_users: number;
-            weekly_active_users: number;
-            monthly_active_users: number;
-            total_inactive_users: number;
-        },
+        user_trends: null,
     },
 });
 
-export const globalMetrics = () => {
+export const globalMetrics = (): ScopeMetrics => {
     const base = personalMetrics();
 
     return {

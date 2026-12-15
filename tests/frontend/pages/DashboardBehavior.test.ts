@@ -288,6 +288,15 @@ describe('Dashboard: user trends and invitations', () => {
         expect(stat(wrapper, '2FA Adoption Rate')).toBe('—');
     });
 
+    it('never shows user trends from the personal numbers', () => {
+        const personal = personalMetrics();
+        personal.high_value_metrics.user_trends =
+            globalMetrics().high_value_metrics.user_trends;
+        wrapper = mountDashboard({ personal }, { default_scope: 'global' });
+
+        expect(wrapper.text()).not.toContain('User Trends');
+    });
+
     it('hides user trends when the global scope has none', () => {
         const global = globalMetrics();
         global.high_value_metrics.user_trends = null;
