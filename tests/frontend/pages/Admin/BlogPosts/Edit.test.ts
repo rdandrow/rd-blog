@@ -2,7 +2,7 @@ import Edit from '@/pages/Admin/BlogPosts/Edit.vue';
 import { router, useForm } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
+import { nextTick, reactive } from 'vue';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
@@ -118,7 +118,8 @@ describe('Admin BlogPosts Edit', () => {
             },
         };
 
-        mockForm = {
+        // useForm returns a reactive object; the fields' components rely on it.
+        mockForm = reactive({
             title: mockPost.title,
             excerpt: mockPost.excerpt,
             content: mockPost.content,
@@ -135,7 +136,7 @@ describe('Admin BlogPosts Edit', () => {
             transform: vi.fn(),
             put: vi.fn(),
             clearErrors: vi.fn(),
-        };
+        });
 
         (useForm as any).mockReturnValue(mockForm);
     });

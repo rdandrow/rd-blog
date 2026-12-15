@@ -54,6 +54,11 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 - **Baseline (all gates):**
   `composer test && npm run test:run && npm run types && npm run lint:check && npm run format:check && vendor/bin/pint --test && composer analyse`
   (needs Postgres running; see `postgres-local`).
+  Read Pest's `Tests: N passed` line before calling it green: a run that prints no
+  count ran no tests. On 2026-12-14 `vendor/bin/pest` was a two-line stub left by an
+  earlier session that only echoed a mutation summary, so `composer test` "passed"
+  for a day. `head -2 vendor/bin/pest` should show `#!/usr/bin/env php`; if not,
+  `composer reinstall pestphp/pest`.
 - **Unit / one test:** `composer test` (Pest, parallel; clears config first),
   `composer test:sequential` (no `--parallel`, for debugging and isolation checks).
   One test: `vendor/bin/pest --filter "<name>"` (add `tests/Feature/X.php` for one
@@ -124,6 +129,11 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     (`$user->last_active_at = now(); $user->save();`), and mutation-check it.
   - `vendor/bin/pint --test <paths>` ignores `pint.json`'s `notPath`, so naming
     `database/` reports the excluded shipped migrations. Run it without paths.
+  - Vue field components bound with `defineModel` (`blog-post-form/*`, for one)
+    emit only when the new value differs from the prop they last rendered. So a
+    page test's mocked `useForm` must return a `reactive` object, as the real one
+    does, and a test that sets a form field and then fires the next event must
+    `await flushPromises()` between them, as a browser renders between events.
   - `pest --parallel` (paratest) accepts one path only. To run several files in
     parallel, run `composer test`; repeat a few files without `--parallel`.
 
@@ -135,6 +145,8 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   unless the user names one. If an item needs a product decision (for example "should
   admins see each other's drafts?"), ask before writing code.
 - **Done when:** the item's text in `docs/ROADMAP.md`. Tick it there.
+- **Splitting a large Vue file** (Phase 2's size rule): the local
+  `split-large-component` skill.
 - **Conventions skill:** n/a. Rules (test-first, policies for authorization, no new
   infrastructure without a stated need, never edit a shipped migration) are in
   `CLAUDE.md`.
@@ -215,6 +227,12 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     leftover gitignored `_scratch-*` files.
   - The server returns query strings sorted by key, so match `?per_page=25&search=x`
     whatever order the page sent.
+  - A regular `admin` gets 403 on another author's edit page (policy). To check an
+    edit page, create a post owned by `browser-check-admin@rd-blog.test` in tinker
+    (`BlogPost::factory()->create(['user_id' => ...])`), and delete it afterwards.
+  - The compare mode's 1% tolerance can hide a changed label on a full page. For a
+    change that should look identical, diff the pixels exactly: the
+    `split-large-component` skill has a script.
   - Some seeded posts use an Unsplash image that no longer exists
     (`ERR_BLOCKED_BY_ORB`); it isn't a regression.
   - Load the page again for each theme before a screenshot. Switching `colorScheme` on an

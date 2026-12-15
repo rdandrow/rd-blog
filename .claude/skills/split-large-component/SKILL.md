@@ -1,0 +1,71 @@
+---
+name: split-large-component
+description: Split an oversized Vue page or component (Phase 2's "no Vue file over about 400 lines" rule) without changing what it does or how it looks. Characterize first, move logic into tested modules, share duplicated fields as components, then prove the result with mutation checks and an exact pixel diff against develop. Use for Dashboard.vue, BlogPost.vue, Welcome.vue, Blog.vue, SearchSidebar.vue, and any later file over the limit.
+---
+
+The procedure PR "chore/split-post-editor" used on `MarkdownEditor.vue` (1,690 lines)
+and the post Create/Edit pages. Run it inside `kit-dev:work-step`: it replaces that
+skill's step 4 for a split, and the rest (baseline, review, PR) still applies.
+
+## 1. Pin today's behavior before touching it
+
+1. List what the file does that a user would notice: clicks, keys, uploads, what
+   shows when. The existing tests mostly check rendering (they were written after
+   the code), so most of this list is untested.
+2. Write behavior tests against the **current** file, through the DOM (`mount`,
+   `trigger`, `attachTo: document.body` for focus). Put them in a new
+   `<Name>Behavior.test.ts` or the page's test file.
+3. Run them: they must **pass** on the old code. A failure here is either a wrong
+   test or a bug. A bug gets its own commit later, test-first; don't fold it into
+   the split.
+
+## 2. Move logic out, test-first
+
+- Pure logic (text edits, parsing, validation, maps of keys to actions) goes to
+  `resources/js/lib/<topic>.ts`, tested in `tests/frontend/lib/`. Write the test
+  first; it fails on the missing module, which is the right reason.
+- Move the code **unchanged**. If something looks wrong while moving it, write it down,
+  keep it as it is, and fix it in a separate commit.
+- State with a lifecycle (auto-save, timers, listeners) goes to a composable in
+  `resources/js/composables/`.
+
+## 3. Split the template
+
+- Child components under `resources/js/components/<feature>/`. Keep the parent's
+  import path, so callers and mocks don't change.
+- Form fields: `defineModel` per field (`v-model:title="form.title"`), never a
+  `form` prop mutated in place (`vue/no-mutating-props`). Arrays: emit a new array.
+- Things only one caller needs (copy that differs, an extra panel) go in a prop such
+  as `editing`, or stay in the page. Keep every id, label, and text the tests and
+  users rely on.
+- Data-driven repetition (toolbar buttons, help lists) beats copy-pasted markup,
+  but the rendered HTML should stay the same.
+- A Phase 2 split must not change the look. Don't take a "while I'm here" layout
+  change: put it on the roadmap.
+
+## 4. Prove it
+
+1. All tests pass, the old ones included. If an old test needs a change, change
+   only its set-up (a reactive `useForm` mock, a `flushPromises` between events; see
+   the profile's **Testing traps**), never its assertions, and list it in the PR's
+   "Changed existing tests".
+2. Mutation-check the new tests with `kit-testing:review-tests`' `mutate.sh`: delete
+   each wiring line (an emit, a listener, a guard) and each condition, one at a
+   time. Survivors mean untested behavior: add a test. If a survivor shows a "bug" has
+   no visible effect, correct what you wrote about it.
+3. Browser: before/after with the harness's compare mode (profile **Browser**), on
+   every page that uses the file, all four variants. Then diff the pixels exactly,
+   because 1% of a full page can hide a changed label:
+
+   ```sh
+   cp .claude/skills/split-large-component/pixdiff.mjs ./_pixdiff.mjs   # needs @playwright/test's resolution
+   node ./_pixdiff.mjs "$BROWSER_OUT/baseline" "$BROWSER_OUT/shots"; rm ./_pixdiff.mjs
+   ```
+
+   Clear `$BROWSER_OUT/shots` first, then take the "after" shots in screenshot mode
+   (no `BROWSER_COMPARE`) so they land there. Expect `identical` for every file
+   (exit 0); read any difference, and rerun any page reported missing.
+4. A scratch check (`tests/browser/_scratch-*.check.ts`) for the interactions:
+   keyboard shortcuts, uploads, and an actual save, against the dev server. Delete it
+   afterwards.
+5. Line counts in the PR: before, after, and each new file.

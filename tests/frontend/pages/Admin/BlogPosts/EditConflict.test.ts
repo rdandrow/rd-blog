@@ -54,8 +54,8 @@ const post = {
 
 const conflict = 'This post was changed since you opened it.';
 
-const mountEdit = () => {
-    const wrapper = mount(Edit, { props: { post } });
+const mountEdit = (overrides: Record<string, unknown> = {}) => {
+    const wrapper = mount(Edit, { props: { post: { ...post, ...overrides } } });
     return { wrapper, form: forms[forms.length - 1] };
 };
 
@@ -92,6 +92,20 @@ describe('Edit page: the post changed since the form was loaded', () => {
         options.onError({ updated_at: conflict });
         await flushPromises();
         expect(wrapper.text()).toContain(conflict);
+    });
+
+    it('sends every tag when the form uploads an image', async () => {
+        const { wrapper, form } = mountEdit({ tags: ['vue', 'testing'] });
+        form.featured_image_file = new File(['x'], 'x.png', {
+            type: 'image/png',
+        });
+
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        const [, data] = vi.mocked(router.post).mock.calls[0] as any;
+        expect(data.get('tags[0]')).toBe('vue');
+        expect(data.get('tags[1]')).toBe('testing');
     });
 
     it('keeps the version a restored auto-save was based on', async () => {
@@ -174,6 +188,8 @@ describe('Edit page: the post changed since the form was loaded', () => {
         const [url, file] = wrapper.findAll('input[type="radio"]');
         await file.trigger('change');
         form.featured_image_file = new File(['x'], 'x.png');
+        // A browser renders before the next click; the field reads the form from props.
+        await flushPromises();
 
         await url.trigger('change');
 

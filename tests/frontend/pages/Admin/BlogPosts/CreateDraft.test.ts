@@ -83,7 +83,7 @@ describe('Create page auto-save', () => {
             await wrapper.find('form').trigger('submit');
             await flushPromises();
             const options = forms[0].post.mock.calls[0][1];
-            options.onError({ featured_image: 'Rejected' });
+            options.onError?.({ featured_image: 'Rejected' });
             expect(localStorage).toHaveLength(1);
 
             // Auto-save is still running after a rejection
@@ -104,5 +104,33 @@ describe('Create page auto-save', () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+});
+
+describe('Create page: a tag error', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        forms.length = 0;
+    });
+
+    it('goes away when the form is submitted', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const wrapper = mount(Create);
+        Object.assign(forms[0], {
+            title: 'Title',
+            excerpt: 'Excerpt',
+            content: 'Content',
+            tags: ['vue'],
+        });
+        await flushPromises();
+        await wrapper.find('#tags').setValue('vue');
+        await wrapper.find('#tags').trigger('keydown', { key: 'Enter' });
+        expect(wrapper.text()).toContain('Tag already exists');
+
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        expect(forms[0].post).toHaveBeenCalledTimes(1);
+        expect(wrapper.text()).not.toContain('Tag already exists');
     });
 });

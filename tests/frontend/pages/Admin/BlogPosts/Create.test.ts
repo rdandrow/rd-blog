@@ -2,7 +2,7 @@ import Create from '@/pages/Admin/BlogPosts/Create.vue';
 import { useForm } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTick } from 'vue';
+import { nextTick, reactive } from 'vue';
 
 // Mock dependencies
 vi.mock('@inertiajs/vue3', () => ({
@@ -95,7 +95,8 @@ describe('Admin BlogPosts Create', () => {
         localStorage.clear();
         vi.clearAllMocks();
 
-        mockForm = {
+        // useForm returns a reactive object; the fields' components rely on it.
+        mockForm = reactive({
             title: '',
             excerpt: '',
             content: '',
@@ -111,7 +112,7 @@ describe('Admin BlogPosts Create', () => {
             transform: vi.fn(),
             post: vi.fn(),
             clearErrors: vi.fn(),
-        };
+        });
 
         (useForm as any).mockReturnValue(mockForm);
     });

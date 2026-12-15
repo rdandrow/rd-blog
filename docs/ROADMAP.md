@@ -233,6 +233,22 @@ Each finding lists the phase that fixes it.
       a random component (`Str::ulid()`, or `$file->hashName()`). → done: a ULID. The
       extension now comes from the file's content, because the browser's was kept, so an
       image named `page.html` would have been served as a web page.
+- [x] **Three editor shortcuts never worked.** Ctrl/Cmd+Shift+8, +7, and +. (lists
+      and quote) compared the key with "8", "7", and ".", but with Shift held the
+      browser reports the shifted character ("*" for Shift+8). Ctrl/Cmd+Shift+E also
+      matched the inline-code shortcut as well as the full-screen toggle. Found while
+      splitting `MarkdownEditor.vue`. → done: digits and the period come from the
+      physical key (`code`), and inline code needs no Shift.
+- [ ] **Markdown editor quirks found in review** (`/code-review` of the editor split;
+      all older than it). Ctrl/Cmd+Tab, the advertised way to reach the toolbar, is
+      taken by the browser (Ctrl+Tab) or macOS (Cmd+Tab), and the handler checks only
+      Ctrl; pick a free combination such as Alt+F10 and fix the help text. Enter over
+      a selection inside a list item adds a marker without replacing the selection
+      (`continueList` ignores the selection's end). A numbered list made from lines
+      with blank lines between them skips numbers (`1. a`, blank, `3. b`). An image still uploading when the
+      full-screen or split view is toggled is stored but never inserted, with no
+      message (that toggle replaces the editor). "Draft saved ..." only updates when
+      the page redraws, so it can say "just now" while the author is idle. → Phase 4
 - [ ] **A post card whose image fails to load shows a blank box.** On `Blog.vue`
       and `Welcome.vue`, the `<img>`'s `@error` handler hides the image, but the
       placeholder is `v-if="!post.featured_image"`, so it only shows when the post
@@ -306,11 +322,19 @@ Each finding lists the phase that fixes it.
 
 ### Frontend size and duplication
 
-- [ ] `MarkdownEditor.vue` (1,690 lines): split into toolbar, editor, and preview
-      parts. → Phase 2
-- [ ] `Admin/BlogPosts/Create.vue` (734) and `Edit.vue` (969): likely duplicates;
-      extract one shared form component. → Phase 2
-- [ ] `Dashboard.vue` (775 lines): split into widgets. → Phase 2
+- [x] `MarkdownEditor.vue` (1,690 lines): split into toolbar, editor, and preview
+      parts. → done: the text edits, markdown lint, shortcut map, and image upload
+      are modules in `resources/js/lib` with their own tests, and the template is
+      split into `components/markdown-editor`. `ExpandableMarkdownEditor.vue` (425 → 282)
+      shares one split view between its inline and full-screen modes.
+- [x] `Admin/BlogPosts/Create.vue` (734) and `Edit.vue` (969): likely duplicates;
+      extract one shared form component. → done: the fields are components in
+      `components/blog-post-form`, and draft recovery is `usePostDraft`. The pages
+      keep only how they send.
+- [ ] `Dashboard.vue` (960 lines): split into widgets. → Phase 2
+- [ ] **Other pages over about 400 lines**, which Phase 2's "done when" covers:
+      `BlogPost.vue` (667), `Welcome.vue` (442), `Blog.vue` (421), and
+      `SearchSidebar.vue` (424). Split each, or write down why it stays. → Phase 2
 - [x] **Dead page and layout:** `pages/Blog.vue` and `layouts/BlogLayout.vue`. No
       controller renders `Blog` (`/blog` renders `BlogSimple`), and only
       `tests/frontend/pages/Blog.test.ts` imports it. Delete all three, and check
