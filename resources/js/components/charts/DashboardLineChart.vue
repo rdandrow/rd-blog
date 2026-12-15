@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import '@/lib/chartSetup';
 import type { ChartData, ChartOptions } from 'chart.js';
 import { Line } from 'vue-chartjs';
 

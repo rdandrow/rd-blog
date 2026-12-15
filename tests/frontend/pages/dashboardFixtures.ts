@@ -107,3 +107,20 @@ export const meta = (overrides: Record<string, unknown> = {}) => ({
     generated_at: '2026-04-14T16:05:00.000000Z',
     ...overrides,
 });
+
+/** A day as the reader's locale writes it, so the tests pass in any locale. */
+export const shortDate = (iso: string, timeZone = 'UTC') =>
+    new Date(iso).toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone,
+    });
+
+export const clockTime = (iso: string, timeZone: string) =>
+    new Date(iso).toLocaleTimeString(undefined, {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+        timeZone,
+    });

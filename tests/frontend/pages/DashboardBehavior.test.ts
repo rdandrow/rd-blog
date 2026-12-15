@@ -4,9 +4,11 @@ import Dashboard from '@/pages/Dashboard.vue';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+    clockTime,
     globalMetrics,
     meta,
     personalMetrics,
+    shortDate,
     TODAY,
     trend,
 } from './dashboardFixtures';
@@ -346,8 +348,8 @@ describe('Dashboard: trend charts', () => {
         const data = lineCharts(wrapper)[0].props('data');
 
         expect(data.labels).toHaveLength(30);
-        expect(data.labels[29]).toBe('Apr 14, 2026');
-        expect(data.labels[0]).toBe('Mar 16, 2026');
+        expect(data.labels[29]).toBe(shortDate('2026-04-14'));
+        expect(data.labels[0]).toBe(shortDate('2026-03-16'));
         expect(data.datasets.map((d: any) => d.label)).toEqual([
             'Posts',
             'Comments',
@@ -382,7 +384,7 @@ describe('Dashboard: trend charts', () => {
 
         const data = lineCharts(wrapper)[1].props('data');
 
-        expect(data.labels[29]).toBe('Apr 14, 2026');
+        expect(data.labels[29]).toBe(shortDate('2026-04-14'));
         expect(data.datasets).toHaveLength(1);
         expect(data.datasets[0].label).toBe('Followers');
         expect(data.datasets[0].fill).toBe(true);
@@ -419,7 +421,7 @@ describe('Dashboard: trend charts', () => {
 
         // In New York, midnight UTC is still the 13th; the label must not be.
         expect(lineCharts(wrapper)[1].props('data').labels).toEqual([
-            'Apr 14, 2026',
+            shortDate('2026-04-14'),
         ]);
     });
 });
@@ -578,7 +580,7 @@ describe('Dashboard: view metrics', () => {
         const chart = lineCharts(wrapper)[2];
         const data = chart.props('data');
 
-        expect(data.labels[29]).toBe('Apr 14, 2026');
+        expect(data.labels[29]).toBe(shortDate('2026-04-14'));
         expect(data.datasets.map((d: any) => d.label)).toEqual([
             'Total Views',
             'Anonymous Views',
@@ -602,7 +604,9 @@ describe('Dashboard: view metrics', () => {
         expect(text(wrapper)).toContain(
             `Anonymous 30d views: ${(1003).toLocaleString()}`,
         );
-        expect(text(wrapper)).toContain('Peak day: Apr 13, 2026 (1200)');
+        expect(text(wrapper)).toContain(
+            `Peak day: ${shortDate('2026-04-13')} (1200)`,
+        );
         expect(text(wrapper)).toContain('3 day(s) with activity');
         expect(text(wrapper)).not.toContain('No view counts recorded');
     });
@@ -613,7 +617,14 @@ describe('Dashboard: header and theme', () => {
         wrapper = mountDashboard({ personal: personalMetrics() });
 
         // 16:05 UTC is 12:05 PM in New York.
-        expect(text(wrapper)).toMatch(/Updated: Apr 14, 2026 at 12:05\sPM/);
+        const at = '2026-04-14T16:05:00Z';
+        const zone = 'America/New_York';
+        expect(text(wrapper)).toContain(
+            `Updated: ${shortDate(at, zone)} at ${clockTime(at, zone)}`.replace(
+                /\s+/g,
+                ' ',
+            ),
+        );
     });
 
     it('rebuilds every chart when the theme changes', async () => {

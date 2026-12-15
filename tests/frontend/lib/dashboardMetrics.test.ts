@@ -12,7 +12,14 @@ import {
     type ScopeMetrics,
 } from '@/lib/dashboardMetrics';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { globalMetrics, personalMetrics } from '../pages/dashboardFixtures';
+import {
+    clockTime,
+    globalMetrics,
+    personalMetrics,
+    shortDate,
+} from '../pages/dashboardFixtures';
+
+const NY = 'America/New_York';
 
 beforeEach(() => {
     vi.stubEnv('TZ', 'America/New_York');
@@ -148,9 +155,13 @@ describe('benchmarks', () => {
 
 describe('formatting', () => {
     it('formats a day by its UTC date', () => {
-        expect(formatDashboardDate('2026-04-14')).toBe('Apr 14, 2026');
-        expect(formatDashboardDate('2026-04-14 00:00:00')).toBe('Apr 14, 2026');
-        expect(formatDashboardDate('2026-01-01T00:00:00Z')).toBe('Jan 1, 2026');
+        expect(formatDashboardDate('2026-04-14')).toBe(shortDate('2026-04-14'));
+        expect(formatDashboardDate('2026-04-14 00:00:00')).toBe(
+            shortDate('2026-04-14'),
+        );
+        expect(formatDashboardDate('2026-01-01T00:00:00Z')).toBe(
+            shortDate('2026-01-01'),
+        );
     });
 
     it('returns a day it cannot parse unchanged', () => {
@@ -164,12 +175,12 @@ describe('formatting', () => {
     });
 
     it("formats the generated time in the reader's zone", () => {
-        expect(formatGeneratedAt('2026-04-14T16:05:00.000000Z')).toMatch(
-            /^Apr 14, 2026 at 12:05\sPM$/,
+        expect(formatGeneratedAt('2026-04-14T16:05:00.000000Z')).toBe(
+            `${shortDate('2026-04-14T16:05:00Z', NY)} at ${clockTime('2026-04-14T16:05:00Z', NY)}`,
         );
         // Just after midnight UTC is still the evening before in New York.
-        expect(formatGeneratedAt('2026-04-15T01:30:00Z')).toMatch(
-            /^Apr 14, 2026 at 9:30\sPM$/,
+        expect(formatGeneratedAt('2026-04-15T01:30:00Z')).toBe(
+            `${shortDate('2026-04-15T01:30:00Z', NY)} at ${clockTime('2026-04-15T01:30:00Z', NY)}`,
         );
     });
 
