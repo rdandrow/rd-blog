@@ -129,7 +129,7 @@ export const TOOLBAR_BUTTONS: readonly ToolbarButton[] = [
 
 type ShortcutKey = Pick<
     KeyboardEvent,
-    'key' | 'code' | 'ctrlKey' | 'metaKey' | 'shiftKey'
+    'key' | 'code' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'
 >;
 
 /** Shortcuts that work with or without Shift. */
@@ -172,6 +172,10 @@ const baseKey = (event: ShortcutKey): string => {
 /** The action a key press asks for, or null when it isn't an editor shortcut. */
 export const shortcutAction = (event: ShortcutKey): EditorAction | null => {
     if (!event.ctrlKey && !event.metaKey) return null;
+    // Windows types AltGr characters as Ctrl+Alt ("#" is AltGr+3 on a Spanish
+    // keyboard), and digits are read from the physical key, so with Alt held this
+    // is someone typing, not a shortcut.
+    if (event.altKey) return null;
 
     const key = baseKey(event);
     if (key in ANY_SHIFT) return ANY_SHIFT[key];

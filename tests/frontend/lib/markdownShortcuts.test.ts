@@ -6,13 +6,14 @@ import { describe, expect, it } from 'vitest';
 const press = (
     key: string,
     code: string,
-    { shift = false, meta = false } = {},
+    { shift = false, meta = false, alt = false } = {},
 ) => ({
     key,
     code,
     ctrlKey: !meta,
     metaKey: meta,
     shiftKey: shift,
+    altKey: alt,
 });
 
 describe('shortcutAction', () => {
@@ -63,8 +64,21 @@ describe('shortcutAction', () => {
                 ctrlKey: false,
                 metaKey: false,
                 shiftKey: false,
+                altKey: false,
             }),
         ).toBeNull();
+    });
+
+    // Windows types AltGr characters as Ctrl+Alt: "#" is AltGr+3 on a Spanish or
+    // French keyboard, "@" AltGr+2 on a Spanish one. A browser that reports them
+    // that way must still be able to type them.
+    it.each([
+        ['#', 'Digit3'],
+        ['@', 'Digit2'],
+        ['|', 'Digit1'],
+        ['b', 'KeyB'],
+    ])('leaves Ctrl+Alt+%s alone', (key, code) => {
+        expect(shortcutAction(press(key, code, { alt: true }))).toBeNull();
     });
 
     it('leaves Ctrl+C and Ctrl+X (copy and cut) alone', () => {
