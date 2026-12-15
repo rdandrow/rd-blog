@@ -128,6 +128,41 @@ describe('MarkdownEditor toolbar', () => {
         await w.find('[role="toolbar"]').trigger('keydown', { key: 'Escape' });
         expect(document.activeElement).toBe(textarea(w));
     });
+
+    it('jumps to the last and first button with End and Home', async () => {
+        const w = mountEditor('text');
+        const toolbar = w.find('[role="toolbar"]');
+        const buttons = w.findAll('button[data-toolbar-button]');
+        (buttons[3].element as HTMLButtonElement).focus();
+
+        await toolbar.trigger('keydown', { key: 'End' });
+        expect(document.activeElement).toBe(buttons.at(-1)!.element);
+
+        await toolbar.trigger('keydown', { key: 'Home' });
+        expect(document.activeElement).toBe(buttons[0].element);
+    });
+
+    it.each(['Enter', ' '])(
+        'runs the focused button on %j, and goes back to the text',
+        async (key) => {
+            vi.useFakeTimers({ toFake: ['setTimeout'] });
+            try {
+                const w = mountEditor('word');
+                select(w, 0, 4);
+                const bold = toolbarButton(w, 'Bold');
+                (bold.element as HTMLButtonElement).focus();
+
+                await bold.trigger('keydown', { key });
+                vi.runAllTimers();
+                await nextTick();
+
+                expect(lastEmitted(w)).toBe('**word**');
+                expect(document.activeElement).toBe(textarea(w));
+            } finally {
+                vi.useRealTimers();
+            }
+        },
+    );
 });
 
 describe('MarkdownEditor keyboard', () => {
@@ -194,7 +229,7 @@ describe('MarkdownEditor image paste', () => {
     };
 
     beforeEach(() => {
-        vi.useFakeTimers({ toFake: ['setTimeout'] });
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     });
 
     afterEach(() => {
@@ -255,6 +290,53 @@ describe('MarkdownEditor image paste', () => {
         await paste(w, new File(['x'], 'a.png', { type: 'image/png' }));
 
         expect(w.text()).toContain('Error: Too big.');
+    });
+
+    it('uploads a dropped image, taking the first image among the files', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({
+            ok: true,
+            headers: { get: () => 'application/json' },
+            json: async () => ({ url: '/storage/d.png' }),
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        const w = mountEditor('ab');
+        select(w, 2);
+
+        const event = new Event('drop', { cancelable: true });
+        Object.defineProperty(event, 'dataTransfer', {
+            value: {
+                files: [
+                    new File(['x'], 'notes.txt', { type: 'text/plain' }),
+                    new File(['x'], 'dropped.png', { type: 'image/png' }),
+                ],
+            },
+        });
+        textarea(w).dispatchEvent(event);
+        await flushPromises();
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(lastEmitted(w)).toBe('ab![dropped](/storage/d.png)');
+    });
+
+    it('keeps a newer message for its full time when an older one was still showing', async () => {
+        vi.stubGlobal('fetch', vi.fn());
+        const w = mountEditor('');
+        select(w, 0);
+        const wrongType = () => new File(['x'], 'a.bmp', { type: 'image/bmp' });
+
+        await paste(w, wrongType());
+        vi.advanceTimersByTime(2500);
+        await paste(w, wrongType());
+
+        // The first message's 3 seconds are up; the second's are not.
+        vi.advanceTimersByTime(1000);
+        await nextTick();
+        expect(w.text()).toContain('Error: Only JPEG, PNG, GIF, and WebP');
+
+        vi.advanceTimersByTime(2000);
+        await nextTick();
+        expect(w.text()).not.toContain('Error: Only JPEG, PNG, GIF, and WebP');
     });
 });
 

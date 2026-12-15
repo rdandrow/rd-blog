@@ -106,3 +106,31 @@ describe('Create page auto-save', () => {
         }
     });
 });
+
+describe('Create page: a tag error', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        forms.length = 0;
+    });
+
+    it('goes away when the form is submitted', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const wrapper = mount(Create);
+        Object.assign(forms[0], {
+            title: 'Title',
+            excerpt: 'Excerpt',
+            content: 'Content',
+            tags: ['vue'],
+        });
+        await flushPromises();
+        await wrapper.find('#tags').setValue('vue');
+        await wrapper.find('#tags').trigger('keydown', { key: 'Enter' });
+        expect(wrapper.text()).toContain('Tag already exists');
+
+        await wrapper.find('form').trigger('submit');
+        await flushPromises();
+
+        expect(forms[0].post).toHaveBeenCalledTimes(1);
+        expect(wrapper.text()).not.toContain('Tag already exists');
+    });
+});

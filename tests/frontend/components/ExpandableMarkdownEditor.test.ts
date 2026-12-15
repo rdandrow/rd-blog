@@ -63,6 +63,9 @@ describe('ExpandableMarkdownEditor', () => {
         expect(w.html()).toContain('<p>hello there</p>');
         expect(w.text()).toContain('2 words');
         expect(w.text()).toContain('11 / 50,000 characters');
+        expect(w.find('textarea').attributes('maxlength')).toBe('50000');
+        // Inline, the text box has the form's fixed height.
+        expect(w.find('textarea').attributes('rows')).toBe('12');
 
         await w.find('textarea').setValue('changed');
         expect(w.emitted('update:modelValue')!.at(-1)).toEqual(['changed']);
@@ -103,6 +106,10 @@ describe('ExpandableMarkdownEditor', () => {
         await press('S', 'KeyS');
 
         expect(overlay()!.innerHTML).toContain('<p>hello</p>');
+        // Full screen, the text box fills the window instead of a fixed height.
+        const box = overlay()!.querySelector('textarea')!;
+        expect(box.hasAttribute('rows')).toBe(false);
+        expect(box.classList.contains('resize-none')).toBe(true);
     });
 
     it('toggles full screen with Ctrl+Shift+E', async () => {
