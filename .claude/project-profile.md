@@ -38,8 +38,11 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
      real path, so the worktree would run the branch's classes. A real install from
      the cache takes seconds.
   3. Inside the worktree: `php artisan wayfinder:generate --with-form`.
-  4. Only for a served baseline (`kit-browser:browser-check` section 3):
-     `npm run build && rm -f public/hot`. Other skills run their own build step.
+  4. Before `composer test`, and for a served baseline (`kit-browser:browser-check`
+     section 3): `npm run build && rm -f public/hot`. Pest's Feature tests render
+     the app's layout, whose `@vite` tag needs `public/build/manifest.json`; without
+     it about 240 of them fail with `ViteManifestNotFoundException` (CI builds before
+     Pest). Found by the audit of #131.
 - **Quirks:**
   - **Stop `composer dev` before `npm ci`, `composer install`, or a branch switch that
     changes the lockfiles**, then start it again. `npm ci` deletes `node_modules` under

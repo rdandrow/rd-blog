@@ -255,9 +255,15 @@ Each finding lists the phase that fixes it.
       come from a 10-minute cache. The peak-day count is the one number printed
       without separators ("(1200)" beside "2,405"). An invitation sent exactly 48
       hours ago is expired to the model and the cleanup command, but Pending in the
-      dashboard funnel (`DashboardMetricsService` uses `>=` where they use `<`). And
+      dashboard funnel: `DashboardMetricsService` counts `invitation_sent_at >=`
+      the 48-hour cutoff as Pending, where the cleanup command takes `<=` the cutoff
+      as expired and the model `>= 48` hours. And
       if Global is selected when the global numbers are absent, the page shows
       personal numbers under platform labels; the server never sends that today.
+      A post title with an emoji at the 22-character cut loses half of it on the
+      Top Posts chart ("Twenty characters ab😀 tail" becomes
+      "Twenty characters ab�…"): `shortenLabel` cuts UTF-16 code units, not
+      characters. Found by the audit of #131.
       → Phase 4
 - [ ] **A post card whose image fails to load shows a blank box.** In `PostCard.vue`
       (on `/blog` and the home page), the `<img>`'s `@error` handler hides the image, but the

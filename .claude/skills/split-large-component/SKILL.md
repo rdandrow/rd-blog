@@ -37,7 +37,10 @@ skill's step 4 for a split, and the rest (baseline, review, PR) still applies.
   `resources/js/composables/`.
 - Set-up that runs on import (registering Chart.js parts, a global plugin) moves with
   the component that needs it, not the page: otherwise the new component only works
-  when the page was imported first.
+  when the page was imported first. Test it directly (an import, then the registry),
+  since page tests usually replace such components: `chartRegistration.test.ts`
+  empties Chart.js's registry first, because `vi.resetModules()` doesn't reload
+  packages from `node_modules`.
 - Payload types the page declared go in the lib module, and the fixtures take them
   from there.
 
