@@ -1,6 +1,6 @@
 ---
 name: split-large-component
-description: Split an oversized Vue page or component (Phase 2's "no Vue file over about 400 lines" rule) without changing what it does or how it looks. Characterize first, move logic into tested modules, share duplicated fields as components, then prove the result with mutation checks and an exact pixel diff against develop. Use for Dashboard.vue, BlogPost.vue, Welcome.vue, Blog.vue, SearchSidebar.vue, and any later file over the limit.
+description: Split an oversized Vue page or component (Phase 2's "no Vue file over about 400 lines" rule) without changing what it does or how it looks. Characterize first, move logic into tested modules, share duplicated fields as components, then prove the result with mutation checks and an exact pixel diff against develop. Use for any Vue file that grows past the limit, and when pulling logic out of a page into a tested module (the dashboard, the post page, the listings, the search panel, and the editor were split this way).
 ---
 
 The procedure PR "chore/split-post-editor" used on `MarkdownEditor.vue` (1,690 lines)
@@ -52,7 +52,14 @@ skill's step 4 for a split, and the rest (baseline, review, PR) still applies.
   users rely on.
 - Data-driven repetition (toolbar buttons, help lists) beats copy-pasted markup,
   but the rendered HTML should stay the same.
-- A Phase 2 split must not change the look. Don't take a "while I'm here" layout
+- Two copies that turn out to differ (a link that is `<a>` on one page and Inertia's
+  `Link` on the other, a class one copy lacks) become one component with a prop per
+  difference, a test per prop, and a roadmap item to pick one. Don't unify them in
+  the split.
+- A scoped `<style>` block stops applying to markup that moves into a child (only
+  the child's root element keeps it). Check each rule: delete it if a global rule
+  already does the same, or move it with the markup; the pixel diff settles it.
+- A split must not change the look. Don't take a "while I'm here" layout
   change: put it on the roadmap.
 
 ## 4. Prove it
@@ -80,6 +87,17 @@ skill's step 4 for a split, and the rest (baseline, review, PR) still applies.
    Clear `$BROWSER_OUT/shots` first, then take the "after" shots in screenshot mode
    (no `BROWSER_COMPARE`) so they land there. Expect `identical` for every file
    (exit 0); read any difference, and rerun any page reported missing.
+   **Compare a build with a build.** The develop baseline is a production build, so
+   take the "after" shots from one too: stop `composer dev`, `npm run build`,
+   `rm -f public/hot`, `php artisan serve --port=8000`, and set
+   `BROWSER_ALLOW_BUILD=1`. Against the Vite dev server, a post's `h3` headings
+   differed by a few hundred pixels on every shot, because the minified CSS rounds
+   the typography plugin's `em` sizes (23.9999px against 24px).
+
+   Seeded posts load pictures from picsum (random on every request) and Unsplash
+   (some gone). Serve one fixed image for both runs:
+   `page.route(/images\.unsplash\.com|picsum\.photos/, (route) => route.fulfill({ contentType: 'image/png', body: <a 1x1 PNG> }))`.
+
    A page with canvas charts, a time stamp, or states behind a click (the
    dashboard's scope switch) needs a scratch check instead of `pages.check`: use
    `stableShot` from `stable-shot.ts` in this directory, and shoot each state. Pick
@@ -88,5 +106,9 @@ skill's step 4 for a split, and the rest (baseline, review, PR) still applies.
    "1 passed" can be the login step alone, with every check failed.
 4. A scratch check (`tests/browser/_scratch-*.check.ts`) for the interactions:
    keyboard shortcuts, uploads, and an actual save, against the dev server. Delete it
-   afterwards.
+   afterwards. Find elements by role or a scoped CSS locator, not `getByText` with
+   text you typed: it ignores case and matches any element whose whole text contains
+   the string, so "my comment reply" also matches the card of "my comment", which
+   ends with its "Reply" button. Clear the rate limiter between runs
+   (`php artisan cache:clear`): the social routes allow ten requests a minute.
 5. Line counts in the PR: before, after, and each new file.
