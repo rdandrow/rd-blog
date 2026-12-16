@@ -219,6 +219,13 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     step 4 build), served with `php artisan serve --port=8001` from `$W`. It shares the
     dev database, so the data matches. Noise: chart animations, "Updated: <time>"
     stamps, relative dates.
+  - For an exact pixel diff, serve the branch from a build as well (stop `composer
+    dev`, `npm run build`, `rm -f public/hot`, `php artisan serve --port=8000`,
+    `BROWSER_ALLOW_BUILD=1`): the dev server's CSS isn't minified, and post headings
+    render a fraction of a pixel differently. Start `composer dev` again afterwards if
+    more work follows.
+  - Seeded posts use picsum's random image, so two loads of `/blog` differ. Route
+    `picsum.photos` and `images.unsplash.com` to one fixed image before comparing.
   - Guests get no hamburger menu at phone width, and the search panel isn't a `dialog`.
     Read real names from `error-context.md` under `$BROWSER_OUT/results/`.
   - Scratch checks that share a role need `--workers=1`: in parallel they share a Laravel

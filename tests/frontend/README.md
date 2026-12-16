@@ -2,7 +2,7 @@
 
 Vitest with `@vue/test-utils` and Testing Library, in a `happy-dom` environment
 (the `test` block of `vite.config.ts`). The layout mirrors `resources/js`:
-`components/`, `composables/`, `pages/`. Commands are in
+`components/`, `composables/`, `lib/`, `pages/`. Commands are in
 [CLAUDE.md](../../CLAUDE.md); `npm test` watches, `npm run test:ui` opens the UI, and
 `npm run test:coverage` reports coverage locally (no threshold is enforced, and CI
 doesn't run it).

@@ -265,12 +265,34 @@ Each finding lists the phase that fixes it.
       "Twenty characters ab�…"): `shortenLabel` cuts UTF-16 code units, not
       characters. Found by the audit of #131.
       → Phase 4
-- [ ] **A post card whose image fails to load shows a blank box.** On `Blog.vue`
-      and `Welcome.vue`, the `<img>`'s `@error` handler hides the image, but the
+- [ ] **A post card whose image fails to load shows a blank box.** In `PostCard.vue`
+      (on `/blog` and the home page), the `<img>`'s `@error` handler hides the image, but the
       placeholder is `v-if="!post.featured_image"`, so it only shows when the post
       has no image at all. The seeded Unsplash image that no longer loads shows
       this on `/blog` today. Show the placeholder when the image errors too. Found
       by the code review of the prune-leftovers PR. → Phase 4
+- [ ] **The home page and `/blog` show the same post card two ways.** Found when the
+      two copies became one `PostCard`, which keeps both as props (`plainLink`,
+      `darkBadge`) so the split changed nothing. `/blog` links each card with a
+      plain `<a>`, a full page load, where the home page uses an Inertia link. And
+      the home page's "Featured" badge has no dark-mode colors. Pick one of each and
+      delete the props. → Phase 4
+- [ ] **Deleting a comment is authorized in the controller, not a policy.**
+      `CommentController::destroy` compares the user to the comment's author and
+      checks `isAdmin()` inline, against the rule that authorization belongs in
+      policies; there is no `CommentPolicy`. The post page repeats the rule to decide
+      where to show Delete (`resources/js/lib/comments.ts`). Add the policy, and send
+      a `can.delete` flag per comment instead of deciding in the browser. Found while
+      splitting `BlogPost.vue`. → Phase 4
+- [ ] **Post page details found in review** (`/code-review` of the public-page split;
+      all older than it). A comment or reply the server rejects fails silently:
+      nothing renders the form's errors, so a reply to a comment deleted meanwhile
+      just doesn't appear. A double-click on the like button likes and then unlikes
+      (no guard while the first request is in flight). And "Comments (N)" counts
+      top-level comments only, while the dashboard counts replies too: decide which
+      the heading should show. A comment avatar shows `user.name.charAt(0)`, so a
+      name that starts with an emoji ("😀 Emoji Fan") shows half of it, as the
+      dashboard's chart labels do (found by the audit of #132). → Phase 4
 - [ ] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
       have `v-memo="[post.id, post.title, post.featured_image]"`, so a card doesn't
       re-render when only its excerpt, tags, date, or reading time change while the
@@ -352,9 +374,12 @@ Each finding lists the phase that fixes it.
       observer is `useChartTheme`, and each section is a component in
       `components/dashboard` built from one `StatCard`. The page keeps the scope
       switch.
-- [ ] **Other pages over about 400 lines**, which Phase 2's "done when" covers:
+- [x] **Other pages over about 400 lines**, which Phase 2's "done when" covers:
       `BlogPost.vue` (667), `Welcome.vue` (442), `Blog.vue` (421), and
-      `SearchSidebar.vue` (424). Split each, or write down why it stays. → Phase 2
+      `SearchSidebar.vue` (424). Split each, or write down why it stays. → done: the
+      post page's likes and comments, the listings' shared header and post card, and
+      the search panel's drop-downs are components in `components/blog` and
+      `components/search`. No Vue file outside `components/ui` is over 400 lines.
 - [x] **Dead page and layout:** `pages/Blog.vue` and `layouts/BlogLayout.vue`. No
       controller renders `Blog` (`/blog` renders `BlogSimple`), and only
       `tests/frontend/pages/Blog.test.ts` imports it. Delete all three, and check
@@ -532,6 +557,10 @@ Done when the pruned code and its tests are gone, the suite is still green, and 
 Vue file is over about 400 lines without a written reason. CI checks migration
 rollbacks before any index migration is removed, and mutation testing runs on
 changed classes.
+
+Done 2026-12-15: the last oversized Vue files are split, and the docs were audited
+against the code (seven stale claims fixed, most of them in the dashboard spec's
+"current implementation" notes).
 
 ### Phase 3: upgrades
 
