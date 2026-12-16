@@ -290,7 +290,9 @@ Each finding lists the phase that fixes it.
       just doesn't appear. A double-click on the like button likes and then unlikes
       (no guard while the first request is in flight). And "Comments (N)" counts
       top-level comments only, while the dashboard counts replies too: decide which
-      the heading should show. → Phase 4
+      the heading should show. A comment avatar shows `user.name.charAt(0)`, so a
+      name that starts with an emoji ("😀 Emoji Fan") shows half of it, as the
+      dashboard's chart labels do (found by the audit of #132). → Phase 4
 - [ ] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
       have `v-memo="[post.id, post.title, post.featured_image]"`, so a card doesn't
       re-render when only its excerpt, tags, date, or reading time change while the

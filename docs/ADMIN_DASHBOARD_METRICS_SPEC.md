@@ -26,7 +26,7 @@ It is structured to be implementation-ready for backend and frontend tasks.
 
 - [x] Section 1.A requested metrics payload is wired and active from tracked data.
 - [x] Section 1.B high-value metrics are implemented and rendered.
-- [x] Section 2 Dashboard V1 layout is implemented (KPI/Charts/Tables rows).
+- [x] Section 2 Dashboard V1 layout is implemented (KPI rows, trend charts, and the Top Performers bar charts).
 - [x] Section 3 metric query mapping is implemented in backend services.
 - [x] Role scope behavior is implemented (`admin` personal-only, `master_admin` personal + global).
 - [x] Capturable 30-day trends are backfilled to fixed 30-day arrays.
@@ -90,7 +90,7 @@ Current implementation notes:
 - KPI rows are implemented with: Published Posts, Featured Posts; Total Followers, Total Comments, Total Likes; Avg Comments / Post, Avg Likes / Post, and (global scope) Active Authors.
 - 2FA Adoption Rate is shown only in `global` scope for `master_admin` users.
 - Charts row is implemented with: 30-day content activity (posts/comments/likes) and 30-day follower growth.
-- Tables row is implemented with: Top 10 posts by comments (with likes) and Top 10 authors by published posts (last 30d).
+- The tables this spec proposed are bar charts under "Top Performers": the top 10 posts by comments (with likes) and the top 10 authors by published posts (last 30d).
 - Requested view metrics are now activated from tracked `blog_post_views` data.
 
 ## KPI Row (Top)
@@ -401,8 +401,10 @@ $viewsTrend = DB::table('blog_post_views as v')
 
 The payload's exact shape is the `ScopeMetrics` type in
 `resources/js/lib/dashboardMetrics.ts`, which also has fields added after this spec
-(`user_trends` and the anonymous-view numbers). The dashboard renders every field of
-it except `high_value_metrics.draft_posts`.
+(`user_trends` and the anonymous-view numbers). The dashboard shows every metric in
+it except `high_value_metrics.draft_posts`; the view metrics only when view tracking
+is enabled, and the user trends (with 2FA adoption) only in a master admin's global
+scope.
 
 ---
 
