@@ -259,8 +259,8 @@ Each finding lists the phase that fixes it.
       if Global is selected when the global numbers are absent, the page shows
       personal numbers under platform labels; the server never sends that today.
       → Phase 4
-- [ ] **A post card whose image fails to load shows a blank box.** On `Blog.vue`
-      and `Welcome.vue`, the `<img>`'s `@error` handler hides the image, but the
+- [ ] **A post card whose image fails to load shows a blank box.** In `PostCard.vue`
+      (on `/blog` and the home page), the `<img>`'s `@error` handler hides the image, but the
       placeholder is `v-if="!post.featured_image"`, so it only shows when the post
       has no image at all. The seeded Unsplash image that no longer loads shows
       this on `/blog` today. Show the placeholder when the image errors too. Found
@@ -278,6 +278,13 @@ Each finding lists the phase that fixes it.
       where to show Delete (`resources/js/lib/comments.ts`). Add the policy, and send
       a `can.delete` flag per comment instead of deciding in the browser. Found while
       splitting `BlogPost.vue`. → Phase 4
+- [ ] **Post page details found in review** (`/code-review` of the public-page split;
+      all older than it). A comment or reply the server rejects fails silently:
+      nothing renders the form's errors, so a reply to a comment deleted meanwhile
+      just doesn't appear. A double-click on the like button likes and then unlikes
+      (no guard while the first request is in flight). And "Comments (N)" counts
+      top-level comments only, while the dashboard counts replies too: decide which
+      the heading should show. → Phase 4
 - [ ] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
       have `v-memo="[post.id, post.title, post.featured_image]"`, so a card doesn't
       re-render when only its excerpt, tags, date, or reading time change while the
@@ -542,6 +549,10 @@ Done when the pruned code and its tests are gone, the suite is still green, and 
 Vue file is over about 400 lines without a written reason. CI checks migration
 rollbacks before any index migration is removed, and mutation testing runs on
 changed classes.
+
+Done 2026-12-15: the last oversized Vue files are split, and the docs were audited
+against the code (seven stale claims fixed, most of them in the dashboard spec's
+"current implementation" notes).
 
 ### Phase 3: upgrades
 

@@ -87,7 +87,7 @@ Current implementation details:
 ## 2) Dashboard V1 Layout (Implemented)
 
 Current implementation notes:
-- KPI row is implemented with: Published Posts, Draft Posts, Total Followers, Total Comments, Total Likes.
+- KPI rows are implemented with: Published Posts, Featured Posts; Total Followers, Total Comments, Total Likes; Avg Comments / Post, Avg Likes / Post, and (global scope) Active Authors.
 - 2FA Adoption Rate is shown only in `global` scope for `master_admin` users.
 - Charts row is implemented with: 30-day content activity (posts/comments/likes) and 30-day follower growth.
 - Tables row is implemented with: Top 10 posts by comments (with likes) and Top 10 authors by published posts (last 30d).
@@ -399,21 +399,10 @@ $viewsTrend = DB::table('blog_post_views as v')
 }
 ```
 
-Dashboard UI currently consumes these `high_value_metrics` fields:
-- `published_posts`
-- `draft_posts`
-- `total_comments_on_published_posts`
-- `total_likes_on_published_posts`
-- `two_factor_adoption_rate`
-- `posts_published_30d`
-- `comments_created_30d`
-- `likes_created_30d`
-- `follower_growth_30d`
-- `top_authors_by_published_posts_30d`
-
-Fields currently present but not rendered in the Dashboard UI:
-- Top-level: `views_30d`
-- `high_value_metrics`: `featured_posts`, `avg_comments_per_published_post`, `avg_likes_per_published_post`, `active_authors_30d`, `invitation_funnel`
+The payload's exact shape is the `ScopeMetrics` type in
+`resources/js/lib/dashboardMetrics.ts`, which also has fields added after this spec
+(`user_trends` and the anonymous-view numbers). The dashboard renders every field of
+it except `high_value_metrics.draft_posts`.
 
 ---
 
