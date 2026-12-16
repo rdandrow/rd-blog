@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FilterSelect from '@/components/search/FilterSelect.vue';
 import type { Author, SearchFilters } from '@/types';
 import { router } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
@@ -24,10 +25,15 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>();
 
-// Local state for form inputs
+const TAG_ICON =
+    'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z';
+const AUTHOR_ICON =
+    'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z';
+
+// Local state for form inputs. Choosing an author stores the id as a number.
 const searchInput = ref(props.filters.search || '');
-const selectedTag = ref(props.filters.tag || '');
-const selectedAuthor = ref(props.filters.author || '');
+const selectedTag = ref<string | number>(props.filters.tag || '');
+const selectedAuthor = ref<string | number>(props.filters.author || '');
 
 // Watch for filter prop changes (when page loads with existing filters)
 watch(
@@ -42,7 +48,7 @@ watch(
 
 // Apply filters by updating URL query parameters
 const applyFilters = () => {
-    const params: Record<string, string> = {};
+    const params: Record<string, string | number> = {};
 
     if (searchInput.value) {
         params.search = searchInput.value;
@@ -237,137 +243,32 @@ const handleSidebarClick = (event: Event) => {
                     </p>
                 </div>
 
-                <!-- Tag Filter -->
-                <div>
-                    <label
-                        for="sidebar-tag"
-                        class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                    >
-                        Filter by Tag
-                    </label>
-                    <div class="relative">
-                        <div
-                            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
-                        >
-                            <svg
-                                class="h-5 w-5 text-gray-400"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
-                                />
-                            </svg>
-                        </div>
-                        <select
-                            id="sidebar-tag"
-                            v-model="selectedTag"
-                            class="w-full cursor-pointer appearance-none rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 text-gray-900 focus:border-transparent focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:focus:ring-blue-400"
-                        >
-                            <option value="">All Tags</option>
-                            <option
-                                v-for="tag in availableTags"
-                                :key="tag"
-                                :value="tag"
-                            >
-                                {{ tag }}
-                            </option>
-                        </select>
-                        <div
-                            class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3"
-                        >
-                            <svg
-                                class="h-5 w-5 text-gray-400"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M19 9l-7 7-7-7"
-                                />
-                            </svg>
-                        </div>
-                    </div>
-                    <p
-                        v-if="availableTags.length === 0"
-                        class="mt-1 text-xs text-gray-500 dark:text-gray-400"
-                    >
-                        No tags available
-                    </p>
-                </div>
+                <FilterSelect
+                    id="sidebar-tag"
+                    v-model="selectedTag"
+                    label="Filter by Tag"
+                    :icon-path="TAG_ICON"
+                    all-label="All Tags"
+                    empty-text="No tags available"
+                    :options="
+                        availableTags.map((tag) => ({ value: tag, label: tag }))
+                    "
+                />
 
-                <!-- Author Filter -->
-                <div>
-                    <label
-                        for="sidebar-author"
-                        class="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300"
-                    >
-                        Filter by Author
-                    </label>
-                    <div class="relative">
-                        <div
-                            class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3"
-                        >
-                            <svg
-                                class="h-5 w-5 text-gray-400"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-                                />
-                            </svg>
-                        </div>
-                        <select
-                            id="sidebar-author"
-                            v-model="selectedAuthor"
-                            class="w-full cursor-pointer appearance-none rounded-lg border border-gray-300 bg-white py-3 pr-4 pl-10 text-gray-900 focus:border-transparent focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:focus:ring-blue-400"
-                        >
-                            <option value="">All Authors</option>
-                            <option
-                                v-for="author in availableAuthors"
-                                :key="author.id"
-                                :value="author.id"
-                            >
-                                {{ author.name }}
-                            </option>
-                        </select>
-                        <div
-                            class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3"
-                        >
-                            <svg
-                                class="h-5 w-5 text-gray-400"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    stroke-width="2"
-                                    d="M19 9l-7 7-7-7"
-                                />
-                            </svg>
-                        </div>
-                    </div>
-                    <p
-                        v-if="availableAuthors.length === 0"
-                        class="mt-1 text-xs text-gray-500 dark:text-gray-400"
-                    >
-                        No authors available
-                    </p>
-                </div>
+                <FilterSelect
+                    id="sidebar-author"
+                    v-model="selectedAuthor"
+                    label="Filter by Author"
+                    :icon-path="AUTHOR_ICON"
+                    all-label="All Authors"
+                    empty-text="No authors available"
+                    :options="
+                        availableAuthors.map((author) => ({
+                            value: author.id,
+                            label: author.name,
+                        }))
+                    "
+                />
 
                 <!-- Apply Button -->
                 <button
