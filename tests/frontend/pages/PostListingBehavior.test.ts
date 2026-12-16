@@ -271,6 +271,21 @@ describe.each(pages)(
             expect(text).not.toContain('Vue');
         });
 
+        it('colors the Featured badge for dark mode on /blog only', () => {
+            wrapper = mountPage({ posts: [], featured: [post(2)] });
+            const badge = card(wrapper, 'Post 2')
+                .findAll('span')
+                .find((span) => span.text() === 'Featured')!;
+
+            expect(badge.classes()).toContain('bg-blue-100');
+            expect(badge.classes().includes('dark:bg-blue-900')).toBe(
+                !cardLinksAreInertia,
+            );
+            expect(badge.classes().includes('dark:text-blue-200')).toBe(
+                !cardLinksAreInertia,
+            );
+        });
+
         it('shows a recent post with its author, time, date, and no badge', () => {
             wrapper = mountPage({ posts: [post(1)] });
             const recent = card(wrapper, 'Post 1');
@@ -396,9 +411,9 @@ describe('Welcome: sections', () => {
     });
 
     it('does not say so when either list has a post', () => {
-        expect(mountWelcome({ posts: [post(1)] }).text()).not.toContain(
-            'No blog posts yet',
-        );
+        wrapper = mountWelcome({ posts: [post(1)] });
+
+        expect(wrapper.text()).not.toContain('No blog posts yet');
     });
 
     it('always invites the reader to the full list', () => {
