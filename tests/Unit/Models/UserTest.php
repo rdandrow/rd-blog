@@ -225,3 +225,38 @@ describe('factory defaults', function () {
         $user->delete();
     });
 })->group('models', 'user', 'factory', 'unit');
+
+describe('invitation expiry', function () {
+    beforeEach(function () {
+        $this->travelTo('2026-12-15 12:00:00');
+    });
+
+    it('is not expired when no invitation was ever sent', function () {
+        $user = new User;
+
+        expect($user->hasInvitationExpired())->toBeFalse();
+    });
+
+    it('is still valid one minute before the limit', function () {
+        $user = new User;
+        $user->invitation_sent_at = now()
+            ->subHours(User::INVITATION_EXPIRY_HOURS)
+            ->addMinute();
+
+        expect($user->hasInvitationExpired())->toBeFalse();
+    });
+
+    it('expires exactly at the limit', function () {
+        $user = new User;
+        $user->invitation_sent_at = now()->subHours(User::INVITATION_EXPIRY_HOURS);
+
+        expect($user->hasInvitationExpired())->toBeTrue();
+    });
+
+    it('stays expired after the limit', function () {
+        $user = new User;
+        $user->invitation_sent_at = now()->subHours(User::INVITATION_EXPIRY_HOURS + 1);
+
+        expect($user->hasInvitationExpired())->toBeTrue();
+    });
+})->group('models', 'user', 'unit');

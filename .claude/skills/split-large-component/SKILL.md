@@ -15,7 +15,14 @@ skill's step 4 for a split, and the rest (baseline, review, PR) still applies.
 2. Write behavior tests against the **current** file, through the DOM (`mount`,
    `trigger`, `attachTo: document.body` for focus). Put them in a new
    `<Name>Behavior.test.ts` or the page's test file.
-3. Run them: they must **pass** on the old code. A failure here is either a wrong
+   Share fixtures in a `<name>Fixtures.ts` beside the tests, and build expected dates
+   and times with the same `toLocale...` options the code uses plus an explicit
+   `timeZone`, never a literal like "Apr 14, 2026": the code formats in the reader's
+   locale, and a literal fails under `LC_ALL=de_DE.UTF-8` (run the new tests once
+   that way).
+3. Run them, **and `npm run types`**: they must **pass** on the old code. (The
+   dashboard's pinning commit went in with two type errors in its fixtures, because
+   only Vitest was run.) A failure here is either a wrong
    test or a bug. A bug gets its own commit later, test-first; don't fold it into
    the split.
 
@@ -28,6 +35,14 @@ skill's step 4 for a split, and the rest (baseline, review, PR) still applies.
   keep it as it is, and fix it in a separate commit.
 - State with a lifecycle (auto-save, timers, listeners) goes to a composable in
   `resources/js/composables/`.
+- Set-up that runs on import (registering Chart.js parts, a global plugin) moves with
+  the component that needs it, not the page: otherwise the new component only works
+  when the page was imported first. Test it directly (an import, then the registry),
+  since page tests usually replace such components: `chartRegistration.test.ts`
+  empties Chart.js's registry first, because `vi.resetModules()` doesn't reload
+  packages from `node_modules`.
+- Payload types the page declared go in the lib module, and the fixtures take them
+  from there.
 
 ## 3. Split the template
 
@@ -53,6 +68,9 @@ skill's step 4 for a split, and the rest (baseline, review, PR) still applies.
    each wiring line (an emit, a listener, a guard) and each condition, one at a
    time. Survivors mean untested behavior: add a test. If a survivor shows a "bug" has
    no visible effect, correct what you wrote about it.
+   Keep the spec file in the scratchpad and run the whole of it again after fixing
+   review findings; `| grep -E '^\| [0-9]' | grep -v '| killed |'` prints only what
+   needs reading. Put the spec's rows in the PR, so "all killed" can be checked.
 3. Browser: before/after with the harness's compare mode (profile **Browser**), on
    every page that uses the file, all four variants. Then diff the pixels exactly,
    because 1% of a full page can hide a changed label:
@@ -65,6 +83,12 @@ skill's step 4 for a split, and the rest (baseline, review, PR) still applies.
    Clear `$BROWSER_OUT/shots` first, then take the "after" shots in screenshot mode
    (no `BROWSER_COMPARE`) so they land there. Expect `identical` for every file
    (exit 0); read any difference, and rerun any page reported missing.
+   A page with canvas charts, a time stamp, or states behind a click (the
+   dashboard's scope switch) needs a scratch check instead of `pages.check`: use
+   `stableShot` from `stable-shot.ts` in this directory, and shoot each state. Pick
+   roles that reach every section (only a master admin sees the dashboard's global
+   scope). Read the run's own lines (`grep -E '✘|passed|failed'`), not its tail:
+   "1 passed" can be the login step alone, with every check failed.
 4. A scratch check (`tests/browser/_scratch-*.check.ts`) for the interactions:
    keyboard shortcuts, uploads, and an actual save, against the dev server. Delete it
    afterwards.

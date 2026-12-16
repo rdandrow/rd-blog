@@ -191,14 +191,4 @@ class User extends Authenticatable implements MustVerifyEmail
 
         return $this->invitation_sent_at->diffInHours(now()) >= self::INVITATION_EXPIRY_HOURS;
     }
-
-    /**
-     * Check if the user has a pending invitation.
-     */
-    public function hasPendingInvitation(): bool
-    {
-        return $this->invitation_token !== null
-            && $this->invitation_accepted_at === null
-            && ! $this->hasInvitationExpired();
-    }
 }
