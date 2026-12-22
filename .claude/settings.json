@@ -27,6 +27,7 @@
       "Bash(npm run types)",
       "Bash(npm run lint:check)",
       "Bash(npm run format:check)",
+      "Bash(composer analyse)",
       "Bash(npm run build)",
       "Bash(npx vitest run*)",
       "Bash(npx vitest list*)",
