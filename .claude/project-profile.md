@@ -99,7 +99,7 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   (for example after a PHP minor upgrade, which changes the extension directory),
   reinstall with `CPPFLAGS="-I$(brew --prefix pcre2)/include" pecl install pcov`;
   without that flag the build fails on `pcre2.h`. Local PHP is 8.6 while CI uses
-  8.4 (8.6 breaks the setup: **Dependencies → Tooling traps**). One file or several: `--path=app/Models/User.php,app/Policies` (comma-separated
+  8.4 (8.6 breaks the setup; run this repo on `php@8.4`: **Dependencies → Tooling traps**). One file or several: `--path=app/Models/User.php,app/Policies` (comma-separated
   files or directories, no `--class` needed). In CI, the `mutation` job in `tests.yml`
   runs that on the `app/` PHP files a PR adds or changes, with PCOV, and writes the
   score to the job summary. It only reports: no `--min`, not a required check, and
@@ -322,6 +322,10 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     With that check skipped, `php artisan wayfinder:generate` fails on a deprecation in
     Laravel 12.77.0's session handler, so the build, `npm run types` and Vitest fail, and most
     of Pest's Feature tests with them. CI runs 8.4 and isn't affected.
+    **Use PHP 8.4 here:** Homebrew's `php@8.4` is installed beside 8.6 and isn't linked, so
+    start every shell command that runs `php`, `composer`, `vendor/bin/*`, or an npm script
+    that builds with `export PATH="/opt/homebrew/opt/php@8.4/bin:$PATH"`. Check with
+    `php -v`. On 8.4.29 `composer install` and every gate passed (2026-12-22).
   - vue-tsc 3.3.14 and earlier: any attribute value containing `//` inside a scoped
     slot (`<Form v-slot="{ errors }">`) makes later slot props "Cannot find name".
     `settings/Profile.vue` has a comment about it. On a vue-tsc bump, test
