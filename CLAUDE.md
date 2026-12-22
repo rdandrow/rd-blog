@@ -15,7 +15,9 @@ The shared workflows come from the
 packages) are in `.claude/project-profile.md`, which every kit skill reads first.
 
 - `kit-dev:work-step`: any roadmap item, bug fix, or feature. Covers branch →
-  baseline → test-first → verify → review → PR.
+  baseline → test-first → verify → review → PR. Every change to how the app behaves goes
+  through it, however small (a one-line rule, a changed default): load it before the
+  first edit.
 - `kit-testing:review-tests`: before trusting, rewriting, or deleting existing tests,
   and after `/code-review` on any branch that changes tests.
 - `kit-dev:run-locally`: the dev server and running the app, with the local

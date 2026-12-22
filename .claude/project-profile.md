@@ -12,6 +12,14 @@ Multi-author blog: Laravel 12 (PHP 8.4 in CI) · Inertia 2 · Vue 3 + TypeScript
 Tailwind v4 · shadcn-vue (reka-ui) · Fortify (auth, mandatory 2FA) · PostgreSQL 16 ·
 Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 
+- **Published formats:** none that another program reads: no public API, feed, or export. The
+  app reads back one thing it saved, the post form's auto-saved draft in the browser's
+  local storage (`blog-post-create-draft`, `blog-post-edit-draft-<id>`): `AutoSaveData` in
+  `resources/js/composables/useAutoSave.ts` around the form's fields
+  (`PostDraftFields` in `usePostDraft.ts`), tests in `tests/frontend/composables/`. It has no
+  version number. A draft is offered for seven days, so one saved before a deploy can be
+  restored after it: give a new or renamed field a default in `restoreFoundDraft`.
+
 ## Run
 
 - **Start:** first time only: `cp -n .env.example .env && php artisan key:generate`,
@@ -30,7 +38,7 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   local **`postgres-local`** skill. Load it whenever Postgres is involved.
 - **Production build:** `npm run build` → `public/build`. `vite build` does **not**
   type-check, so also run `npm run types`.
-- **Worktree setup** (`<wt>` is the worktree's path):
+- **Worktree setup:** (`<wt>` is the worktree's path)
   1. From the main checkout: `cp .env <wt>/.env` (`.env` is gitignored, so the worktree
      has none).
   2. Inside the worktree: the **Dependencies** install command. **Never symlink
@@ -50,6 +58,7 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     that is served from a stale `public/build`.
   - Stopping only Vite takes the whole stack down (`--kill-others`).
   - Never `brew services start` (it launches at login); use `run`.
+- **Images:** n/a (no container images)
 
 ## Test
 
@@ -89,8 +98,8 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   slowdown of `composer test`. Check with `php -m | grep pcov`. If it's missing
   (for example after a PHP minor upgrade, which changes the extension directory),
   reinstall with `CPPFLAGS="-I$(brew --prefix pcre2)/include" pecl install pcov`;
-  without that flag the build fails on `pcre2.h`. Local PHP is 8.5 while CI uses
-  8.4. One file or several: `--path=app/Models/User.php,app/Policies` (comma-separated
+  without that flag the build fails on `pcre2.h`. Local PHP is 8.6 while CI uses
+  8.4 (8.6 breaks the setup; run this repo on `php@8.4`: **Dependencies → Tooling traps**). One file or several: `--path=app/Models/User.php,app/Policies` (comma-separated
   files or directories, no `--class` needed). In CI, the `mutation` job in `tests.yml`
   runs that on the `app/` PHP files a PR adds or changes, with PCOV, and writes the
   score to the job summary. It only reports: no `--min`, not a required check, and
@@ -171,6 +180,8 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   `Roadmap: <phase / item>.`, a Test plan listing `composer test` and
   `npm run test:run` counts plus the check-only gates, `## Screenshots` for
   user-visible changes, and `## Changed existing tests`.
+- **Audit fixes:** on the audited PR's own branch, pushed to that PR. Open a PR only when the
+  branch has none.
 
 ## Browser
 
@@ -306,6 +317,15 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   - `@types/node` held at CI's Node major (22) by an ignore rule in `dependabot.yml`.
     When CI moves Node majors, update that rule.
 - **Tooling traps:**
+  - **Local PHP 8.6 doesn't work with the locked packages** (Homebrew's `php` moved to it;
+    seen 2026-12-22). `composer install` refuses, because paratest 7.20.0 accepts up to 8.5.
+    With that check skipped, `php artisan wayfinder:generate` fails on a deprecation in
+    Laravel 12.77.0's session handler, so the build, `npm run types` and Vitest fail, and most
+    of Pest's Feature tests with them. CI runs 8.4 and isn't affected.
+    **Use PHP 8.4 here:** Homebrew's `php@8.4` is installed beside 8.6 and isn't linked, so
+    start every shell command that runs `php`, `composer`, `vendor/bin/*`, or an npm script
+    that builds with `export PATH="/opt/homebrew/opt/php@8.4/bin:$PATH"`. Check with
+    `php -v`. On 8.4.29 `composer install` and every gate passed (2026-12-22).
   - vue-tsc 3.3.14 and earlier: any attribute value containing `//` inside a scoped
     slot (`<Form v-slot="{ errors }">`) makes later slot props "Cannot find name".
     `settings/Profile.vue` has a comment about it. On a vue-tsc bump, test
@@ -319,3 +339,31 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   - Any worktree (dependency PRs, review-tests' base listing, before/after
     baselines) follows **Run → Worktree setup**: copy `.env` from the main checkout,
     install for real (never symlink `vendor/`), then generate Wayfinder.
+
+## Audit
+
+- **Gates:** the **Baseline** line in **Test**; there's no other suite. For a user-visible
+  change, also the browser checks (**Browser → Harness**), which CI doesn't run. Name each
+  gate that was skipped.
+- **Lenses:**
+  - **What a page test mocks.** A page test that mocks a component can't see what that
+    component sets up. Remove the set-up and see whether anything fails. Found: with the
+    Chart.js registration gone, all 2000 Vitest tests passed (#131).
+  - **Text cut by position.** `slice` and `charAt` split an emoji in two. Try one at the cut.
+    Found: the dashboard's chart labels (#131) and the comment avatar (#132).
+  - **Shortcuts on other keyboards.** Windows types AltGr characters as Ctrl+Alt, so a
+    shortcut matched by physical key can swallow `#` or `@`. Try the key with Alt held.
+    Found: Ctrl/Cmd+1, 2, and 3 in the post editor (#130).
+  - **A spec's description of the page.** Read `docs/ADMIN_DASHBOARD_METRICS_SPEC.md` against
+    what the page draws when a PR touches either. Found: charts still called tables (#132).
+- **Probes:**
+  - **A function in `resources/js/lib`, in plain Node:** a scratch `.mts` outside the repo that
+    imports the file by its absolute path runs with `node <file>`. A file that imports through
+    `@/` won't load that way: use a scratch Vitest test.
+  - **Server code:** `php artisan tinker --execute '<code>'`. It runs on the dev database, so
+    only read, or delete what you made.
+  - **"Nothing looks different":** build and serve both sides (**Browser → Tool quirks**) and
+    compare them with the `split-large-component` skill's `pixdiff.mjs`.
+- **Report:** a new PR comment headed "Audit report", posted once the user has answered its
+  decisions, then a second one headed "Audit report: CI" once CI has finished. Never in the
+  PR body.
