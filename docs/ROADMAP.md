@@ -114,6 +114,20 @@ Each finding lists the phase that fixes it.
       site. Behind a proxy or CDN, the per-IP limits (registration, invitations, login)
       would count every visitor as one. Set `trustHosts()` and `trustProxies()` once
       the hosting is known. → before deploying
+- [x] **Two Laravel 13 defaults an upgraded app doesn't get.** New Laravel 13 apps store
+      sessions as JSON and limit which PHP objects the cache may read back, so a forged
+      session or planted cache entry can't be used to run code (`config/session.php` and
+      `config/cache.php` say when that holds). Taken before launch, because changing the
+      session format logs everyone out. → done
+- [x] **Cached posts carried their authors' password hash and 2FA secrets.** The cached
+      queries loaded whole `User` rows, and `$hidden` doesn't apply to the cache. They now
+      load the author's id and name. → done
+- [ ] **Made-up tags grow the cache table without limit.** The home page caches two
+      entries for each distinct `tag` or `author` in the address, whether or not it
+      exists, with no request limit, and the database store deletes an expired row only
+      when that same key is read again. Cache only tags and authors that exist, and
+      query the rest directly. Found by `/code-review` of the Laravel 13 branch.
+      → before deploying
 - [ ] **Before the first deploy: `pg_stat_statements`.** Migration `2026_02_17_155710`
       throws outside `local` and `testing` when the database user can't
       `CREATE EXTENSION` and no superuser created it, so `migrate` can fail on a
@@ -438,7 +452,8 @@ Each finding lists the phase that fixes it.
       run monthly, majors grouped but not ignored (ignore rules can also suppress
       security updates), and `@types/node` is held at Node 22. Process: the
       `dependency-upgrades` skill. → done
-- [ ] Majors available: Laravel 13, Inertia 3 (server and client), Pest 5, Vitest 5,
+- [x] **Laravel 13** (with Tinker 3; `inertia-laravel` stays on 2). → done
+- [ ] Majors available: Inertia 3 (server and client), Pest 5, Vitest 5,
       laravel-vite-plugin 3, Vite 8. → Phase 3
 
 ### CI enhancements

@@ -214,4 +214,19 @@ return [
 
     'partitioned' => env('SESSION_PARTITIONED_COOKIE', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Session Serialization
+    |--------------------------------------------------------------------------
+    |
+    | JSON can't hold PHP objects, so a forged session can't be used to run code.
+    | Only while 'encrypt' is false: decrypting one unserializes it first. Keep
+    | only plain values in the session. Changing this logs everyone out.
+    |
+    | Supported: "json", "php"
+    |
+    */
+
+    'serialization' => 'json',
+
 ];

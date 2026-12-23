@@ -150,7 +150,7 @@ trait CachesBlogData
     protected function cachePopularPosts(int $limit = 10): Collection
     {
         return $this->remember("popular_posts:{$limit}", function () use ($limit) {
-            return BlogPost::with('author')
+            return BlogPost::with('author:id,name')
                 ->published()
                 ->orderBy('published_at', 'desc')
                 ->take($limit)
@@ -216,7 +216,7 @@ trait CachesBlogData
         $cacheKey = $this->getFilteredCacheKey("featured_posts:{$limit}", $filters);
 
         return $this->remember($cacheKey, function () use ($limit, $filters) {
-            $query = BlogPost::with('author')
+            $query = BlogPost::with('author:id,name')
                 ->published()
                 ->where('is_featured', true);
 
@@ -242,7 +242,7 @@ trait CachesBlogData
         $cacheKey = $this->getFilteredCacheKey("recent_posts:{$limit}", $filters);
 
         return $this->remember($cacheKey, function () use ($limit, $filters) {
-            $query = BlogPost::with('author')
+            $query = BlogPost::with('author:id,name')
                 ->published()
                 ->where('is_featured', false);
 

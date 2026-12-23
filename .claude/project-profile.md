@@ -8,7 +8,7 @@ in the local `postgres-local` skill; the rules live in CLAUDE.md.
 
 ## Stack
 
-Multi-author blog: Laravel 12 (PHP 8.4 in CI) · Inertia 2 · Vue 3 + TypeScript ·
+Multi-author blog: Laravel 13 (PHP 8.4 in CI) · Inertia 2 · Vue 3 + TypeScript ·
 Tailwind v4 · shadcn-vue (reka-ui) · Fortify (auth, mandatory 2FA) · PostgreSQL 16 ·
 Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 
@@ -312,6 +312,16 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   vite.dev/guide/migration. Config diff: `diff config/<file>.php vendor/laravel/framework/config/<file>.php`
   (or the package's stub, e.g. `vendor/laravel/fortify/stubs/fortify.php`); never
   `vendor:publish --force`. A failed bump gets its reason recorded in `docs/ROADMAP.md`.
+  For a targeted Composer bump use `composer update <pkgs> -W --minimal-changes` (and
+  `--with <pkg>:<version>` to skip a release that's only hours old): without it, the
+  Laravel 13 bump also moved Symfony and Guzzle a major each.
+- **Copies of package code to compare on a bump:** a fix in the package doesn't reach
+  these.
+  - `app/Providers/FortifyServiceProvider.php` against
+    `vendor/laravel/fortify/stubs/FortifyServiceProvider.php` (the `login` limiter's key).
+  - `tests/browser/support/browser-user.php` clears Fortify's used-2FA-code cache key,
+    whose name is internal: compare it with `TwoFactorAuthenticationProvider::verify`. When
+    it's wrong, a second browser-check login within a minute or so times out.
 - **Held packages:**
   - `@vue/test-utils` pinned to exactly `2.4.6`: 2.6 pulls `js-beautify` 2.x, which
     adds a glob advisory (GHSA-3g3m-2fjr-6pw4) and a Node `^22.22.2` floor. Re-check
@@ -321,9 +331,8 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 - **Tooling traps:**
   - **Local PHP 8.6 doesn't work with the locked packages** (Homebrew's `php` moved to it;
     seen 2026-12-22). `composer install` refuses, because paratest 7.20.0 accepts up to 8.5.
-    With that check skipped, `php artisan wayfinder:generate` fails on a deprecation in
-    Laravel 12.77.0's session handler, so the build, `npm run types` and Vitest fail, and most
-    of Pest's Feature tests with them. CI runs 8.4 and isn't affected.
+    Laravel 13 fixed the other half (`php artisan wayfinder:generate` failed on 8.6 under
+    Laravel 12), so try 8.6 again after the Pest 5 upgrade. CI runs 8.4 and isn't affected.
     **Use PHP 8.4 here:** Homebrew's `php@8.4` is installed beside 8.6 and isn't linked, so
     start every shell command that runs `php`, `composer`, `vendor/bin/*`, or an npm script
     that builds with `export PATH="/opt/homebrew/opt/php@8.4/bin:$PATH"`. Check with
