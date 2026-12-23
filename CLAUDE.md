@@ -1,6 +1,6 @@
 # rd-blog
 
-A multi-author blog. Laravel 12 (PHP 8.4 in CI) · Inertia 2 · Vue 3 + TypeScript ·
+A multi-author blog. Laravel 13 (PHP 8.4 in CI) · Inertia 2 · Vue 3 + TypeScript ·
 Tailwind v4 · shadcn-vue (reka-ui) · Fortify (auth, mandatory 2FA) · PostgreSQL 16 ·
 Pest 4 + Vitest 4.
 

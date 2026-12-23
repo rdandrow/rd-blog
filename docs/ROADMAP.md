@@ -114,6 +114,14 @@ Each finding lists the phase that fixes it.
       site. Behind a proxy or CDN, the per-IP limits (registration, invitations, login)
       would count every visitor as one. Set `trustHosts()` and `trustProxies()` once
       the hosting is known. → before deploying
+- [ ] **Before the first deploy: two Laravel 13 defaults we haven't taken.** New
+      Laravel 13 apps store sessions as JSON (`session.serialization`) and refuse to
+      read PHP objects from the cache (`cache.serializable_classes`), so a leaked
+      `APP_KEY` or a writable cache can't be used to run code. An upgraded app keeps the
+      old behavior. Switching the session format logs everyone out, so it's cheapest
+      before launch. The cache setting needs the list of classes `CachesBlogData` and the
+      dashboard store; `CacheRoundTripTest` fails until the list is complete.
+      → before deploying
 - [ ] **Before the first deploy: `pg_stat_statements`.** Migration `2026_02_17_155710`
       throws outside `local` and `testing` when the database user can't
       `CREATE EXTENSION` and no superuser created it, so `migrate` can fail on a
@@ -438,7 +446,8 @@ Each finding lists the phase that fixes it.
       run monthly, majors grouped but not ignored (ignore rules can also suppress
       security updates), and `@types/node` is held at Node 22. Process: the
       `dependency-upgrades` skill. → done
-- [ ] Majors available: Laravel 13, Inertia 3 (server and client), Pest 5, Vitest 5,
+- [x] **Laravel 13** (with Tinker 3; `inertia-laravel` stays on 2). → done
+- [ ] Majors available: Inertia 3 (server and client), Pest 5, Vitest 5,
       laravel-vite-plugin 3, Vite 8. → Phase 3
 
 ### CI enhancements
