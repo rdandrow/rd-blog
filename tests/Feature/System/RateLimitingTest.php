@@ -163,6 +163,18 @@ describe('Per-user Rate Limits', function () {
         $this->post(route('comments.store', $post->slug), ['content' => 'Three'])->assertTooManyRequests();
     })->group('rate-limiting', 'likes', 'follows', 'comments');
 
+    it('limits guesses at the password that deletes an account, apart from changing it', function () {
+        $user = createTestMember();
+        $delete = fn () => $this->actingAs($user)->delete(route('profile.destroy'), ['password' => 'wrong-password']);
+
+        foreach (range(1, 6) as $attempt) {
+            $delete()->assertSessionHasErrors('password');
+        }
+        $delete()->assertTooManyRequests();
+
+        $this->actingAs($user)->put(route('user-password.update'), [])->assertSessionHasErrors('current_password');
+    })->group('rate-limiting', 'isolation');
+
     it('gives every numeric limit its own prefix', function () {
         // `throttle:10,1` keys on the user alone, so two routes written that way share a count.
         // Packages' routes count too: Fortify adds one of its own.
