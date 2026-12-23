@@ -124,6 +124,8 @@ return [
         'login' => 'login',
         'two-factor' => 'two-factor',
         'verification' => 'verification',
+        // Fortify's default is the same limit without a prefix, which shares its count.
+        'confirm-password' => '6,1,confirm-password',
     ],
 
     /*

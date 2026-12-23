@@ -8,7 +8,6 @@
  */
 
 use App\Models\User;
-use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
 
 describe('Login', function () {
@@ -66,16 +65,18 @@ describe('Login', function () {
     })->group('auth', 'login', 'validation');
 
     it('rate limits failed login attempts', function () {
-        $user = User::factory()->create();
-
-        RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
-
-        $response = $this->post(route('login.store'), [
-            'email' => $user->email,
+        User::factory()->create(['email' => 'someone@example.com']);
+        $login = fn (string $email) => $this->post(route('login.store'), [
+            'email' => $email,
             'password' => 'wrong-password',
         ]);
 
-        expect($response)->toBeRateLimited();
+        // However the address is typed, it's one account and one count.
+        foreach (['someone@', 'Someone@', 'SOMEONE@', 'someOne@', 'someone@'] as $typed) {
+            $login($typed.'example.com')->assertSessionHasErrors('email');
+        }
+
+        expect($login('sOmeone@example.com'))->toBeRateLimited();
     })->group('auth', 'login', 'rate-limiting');
 });
 

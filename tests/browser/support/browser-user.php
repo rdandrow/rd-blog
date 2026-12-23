@@ -61,6 +61,7 @@ $user->forceFill([
 ])->save();
 
 $otp = $google2fa->getCurrentOtp($secret);
-cache()->forget('fortify.2fa_codes.'.md5($otp));
+// Fortify refuses a code from a time step it has already accepted for this secret.
+cache()->forget('fortify.2fa_timestep.'.hash_hmac('sha256', $secret, (string) config('app.key')));
 
 echo json_encode(['email' => $user->email, 'password' => $password, 'otp' => $otp]), PHP_EOL;
