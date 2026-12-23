@@ -477,11 +477,10 @@ Each finding lists the phase that fixes it.
       their types. The other 14 were `HasBatchOperations`, and Phase 2 deleted them
       with the baseline. Level 5 doesn't flag a call on a value that can be null (the 2FA confirm
       500): that needs level 8, one level per PR. → done
-- [ ] **The dependency audit isn't a required check.** The `audit` job runs `composer
-      audit` and `npm audit --audit-level=high`, dev dependencies included, and fails on a
-      finding. `develop`'s ruleset doesn't list it, so a red one can still be merged.
-      Requiring it would hold every PR until a new advisory is fixed; the owner decides.
-      → Phase 3
+- [x] **No dependency audit in CI.** The `audit` job runs `composer audit` and `npm
+      audit --audit-level=high`, dev dependencies included, and fails on a finding.
+      Decided 2026-12-22: it's a required check on `develop`, so a new advisory holds
+      every PR until it's fixed. → done
 - [x] **Migrations are never rolled back in CI.** Add `migrate`, then
       `migrate:rollback`, then `migrate` again, on the CI Postgres, before Phase 2
       removes index migrations. → done
@@ -573,8 +572,8 @@ against the code (seven stale claims fixed, most of them in the dashboard spec's
 One major version per PR, with CI green after each, following the
 `dependency-upgrades` skill: merge the pending grouped minor/patch PRs (the security
 fixes already landed; see Dependencies) → Laravel 13 → Inertia 3 (server and client together) → Pest 5 and
-Vitest 5 → Vite 8 and laravel-vite-plugin 3. Once the audit is clean, make the
-dependency-audit CI step required.
+Vitest 5 → Vite 8 and laravel-vite-plugin 3. The
+dependency audit is already a required check.
 
 ### Phase 4: features
 
