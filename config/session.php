@@ -219,9 +219,9 @@ return [
     | Session Serialization
     |--------------------------------------------------------------------------
     |
-    | JSON can't hold PHP objects, so a leaked APP_KEY can't be used to run code
-    | through a forged session. Keep only plain values in the session. Changing
-    | this logs everyone out.
+    | JSON can't hold PHP objects, so a forged session can't be used to run code.
+    | Only while 'encrypt' is false: decrypting one unserializes it first. Keep
+    | only plain values in the session. Changing this logs everyone out.
     |
     | Supported: "json", "php"
     |

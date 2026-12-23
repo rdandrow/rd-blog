@@ -124,8 +124,9 @@ return [
     |--------------------------------------------------------------------------
     |
     | The only classes the cache may turn back into objects, so data planted in
-    | it can't be used to run code. Caching a new class means adding it here:
-    | tests/Feature/CacheRoundTripTest.php fails when one is missing.
+    | it can't be used to run code. The database, file, redis, and dynamodb
+    | stores enforce it; memcached ignores it. Caching a new class means adding
+    | it here, with a case in tests/Feature/CacheRoundTripTest.php.
     |
     */
 

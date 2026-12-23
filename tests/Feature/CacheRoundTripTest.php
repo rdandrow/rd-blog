@@ -8,6 +8,7 @@ use App\Services\BlogPostService;
 use App\Services\DashboardMetricsService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /*
  * The suite's array cache hands back the very object it was given, so it can't see a value
@@ -104,4 +105,30 @@ it('refuses to read a class it was never meant to cache', function () {
     Cache::put('planted', new ArrayObject(['x']));
 
     expect(Cache::get('planted'))->toBeInstanceOf(__PHP_Incomplete_Class::class);
+});
+
+it('never copies authors\' credentials or email into the cache', function () {
+    $this->author->setRememberToken(Str::random(60));
+    $this->author->save();
+
+    $service = app(BlogPostService::class);
+    $service->getFeaturedPosts();
+    $service->getRecentPosts();
+    $service->getPopularPosts();
+    $service->getAvailableAuthors();
+
+    $stored = DB::table('cache')->pluck('value')
+        ->map(fn (string $value) => base64_decode($value, true) ?: $value)
+        ->implode("\n");
+
+    // `$hidden` only covers arrays and JSON: the cache stores every loaded column.
+    $private = array_filter($this->author->fresh()->only([
+        'email', 'password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes',
+    ]));
+
+    expect($stored)->toContain('Cached Author')
+        ->and($private)->toHaveCount(5);
+    foreach ($private as $value) {
+        expect($stored)->not->toContain($value);
+    }
 });

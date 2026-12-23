@@ -115,9 +115,13 @@ Each finding lists the phase that fixes it.
       would count every visitor as one. Set `trustHosts()` and `trustProxies()` once
       the hosting is known. → before deploying
 - [x] **Two Laravel 13 defaults an upgraded app doesn't get.** New Laravel 13 apps store
-      sessions as JSON and limit which PHP objects the cache may read back, so a leaked
-      `APP_KEY` or a writable cache can't be used to run code. Taken before launch,
-      because changing the session format logs everyone out. → done
+      sessions as JSON and limit which PHP objects the cache may read back, so a forged
+      session or planted cache entry can't be used to run code (`config/session.php` and
+      `config/cache.php` say when that holds). Taken before launch, because changing the
+      session format logs everyone out. → done
+- [x] **Cached posts carried their authors' password hash and 2FA secrets.** The cached
+      queries loaded whole `User` rows, and `$hidden` doesn't apply to the cache. They now
+      load the author's id and name. → done
 - [ ] **Before the first deploy: `pg_stat_statements`.** Migration `2026_02_17_155710`
       throws outside `local` and `testing` when the database user can't
       `CREATE EXTENSION` and no superuser created it, so `migrate` can fail on a
