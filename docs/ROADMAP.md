@@ -447,7 +447,7 @@ Each finding lists the phase that fixes it.
       and a red PR can still be merged. Add a ruleset that requires the `quality`
       and `ci` checks and blocks direct pushes. This is a repo setting change, so
       confirm with the owner first. → done for both branches:
-      - `develop`: ruleset "develop: require CI" (PR, both checks, up to date, no
+      - `develop`: ruleset "develop: require CI" (PR, all three checks, up to date, no
         force-push or deletion, no bypass).
       - `main`: ruleset "main: release via PR" (PR with merge commits, both checks,
         no force-push or deletion, no bypass). The release branch had been a
@@ -478,7 +478,8 @@ Each finding lists the phase that fixes it.
       with the baseline. Level 5 doesn't flag a call on a value that can be null (the 2FA confirm
       500): that needs level 8, one level per PR. → done
 - [x] **No dependency audit in CI.** The `audit` job runs `composer audit` and `npm
-      audit --audit-level=high`, dev dependencies included, and fails on a finding.
+      audit --audit-level=high`, dev dependencies included, and fails on any PHP
+      finding or a high npm one.
       Decided 2026-12-22: it's a required check on `develop`, so a new advisory holds
       every PR until it's fixed. → done
 - [x] **Migrations are never rolled back in CI.** Add `migrate`, then

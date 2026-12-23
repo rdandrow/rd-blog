@@ -267,7 +267,7 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 
 - **Workflows:** `.github/workflows/lint.yml` (job `quality`: Pint, Prettier, ESLint,
   Wayfinder generate, type check, PHPStan; job `audit`: `composer audit` and `npm audit`,
-  which fails on a finding) and `.github/workflows/tests.yml` (job `ci`: Postgres
+  which fails on any PHP finding or a high npm one) and `.github/workflows/tests.yml` (job `ci`: Postgres
   16 service, migrations, FTS language check, build, Pest, Vitest; job `mutation`, PRs
   only: `pest --mutate` on the changed `app/` files, report-only, not required).
 - **Required checks:** `quality`, `ci`, and `audit`, enforced on `develop` by the ruleset
