@@ -122,6 +122,12 @@ Each finding lists the phase that fixes it.
 - [x] **Cached posts carried their authors' password hash and 2FA secrets.** The cached
       queries loaded whole `User` rows, and `$hidden` doesn't apply to the cache. They now
       load the author's id and name. → done
+- [ ] **Made-up tags grow the cache table without limit.** The home page caches two
+      entries for each distinct `tag` or `author` in the address, whether or not it
+      exists, with no request limit, and the database store deletes an expired row only
+      when that same key is read again. Cache only tags and authors that exist, and
+      query the rest directly. Found by `/code-review` of the Laravel 13 branch.
+      → before deploying
 - [ ] **Before the first deploy: `pg_stat_statements`.** Migration `2026_02_17_155710`
       throws outside `local` and `testing` when the database user can't
       `CREATE EXTENSION` and no superuser created it, so `migrate` can fail on a
