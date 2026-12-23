@@ -74,6 +74,8 @@ too.
   Controllers stay thin.
 - Caching: `app/Services/Concerns/CachesBlogData.php` uses versioned keys that
   `BlogPost::invalidateBlogCache()` bumps on save and delete.
+  The cache only reads back the classes `config/cache.php` lists: add a newly cached
+  class there, with a case in `CacheRoundTripTest`. Sessions are JSON: plain values only.
 - Frontend: pages in `resources/js/pages`, shared types in
   `resources/js/types/index.d.ts` (keep them in sync with what the server sends,
   especially `HandleInertiaRequests::share`), and generated shadcn components in

@@ -114,14 +114,10 @@ Each finding lists the phase that fixes it.
       site. Behind a proxy or CDN, the per-IP limits (registration, invitations, login)
       would count every visitor as one. Set `trustHosts()` and `trustProxies()` once
       the hosting is known. → before deploying
-- [ ] **Before the first deploy: two Laravel 13 defaults we haven't taken.** New
-      Laravel 13 apps store sessions as JSON (`session.serialization`) and refuse to
-      read PHP objects from the cache (`cache.serializable_classes`), so a leaked
-      `APP_KEY` or a writable cache can't be used to run code. An upgraded app keeps the
-      old behavior. Switching the session format logs everyone out, so it's cheapest
-      before launch. The cache setting needs the list of classes `CachesBlogData` and the
-      dashboard store; `CacheRoundTripTest` fails until the list is complete.
-      → before deploying
+- [x] **Two Laravel 13 defaults an upgraded app doesn't get.** New Laravel 13 apps store
+      sessions as JSON and limit which PHP objects the cache may read back, so a leaked
+      `APP_KEY` or a writable cache can't be used to run code. Taken before launch,
+      because changing the session format logs everyone out. → done
 - [ ] **Before the first deploy: `pg_stat_statements`.** Migration `2026_02_17_155710`
       throws outside `local` and `testing` when the database user can't
       `CREATE EXTENSION` and no superuser created it, so `migrate` can fail on a

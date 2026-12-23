@@ -11,9 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 /*
  * The suite's array cache hands back the very object it was given, so it can't see a value
- * that doesn't survive being serialized. The app runs on the database store. If
- * `cache.serializable_classes` is ever set (new Laravel 13 apps start with false), it has
- * to list every class cached here, or these fail.
+ * that doesn't survive being serialized. The app runs on the database store, which only
+ * reads back the classes `cache.serializable_classes` lists.
  */
 beforeEach(function () {
     config(['cache.default' => 'database', 'dashboard.cache.enabled' => true]);
@@ -99,4 +98,10 @@ it('serves the public pages and the dashboard from a warm cache', function () {
 
     $this->actingAs($this->author)->get(route('dashboard'))->assertOk();
     $this->actingAs($this->author)->get(route('dashboard'))->assertOk();
+});
+
+it('refuses to read a class it was never meant to cache', function () {
+    Cache::put('planted', new ArrayObject(['x']));
+
+    expect(Cache::get('planted'))->toBeInstanceOf(__PHP_Incomplete_Class::class);
 });

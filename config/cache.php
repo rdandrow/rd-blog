@@ -1,5 +1,9 @@
 <?php
 
+use App\Models\BlogPost;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 return [
@@ -113,5 +117,24 @@ return [
     */
 
     'prefix' => env('CACHE_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-cache-'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Serializable Classes
+    |--------------------------------------------------------------------------
+    |
+    | The only classes the cache may turn back into objects, so data planted in
+    | it can't be used to run code. Caching a new class means adding it here:
+    | tests/Feature/CacheRoundTripTest.php fails when one is missing.
+    |
+    */
+
+    'serializable_classes' => [
+        BlogPost::class,
+        User::class,
+        EloquentCollection::class,
+        Collection::class,
+        stdClass::class,
+    ],
 
 ];
