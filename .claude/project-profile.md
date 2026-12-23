@@ -267,7 +267,7 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 
 - **Workflows:** `.github/workflows/lint.yml` (job `quality`: Pint, Prettier, ESLint,
   Wayfinder generate, type check, PHPStan; job `audit`: `composer audit` and `npm audit`,
-  which fails on a finding) and `.github/workflows/tests.yml` (job `ci`: Postgres
+  which fails on any PHP finding or a high npm one) and `.github/workflows/tests.yml` (job `ci`: Postgres
   16 service, migrations, FTS language check, build, Pest, Vitest; job `mutation`, PRs
   only: `pest --mutate` on the changed `app/` files, report-only, not required).
 - **Required checks:** `quality`, `ci`, and `audit`, enforced on `develop` by the ruleset
@@ -367,6 +367,9 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     Found: Ctrl/Cmd+1, 2, and 3 in the post editor (#130).
   - **A spec's description of the page.** Read `docs/ADMIN_DASHBOARD_METRICS_SPEC.md` against
     what the page draws when a PR touches either. Found: charts still called tables (#132).
+  - **A green `audit` is as old as its run.** Run `composer audit --locked` and `npm audit
+    --audit-level=high` again on the head: an advisory can land after CI passed. Found: one
+    17 hours after the green run, on the PR that made the check required (#134).
 - **Probes:**
   - **A function in `resources/js/lib`, in plain Node:** a scratch `.mts` outside the repo that
     imports the file by its absolute path runs with `node <file>`. A file that imports through
