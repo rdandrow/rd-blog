@@ -418,6 +418,11 @@ Each finding lists the phase that fixes it.
       packages, none of them among GitHub's alerts. A targeted `composer update` within
       existing constraints cleared them (Laravel 12.77, Guzzle, Carbon, and the passkey
       libraries). → done
+- [x] **More PHP vulnerabilities, 2026-12-22.** `composer audit` listed 35 in 10
+      packages, 12 days after the list above was cleared, and the audit job hid them by
+      staying green. A targeted update within existing constraints cleared them (Symfony,
+      Guzzle, CommonMark, Fortify). Fortify's own fix also needed our `login` limiter to
+      count by account, and its new password-confirmation limit needed a prefix. → done
 - [ ] **Three moderate npm findings left**, all build or test tooling. The patched
       version is outside a range their parent sets, so `npm audit fix` can't reach them
       and `--force` would *downgrade* the parent: `postcss-selector-parser` (exact pin
@@ -472,10 +477,11 @@ Each finding lists the phase that fixes it.
       their types. The other 14 were `HasBatchOperations`, and Phase 2 deleted them
       with the baseline. Level 5 doesn't flag a call on a value that can be null (the 2FA confirm
       500): that needs level 8, one level per PR. → done
-- [ ] **No dependency audit in CI.** The `audit` job runs `composer audit` and
-      `npm audit --audit-level=high`, dev dependencies included, and reports without
-      blocking. Make it required once Phase 3 clears the findings. → Phase 1 part done,
-      Phase 3 (required)
+- [ ] **The dependency audit isn't a required check.** The `audit` job runs `composer
+      audit` and `npm audit --audit-level=high`, dev dependencies included, and fails on a
+      finding. `develop`'s ruleset doesn't list it, so a red one can still be merged.
+      Requiring it would hold every PR until a new advisory is fixed; the owner decides.
+      → Phase 3
 - [x] **Migrations are never rolled back in CI.** Add `migrate`, then
       `migrate:rollback`, then `migrate` again, on the CI Postgres, before Phase 2
       removes index migrations. → done

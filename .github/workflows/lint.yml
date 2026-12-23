@@ -82,9 +82,9 @@ jobs:
 
       # Dev dependencies included: the build tools run on our machines and in CI.
       - name: Composer audit
-        continue-on-error: true
         run: composer audit --locked
 
+      # Runs even if the step above failed, so one push shows both lists.
       - name: npm audit (high and critical)
-        continue-on-error: true
+        if: ${{ !cancelled() }}
         run: npm audit --audit-level=high
