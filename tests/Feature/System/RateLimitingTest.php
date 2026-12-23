@@ -60,6 +60,22 @@ describe('Login Rate Limiting', function () {
         $this->assertAuthenticatedAs($user);
     })->group('rate-limiting', 'login');
 
+    it('counts accounts whose emails only differ by an accent apart', function () {
+        createTestMember(['email' => 'jose@example.com']);
+        createTestMember(['email' => 'josé@example.com']);
+        $login = fn (string $email) => $this->post(route('login.store'), [
+            'email' => $email,
+            'password' => 'wrong-password',
+        ]);
+
+        foreach (range(1, 5) as $attempt) {
+            $login('jose@example.com')->assertSessionHasErrors('email');
+        }
+        $login('jose@example.com')->assertTooManyRequests();
+
+        $login('josé@example.com')->assertSessionHasErrors('email');
+    })->group('rate-limiting', 'login');
+
     it('applies rate limits per email address', function () {
         $user1 = createTestMember(['email' => 'user1@example.com', 'password' => bcrypt('password')]);
         $user2 = createTestMember([
@@ -147,10 +163,22 @@ describe('Per-user Rate Limits', function () {
         $this->post(route('comments.store', $post->slug), ['content' => 'Three'])->assertTooManyRequests();
     })->group('rate-limiting', 'likes', 'follows', 'comments');
 
-    it('gives every numeric limit on our routes its own prefix', function () {
+    it('limits guesses at the password that deletes an account, apart from changing it', function () {
+        $user = createTestMember();
+        $delete = fn () => $this->actingAs($user)->delete(route('profile.destroy'), ['password' => 'wrong-password']);
+
+        foreach (range(1, 6) as $attempt) {
+            $delete()->assertSessionHasErrors('password');
+        }
+        $delete()->assertTooManyRequests();
+
+        $this->actingAs($user)->put(route('user-password.update'), [])->assertSessionHasErrors('current_password');
+    })->group('rate-limiting', 'isolation');
+
+    it('gives every numeric limit its own prefix', function () {
         // `throttle:10,1` keys on the user alone, so two routes written that way share a count.
+        // Packages' routes count too: Fortify adds one of its own.
         $unprefixed = collect(Route::getRoutes()->getRoutes())
-            ->filter(fn ($route) => str_starts_with($route->getActionName(), 'App\\'))
             ->filter(fn ($route) => collect($route->gatherMiddleware())
                 ->contains(fn ($middleware) => is_string($middleware) && preg_match('/^throttle:\d+(,\d+)?$/', $middleware)))
             ->map(fn ($route) => $route->uri());

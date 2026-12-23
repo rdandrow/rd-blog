@@ -267,22 +267,24 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 
 - **Workflows:** `.github/workflows/lint.yml` (job `quality`: Pint, Prettier, ESLint,
   Wayfinder generate, type check, PHPStan; job `audit`: `composer audit` and `npm audit`,
-  which never fail the job, so read its log) and `.github/workflows/tests.yml` (job `ci`: Postgres
+  which fails on any PHP finding or a high npm one) and `.github/workflows/tests.yml` (job `ci`: Postgres
   16 service, migrations, FTS language check, build, Pest, Vitest; job `mutation`, PRs
   only: `pest --mutate` on the changed `app/` files, report-only, not required).
-- **Required checks:** `quality` and `ci`, enforced on `develop` by the ruleset
-  "develop: require CI": PR required, both checks green **and the branch up to date**
+- **Required checks:** `quality`, `ci`, and `audit`, enforced on `develop` by the ruleset
+  "develop: require CI": PR required, all three green **and the branch up to date**
   with `develop`, no force-push or deletion, no bypass (the owner too). A stale
   Dependabot PR needs `@dependabot rebase`, not "Update branch". After pushing,
-  confirm both actually ran (`gh pr checks <n>`). "No checks reported" usually means
+  confirm they actually ran (`gh pr checks <n>`). "No checks reported" usually means
   the PR conflicts with `develop`: check `gh pr view <n> --json mergeable`, merge
   `develop` in, and push again. Both workflows run on every PR whatever its base,
   so stacked PRs get checks too; pushes run them only on `develop` and `main`.
   `main` has its own ruleset, "main: release via PR": PR required (merge commits
-  only), both checks green, no force-push or deletion, no bypass. It doesn't require
+  only), `quality` and `ci` green, no force-push or deletion, no bypass. It doesn't require
   the branch to be up to date, because each release's merge commit exists only on
   `main`: `develop` falls one more commit "behind" `main` with every release. That's
   expected; never merge `main` back into `develop` to "fix" it.
+  **`audit` red on a PR that didn't touch dependencies** means a new advisory: fix it in its
+  own PR (`kit-ci:dependency-upgrades`), merge that, then update the other branches.
 - **Lighthouse / perf budgets:** n/a
 - **Artifacts:** n/a (no workflow uploads artifacts)
 - **CI quirks:** CI's Postgres user is the container's superuser; locally
@@ -356,6 +358,9 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     Found: Ctrl/Cmd+1, 2, and 3 in the post editor (#130).
   - **A spec's description of the page.** Read `docs/ADMIN_DASHBOARD_METRICS_SPEC.md` against
     what the page draws when a PR touches either. Found: charts still called tables (#132).
+  - **A green `audit` is as old as its run.** Run `composer audit --locked` and `npm audit
+    --audit-level=high` again on the head: an advisory can land after CI passed. Found: one
+    17 hours after the green run, on the PR that made the check required (#134).
 - **Probes:**
   - **A function in `resources/js/lib`, in plain Node:** a scratch `.mts` outside the repo that
     imports the file by its absolute path runs with `node <file>`. A file that imports through

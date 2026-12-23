@@ -60,9 +60,9 @@ jobs:
       - name: PHPStan (PHP static analysis)
         run: composer analyse
 
-  # Always green: it reports known vulnerabilities in its log without blocking a merge,
-  # because an advisory can appear overnight with no change here. Don't add it to the
-  # required checks until the roadmap's Phase 3 clears the existing findings.
+  # A required check on `develop`: it fails on any PHP advisory or a high npm one. An
+  # advisory can appear overnight with no change here, and then holds every PR until a
+  # PR of its own fixes it.
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -82,9 +82,9 @@ jobs:
 
       # Dev dependencies included: the build tools run on our machines and in CI.
       - name: Composer audit
-        continue-on-error: true
         run: composer audit --locked
 
+      # Runs even if the step above failed, so one push shows both lists.
       - name: npm audit (high and critical)
-        continue-on-error: true
+        if: ${{ !cancelled() }}
         run: npm audit --audit-level=high

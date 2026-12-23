@@ -418,6 +418,11 @@ Each finding lists the phase that fixes it.
       packages, none of them among GitHub's alerts. A targeted `composer update` within
       existing constraints cleared them (Laravel 12.77, Guzzle, Carbon, and the passkey
       libraries). → done
+- [x] **More PHP vulnerabilities, 2026-12-22.** `composer audit` listed 35 in 10
+      packages, 12 days after the list above was cleared, and the audit job hid them by
+      staying green. A targeted update within existing constraints cleared them (Symfony,
+      Guzzle, CommonMark, Fortify). Fortify's own fix also needed our `login` limiter to
+      count by account, and its new password-confirmation limit needed a prefix. → done
 - [ ] **Three moderate npm findings left**, all build or test tooling. The patched
       version is outside a range their parent sets, so `npm audit fix` can't reach them
       and `--force` would *downgrade* the parent: `postcss-selector-parser` (exact pin
@@ -442,7 +447,7 @@ Each finding lists the phase that fixes it.
       and a red PR can still be merged. Add a ruleset that requires the `quality`
       and `ci` checks and blocks direct pushes. This is a repo setting change, so
       confirm with the owner first. → done for both branches:
-      - `develop`: ruleset "develop: require CI" (PR, both checks, up to date, no
+      - `develop`: ruleset "develop: require CI" (PR, all three checks, up to date, no
         force-push or deletion, no bypass).
       - `main`: ruleset "main: release via PR" (PR with merge commits, both checks,
         no force-push or deletion, no bypass). The release branch had been a
@@ -472,10 +477,11 @@ Each finding lists the phase that fixes it.
       their types. The other 14 were `HasBatchOperations`, and Phase 2 deleted them
       with the baseline. Level 5 doesn't flag a call on a value that can be null (the 2FA confirm
       500): that needs level 8, one level per PR. → done
-- [ ] **No dependency audit in CI.** The `audit` job runs `composer audit` and
-      `npm audit --audit-level=high`, dev dependencies included, and reports without
-      blocking. Make it required once Phase 3 clears the findings. → Phase 1 part done,
-      Phase 3 (required)
+- [x] **No dependency audit in CI.** The `audit` job runs `composer audit` and `npm
+      audit --audit-level=high`, dev dependencies included, and fails on any PHP
+      finding or a high npm one.
+      Decided 2026-12-22: it's a required check on `develop`, so a new advisory holds
+      every PR until it's fixed. → done
 - [x] **Migrations are never rolled back in CI.** Add `migrate`, then
       `migrate:rollback`, then `migrate` again, on the CI Postgres, before Phase 2
       removes index migrations. → done
@@ -567,8 +573,8 @@ against the code (seven stale claims fixed, most of them in the dashboard spec's
 One major version per PR, with CI green after each, following the
 `dependency-upgrades` skill: merge the pending grouped minor/patch PRs (the security
 fixes already landed; see Dependencies) → Laravel 13 → Inertia 3 (server and client together) → Pest 5 and
-Vitest 5 → Vite 8 and laravel-vite-plugin 3. Once the audit is clean, make the
-dependency-audit CI step required.
+Vitest 5 → Vite 8 and laravel-vite-plugin 3. The
+dependency audit is already a required check.
 
 ### Phase 4: features
 

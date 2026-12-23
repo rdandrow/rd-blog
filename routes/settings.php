@@ -15,7 +15,10 @@ Route::middleware(['auth', 'ensure.2fa'])->group(function () {
     Route::patch('settings/profile', [ProfileController::class, 'update'])
         ->middleware('throttle:10,1,profile-update')
         ->name('profile.update');
-    Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    // Limited because it checks the current password.
+    Route::delete('settings/profile', [ProfileController::class, 'destroy'])
+        ->middleware('throttle:6,1,profile-delete')
+        ->name('profile.destroy');
 });
 
 Route::middleware(['auth', 'verified', 'ensure.2fa'])->group(function () {
