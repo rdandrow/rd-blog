@@ -60,12 +60,9 @@ return [
     | storage/inertia-devtools for a Chrome extension to read. That would put
     | the 2FA setup page's secret and recovery codes on disk in plain text.
     |
-    | Leave it off. It records every request, and its redaction list goes by
-    | field name, which misses recovery codes sent as a plain list and tokens
-    | in a URL's path. If you need it for a while, use the package's whole
-    | `devtools` block (this one replaces it, redaction list included), and
-    | put every route that handles a credential in `except`: login, 2FA,
-    | password reset, and invitations. The storage folder isn't gitignored.
+    | Leave it off. Its redaction list goes by field name, so it also misses
+    | recovery codes sent as a plain list, tokens in a URL's path, and the
+    | same URLs in the next request's Referer header.
     |
     */
 
