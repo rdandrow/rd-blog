@@ -23,23 +23,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Testing
+    | Pages
     |--------------------------------------------------------------------------
     |
-    | The values described here are used to locate Inertia components on the
-    | filesystem. For instance, when using `assertInertia`, the assertion
-    | attempts to locate the component as a file relative to the paths.
+    | Where Inertia looks for page components, and which file extensions it
+    | considers. The testing option below uses these to check that a page
+    | named in `assertInertia` exists.
     |
     */
 
-    'testing' => [
-        'ensure_pages_exist' => true,
-
-        'page_paths' => [
+    'pages' => [
+        'paths' => [
             resource_path('js/pages'),
         ],
 
-        'page_extensions' => [
+        'extensions' => [
             'js',
             'jsx',
             'svelte',
@@ -47,6 +45,29 @@ return [
             'tsx',
             'vue',
         ],
+    ],
+
+    'testing' => [
+        'ensure_pages_exist' => true,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | DevTools
+    |--------------------------------------------------------------------------
+    |
+    | By default Inertia saves every local request, with its props, to
+    | storage/inertia-devtools for a Chrome extension to read. That would put
+    | the 2FA setup page's secret and recovery codes on disk in plain text.
+    |
+    | To turn it on, copy the package's whole `devtools` block here (this file
+    | replaces it, redaction list included), add `secretKey`, `qrCode`, and
+    | `recoveryCodes` to `redact.keys`, and gitignore the storage path.
+    |
+    */
+
+    'devtools' => [
+        'enabled' => false,
     ],
 
 ];
