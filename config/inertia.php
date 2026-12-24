@@ -60,11 +60,12 @@ return [
     | storage/inertia-devtools for a Chrome extension to read. That would put
     | the 2FA setup page's secret and recovery codes on disk in plain text.
     |
-    | To turn it on, copy the package's whole `devtools` block here (this file
-    | replaces it, redaction list included), add `user/two-factor*` and
-    | `register/setup-two-factor*` to `except`, and gitignore the storage
-    | path. Redacting by key isn't enough: Fortify returns the recovery codes
-    | as a plain list, and the QR code as `svg`.
+    | Leave it off. It records every request, and its redaction list goes by
+    | field name, which misses recovery codes sent as a plain list and tokens
+    | in a URL's path. If you need it for a while, use the package's whole
+    | `devtools` block (this one replaces it, redaction list included), and
+    | put every route that handles a credential in `except`: login, 2FA,
+    | password reset, and invitations. The storage folder isn't gitignored.
     |
     */
 

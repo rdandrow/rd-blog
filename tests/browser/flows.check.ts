@@ -93,7 +93,13 @@ test('comments and likes', async ({ page }) => {
     await like.click();
     await expect(like).toHaveText(before);
 
-    await page.getByRole('button', { name: 'Delete' }).first().click();
+    // This comment's own Delete: an admin sees one on everybody's comments.
+    await page
+        .locator('div.rounded-lg')
+        .filter({ has: comment })
+        .last()
+        .getByRole('button', { name: 'Delete' })
+        .click();
     await expect(comment).toHaveCount(0);
     expect(problems).toEqual([]);
 });
@@ -137,6 +143,12 @@ test('an admin creates and edits a post with image uploads', async ({
         await page.getByRole('button', { name: 'Update Post' }).click();
         await expect(page).not.toHaveURL(/\/edit$/);
     };
+    const expectImage = async (name: string) => {
+        await page.goto(`/admin/blog-posts/${data('post-id')}`);
+        await expect(
+            page.locator(`img[src^="/storage/blog-images/"][src$="_${name}"]`),
+        ).toBeVisible();
+    };
 
     await page.goto('/admin/blog-posts/create');
     await page.locator('#title').fill('Browser flow post');
@@ -149,6 +161,7 @@ test('an admin creates and edits a post with image uploads', async ({
     await chooseFile('first.png');
     await page.getByRole('button', { name: 'Create Post' }).click();
     await expect(page).not.toHaveURL(/\/create$/);
+    await expectImage('first.png');
 
     await openDraft();
     await expect(page.locator('#title')).toHaveValue('Browser flow post');
@@ -158,7 +171,7 @@ test('an admin creates and edits a post with image uploads', async ({
     await openDraft();
     await chooseFile('second.png');
     await update();
-    await page.reload();
+    await expectImage('second.png');
     await expect(
         page.getByText('Browser flow post, edited').first(),
     ).toBeVisible();
@@ -203,8 +216,10 @@ test('2FA setup keeps its secrets out of browser history', async ({
     await expect(page).not.toHaveURL(/two-factor/);
     await settle(page);
 
+    // The key is gone, so Back asks the server, which moves on from the setup page.
     await page.goBack();
-    await settle(page);
+    await expect(page).not.toHaveURL(/two-factor/);
+    await expect(page.locator('h1').first()).toBeVisible();
     await expect(page.locator('body')).not.toContainText(recoveryCode);
     await expect(page.locator('body')).not.toContainText(secret.trim());
     expect(problems).toEqual([]);
