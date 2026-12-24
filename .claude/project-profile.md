@@ -8,7 +8,7 @@ in the local `postgres-local` skill; the rules live in CLAUDE.md.
 
 ## Stack
 
-Multi-author blog: Laravel 13 (PHP 8.4 in CI) · Inertia 2 · Vue 3 + TypeScript ·
+Multi-author blog: Laravel 13 (PHP 8.4 in CI) · Inertia 3 · Vue 3 + TypeScript ·
 Tailwind v4 · shadcn-vue (reka-ui) · Fortify (auth, mandatory 2FA) · PostgreSQL 16 ·
 Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
 
@@ -204,6 +204,12 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   - Scratch checks: `tests/browser/_scratch-<name>.check.ts` (gitignored). Import
     `applyVariant, OUT, ROLE, settle, storageFor, VARIANTS, watchPage` from
     `./support/page`, and `test.use({ storageState: storageFor(ROLE) })`.
+- **Real flows:** `BROWSER_FLOWS=1 BROWSER_ROLE=member npx playwright test flows.check`, then again
+  with `admin`: comments, likes, form errors, post saves with image uploads, 2FA setup with
+  encrypted history, server errors, and logout. Vitest's page tests mock `@inertiajs/vue3`, so
+  they can't see any of this. Run it for a bump of Inertia, Vite, Vue, Laravel, or Fortify, and for
+  a change to a form or to 2FA. It cleans up its own data (`support/flow-data.php cleanup` if a
+  run was killed).
 - **URLs / accounts:** guest pages `/`, `/blog`, a post; admin pages
   `/admin/dashboard`, `/admin/blog-posts`. For any role but guest, `auth.setup.ts` runs
   `tests/browser/support/browser-user.php <role>`, which creates or refreshes
@@ -243,6 +249,8 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     session, and one page consumes the other's flashed validation errors.
   - `browser.newContext()` inherits the file's `storageState`. For a real guest pass
     `{ storageState: { cookies: [], origins: [] } }`.
+  - Uploaded images are 403 until `php artisan storage:link` has been run; `flows.check` stubs
+    them.
   - Run checks by name (`npx playwright test pages.check`): a bare run also picks up
     leftover gitignored `_scratch-*` files.
   - The server returns query strings sorted by key, so match `?per_page=25&search=x`
@@ -322,6 +330,8 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   - `tests/browser/support/browser-user.php` clears Fortify's used-2FA-code cache key,
     whose name is internal: compare it with `TwoFactorAuthenticationProvider::verify`. When
     it's wrong, a second browser-check login within a minute or so times out.
+  - `config/inertia.php`'s `devtools` block against the package's: ours only turns it off, and
+    replaces the package's block whole, redaction list included.
 - **Held packages:**
   - `@vue/test-utils` pinned to exactly `2.4.6`: 2.6 pulls `js-beautify` 2.x, which
     adds a glob advisory (GHSA-3g3m-2fjr-6pw4) and a Node `^22.22.2` floor. Re-check
