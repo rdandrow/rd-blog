@@ -6,11 +6,11 @@ import { ROLE, settle, storageFor, watchPage } from './support/page';
 // they can't see a change in how it sends requests, reports errors, times form state, or
 // stores history. Run this for an upgrade of Inertia, Vite, Vue, or Laravel:
 //
-//   BROWSER_ROLE=member npx playwright test flows.check --workers=1
-//   BROWSER_ROLE=admin  npx playwright test flows.check --workers=1
+//   BROWSER_FLOWS=1 BROWSER_ROLE=member npx playwright test flows.check
+//   BROWSER_FLOWS=1 BROWSER_ROLE=admin  npx playwright test flows.check
 //
-// It writes to the dev database and deletes what it made. One worker, because the checks
-// share a login and the 10-a-minute limit on comments and likes.
+// It writes to the dev database and deletes what it made. BROWSER_FLOWS keeps it out of a
+// run of every check: it ends the login they share.
 const data = (...args: string[]) =>
     execFileSync('php', ['tests/browser/support/flow-data.php', ...args], {
         encoding: 'utf8',
@@ -35,7 +35,12 @@ const stubImages = (page: Page) =>
 const guest = { storageState: { cookies: [], origins: [] } };
 let slug = '';
 
-test.skip(ROLE === 'guest', 'set BROWSER_ROLE to member or admin');
+// In order, in one worker: the checks share a login, data, and one cleanup.
+test.describe.configure({ mode: 'default' });
+test.skip(
+    !process.env.BROWSER_FLOWS || ROLE === 'guest',
+    'set BROWSER_FLOWS=1, and BROWSER_ROLE to member or admin',
+);
 test.use({ storageState: storageFor(ROLE) });
 test.beforeAll(() => {
     slug = data('slug');
@@ -118,7 +123,10 @@ test('an admin creates and edits a post with image uploads', async ({
 
     const openDraft = async () => {
         await page.goto('/admin/blog-posts/drafts');
-        await page.getByTitle('Edit', { exact: true }).first().click();
+        // By id: the list can hold the developer's own drafts too.
+        await page
+            .locator(`a[href$="/blog-posts/${data('post-id')}/edit"]`)
+            .click();
         await expect(page).toHaveURL(/\/edit$/);
     };
     const chooseFile = async (name: string) => {

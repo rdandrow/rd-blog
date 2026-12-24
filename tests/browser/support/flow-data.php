@@ -4,6 +4,7 @@
  * Data for flows.check.ts, in the local dev database.
  *
  *   php tests/browser/support/flow-data.php slug          # a live post's slug
+ *   php tests/browser/support/flow-data.php post-id       # the post the flows created
  *   php tests/browser/support/flow-data.php new-member    # a verified member with no 2FA yet
  *   php tests/browser/support/flow-data.php otp <secret>  # the current TOTP code
  *   php tests/browser/support/flow-data.php cleanup       # delete what the flows made
@@ -36,6 +37,10 @@ switch ($argv[1] ?? '') {
         echo BlogPost::published()->orderBy('id')->firstOrFail()->slug, PHP_EOL;
         break;
 
+    case 'post-id':
+        echo BlogPost::where('title', 'like', 'Browser flow%')->latest('id')->firstOrFail()->id, PHP_EOL;
+        break;
+
     case 'new-member':
         User::where('email', FLOW_EMAIL)->first()?->delete();
         $password = Str::random(32);
@@ -63,6 +68,6 @@ switch ($argv[1] ?? '') {
         break;
 
     default:
-        fwrite(STDERR, "Use slug, new-member, otp <secret>, or cleanup.\n");
+        fwrite(STDERR, "Use slug, post-id, new-member, otp <secret>, or cleanup.\n");
         exit(1);
 }

@@ -204,7 +204,7 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   - Scratch checks: `tests/browser/_scratch-<name>.check.ts` (gitignored). Import
     `applyVariant, OUT, ROLE, settle, storageFor, VARIANTS, watchPage` from
     `./support/page`, and `test.use({ storageState: storageFor(ROLE) })`.
-- **Real flows:** `BROWSER_ROLE=member npx playwright test flows.check --workers=1`, then again
+- **Real flows:** `BROWSER_FLOWS=1 BROWSER_ROLE=member npx playwright test flows.check`, then again
   with `admin`: comments, likes, form errors, post saves with image uploads, 2FA setup with
   encrypted history, server errors, and logout. Vitest's page tests mock `@inertiajs/vue3`, so
   they can't see any of this. Run it for a bump of Inertia, Vite, Vue, Laravel, or Fortify, and for

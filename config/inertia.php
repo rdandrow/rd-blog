@@ -61,8 +61,10 @@ return [
     | the 2FA setup page's secret and recovery codes on disk in plain text.
     |
     | To turn it on, copy the package's whole `devtools` block here (this file
-    | replaces it, redaction list included), add `secretKey`, `qrCode`, and
-    | `recoveryCodes` to `redact.keys`, and gitignore the storage path.
+    | replaces it, redaction list included), add `user/two-factor*` and
+    | `register/setup-two-factor*` to `except`, and gitignore the storage
+    | path. Redacting by key isn't enough: Fortify returns the recovery codes
+    | as a plain list, and the QR code as `svg`.
     |
     */
 
