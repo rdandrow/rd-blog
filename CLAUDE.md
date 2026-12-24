@@ -1,6 +1,6 @@
 # rd-blog
 
-A multi-author blog. Laravel 13 (PHP 8.4 in CI) · Inertia 2 · Vue 3 + TypeScript ·
+A multi-author blog. Laravel 13 (PHP 8.4 in CI) · Inertia 3 · Vue 3 + TypeScript ·
 Tailwind v4 · shadcn-vue (reka-ui) · Fortify (auth, mandatory 2FA) · PostgreSQL 16 ·
 Pest 4 + Vitest 4.
 
@@ -52,6 +52,7 @@ vendor/bin/pint --test   # PHP style, check-only (`vendor/bin/pint` writes)
 npm run build            # production assets
 composer dev             # server + queue + logs + vite
 npx playwright test      # browser checks against the running app (see kit-browser:browser-check)
+                         # flows.check: real forms, uploads, 2FA, and history, which Vitest mocks
 ```
 
 CI runs all of the check-only commands (`lint.yml`) and both test suites
