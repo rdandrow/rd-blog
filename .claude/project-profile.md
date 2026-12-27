@@ -320,7 +320,7 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
   (`package-lock.json`). Install exactly: `composer install && npm ci`.
 - **Upgrade policy:** Dependabot monthly (`.github/dependabot.yml`, target `develop`)
   for Composer, npm, and GitHub Actions, grouped production/development ×
-  minor-patch/major. Security updates are enabled in repo settings. Majors are not
+  minor-patch/major, with Vite and its plugins in a major group of their own. Security updates are enabled in repo settings. Majors are not
   ignored in config, and wait for roadmap Phase 3, one major per PR. The open-PR limit
   is 10. Packages that count as build tooling or framework for triage: vite,
   `@vitejs/*`, tailwindcss, `@tailwindcss/*`, laravel-vite-plugin, wayfinder,
