@@ -319,6 +319,14 @@ Each finding lists the phase that fixes it.
       page stays mounted (a partial reload, for example). Drop the `v-memo` (a page
       has a few dozen cards at most), or list every field the card shows. Found by
       the same review. → Phase 4
+- [ ] **The invitation cleanup reports negative hours.** `CleanupExpiredInvitations` calls
+      `$now->diffInHours($sentAt)`, which is signed in Carbon 3, so its dry run prints a
+      time like "Expired -48.0h ago" and its log's `expired_hours_ago` is negative. Swap
+      the two dates and round. No test reads either value. Found by the audit of
+      #142. → Phase 4
+- [ ] **No test covers a chosen image's preview.** With `imagePreview.value = preview`
+      removed from `useImageValidation`, every Vitest test still passes, though the post
+      form would no longer show the picked image. Found by the same audit. → Phase 4
 
 ### Over-engineering for a blog (prune)
 
@@ -443,9 +451,11 @@ Each finding lists the phase that fixes it.
       staying green. A targeted update within existing constraints cleared them (Symfony,
       Guzzle, CommonMark, Fortify). Fortify's own fix also needed our `login` limiter to
       count by account, and its new password-confirmation limit needed a prefix. → done
-- [x] **Two Carbon advisories, 2026-12-26.** Slow parsing of long dates and intervals
-      (`nesbot/carbon` below 3.17.0). They failed the required `audit` check on every PR
-      the day they were published. Updated on its own, 3.15.2 to 3.17.0. → done
+- [x] **Three Carbon advisories, 2026-12-26** (`nesbot/carbon` below 3.17.0). Two are slow
+      parsing of long dates and intervals; they failed the required `audit` check on every
+      PR the day they were published. `composer audit` didn't list the third
+      (GHSA-wmq3-qcp5-6wrg): a crafted serialized `CarbonPeriod` could call any function.
+      The app doesn't use `CarbonPeriod`. Updated on its own, 3.15.2 to 3.17.0. → done
 - [ ] **Three moderate npm findings left**, all build or test tooling. The patched
       version is outside a range their parent sets, so `npm audit fix` can't reach them
       and `--force` would *downgrade* the parent: `postcss-selector-parser` (exact pin
