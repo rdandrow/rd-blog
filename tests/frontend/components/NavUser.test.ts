@@ -13,8 +13,8 @@ import {
 import SidebarProvider from '@/components/ui/sidebar/SidebarProvider.vue';
 import type { User } from '@/types';
 import { usePage } from '@inertiajs/vue3';
+import { ChevronsUpDown } from '@lucide/vue';
 import { mount } from '@vue/test-utils';
-import { ChevronsUpDown } from 'lucide-vue-next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock Inertia

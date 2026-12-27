@@ -15,7 +15,7 @@ vi.mock('@/composables/useAppearance', () => ({
 }));
 
 // Mock lucide icons
-vi.mock('lucide-vue-next', () => ({
+vi.mock('@lucide/vue', () => ({
     Sun: { name: 'Sun', template: '<svg data-testid="sun-icon"></svg>' },
     Moon: { name: 'Moon', template: '<svg data-testid="moon-icon"></svg>' },
     Monitor: {
