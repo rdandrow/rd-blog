@@ -147,6 +147,14 @@ the page. Crawlers, `HEAD` requests, and prefetches aren't counted. Active-user
 metrics come from `users.last_active_at`, which only has data from when that column
 was added.
 
+## Uploaded images
+
+`BlogImageService` stores images in `storage/app/public/blog-images` and saves
+their `/storage/...` address on the post. The browser reaches them through the
+`public/storage` link, so run `php artisan storage:link` once on each machine or
+server; without it, uploading works but the images don't load. Keep
+`storage/app/public` between deploys: the database holds only the addresses.
+
 ## Scheduled jobs
 
 The schedule is in `bootstrap/app.php`. Production needs the scheduler running:

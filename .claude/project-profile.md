@@ -256,8 +256,9 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     session, and one page consumes the other's flashed validation errors.
   - `browser.newContext()` inherits the file's `storageState`. For a real guest pass
     `{ storageState: { cookies: [], origins: [] } }`.
-  - Uploaded images are 403 until `php artisan storage:link` has been run; `flows.check` stubs
-    them.
+  - Uploaded images are 403 until `php artisan storage:link` has been run (it's in the
+    README's setup, and done on this machine; a new worktree needs its own). `flows.check`
+    stubs them.
   - Run checks by name (`npx playwright test pages.check`): a bare run also picks up
     leftover gitignored `_scratch-*` files.
   - The server returns query strings sorted by key, so match `?per_page=25&search=x`
