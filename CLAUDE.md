@@ -2,7 +2,7 @@
 
 A multi-author blog. Laravel 13 (PHP 8.4 in CI) · Inertia 3 · Vue 3 + TypeScript ·
 Tailwind v4 · shadcn-vue (reka-ui) · Fortify (auth, mandatory 2FA) · PostgreSQL 16 ·
-Pest 5 + Vitest 4.
+Pest 5 + Vitest 5.
 
 **Current work is the cleanup in `docs/ROADMAP.md`.** Read it before starting anything.
 It lists every known issue and which phase fixes it.
