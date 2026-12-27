@@ -465,6 +465,14 @@ Each finding lists the phase that fixes it.
 - [x] **Vitest 5.** No test needed a change. → done
 - [x] **Vite 8 and laravel-vite-plugin 3**, together because the plugin requires it. Rolldown
       replaces Rollup and esbuild, so the Rollup binding pins are gone. → done
+- [ ] **More npm majors, found 2026-12-26.** Decided that day, one PR each:
+      - [x] `markdown-it` 15. It stops linking bare addresses (`example.com`) by default, so
+        `useMarkdown` turns that back on.
+      - [ ] `@vueuse/core` 15. `reka-ui` still needs 14, so measure what the second copy adds.
+      - [ ] `concurrently` 10.
+      - [ ] `@lucide/vue` in place of `lucide-vue-next`, which is deprecated.
+      - [ ] TypeScript 6. **TypeScript 7 is on hold** until `typescript-eslint` supports it.
+      → Phase 3
 
 ### CI enhancements
 

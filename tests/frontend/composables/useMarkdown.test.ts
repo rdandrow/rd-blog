@@ -42,6 +42,17 @@ describe('useMarkdown', () => {
             );
         });
 
+        it.each([
+            ['example.com', 'http://example.com'],
+            ['www.example.com', 'http://www.example.com'],
+            ['me@example.com', 'mailto:me@example.com'],
+            ['https://user:pw@example.com/a', 'https://user:pw@example.com/a'],
+        ])('should auto-linkify %s', (text, href) => {
+            expect(markdown.render(`See ${text} now`)).toBe(
+                `<p>See <a href="${href}">${text}</a> now</p>\n`,
+            );
+        });
+
         it('should render lists', () => {
             const result = markdown.render('- Item 1\n- Item 2');
             expect(result).toContain('<ul>');

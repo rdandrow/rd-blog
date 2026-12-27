@@ -12,7 +12,7 @@ import sql from 'highlight.js/lib/languages/sql';
 import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml'; // Used for HTML and Vue templates
 import yaml from 'highlight.js/lib/languages/yaml';
-import MarkdownIt from 'markdown-it';
+import MarkdownIt, { type MarkdownIt as MarkdownItInstance } from 'markdown-it';
 
 // Register languages
 hljs.registerLanguage('javascript', javascript);
@@ -44,9 +44,9 @@ hljs.registerLanguage('rb', ruby);
  */
 export const useMarkdown = () => {
     // Singleton pattern - create one instance and reuse it
-    let mdInstance: MarkdownIt | null = null;
+    let mdInstance: MarkdownItInstance | null = null;
 
-    const createMarkdownInstance = (): MarkdownIt => {
+    const createMarkdownInstance = (): MarkdownItInstance => {
         if (!mdInstance) {
             mdInstance = new MarkdownIt({
                 html: false, // Disable raw HTML for security
@@ -77,6 +77,9 @@ export const useMarkdown = () => {
                     );
                 },
             });
+            // Off by default since markdown-it 15. Without them `example.com` stays plain
+            // text, and `https://user:pw@host` links to `https://user`.
+            mdInstance.linkify.set({ fuzzyLink: true, urlAuth: true });
         }
         return mdInstance;
     };
@@ -138,7 +141,7 @@ export const useMarkdown = () => {
     };
 
     // Expose the instance for advanced usage if needed
-    const getInstance = (): MarkdownIt => createMarkdownInstance();
+    const getInstance = (): MarkdownItInstance => createMarkdownInstance();
 
     return {
         render,
