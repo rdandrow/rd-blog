@@ -307,6 +307,12 @@ Each finding lists the phase that fixes it.
       the heading should show. A comment avatar shows `user.name.charAt(0)`, so a
       name that starts with an emoji ("😀 Emoji Fan") shows half of it, as the
       dashboard's chart labels do (found by the audit of #132). → Phase 4
+- [ ] **Bare links in posts take in closing punctuation** (`/code-review` of the
+      `markdown-it` 15 upgrade; the same on version 14). A URL with a path that ends at a
+      curly quote, `…`, or `。` includes that character, so “https://example.com/a” links to
+      a wrong address. Trim it in `lib/markdownLinks.ts`. Also there: thousands of URLs with
+      an unclosed bracket and no spaces take about a second to render. Only someone who can
+      write posts could cause that. → Phase 4
 - [ ] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
       have `v-memo="[post.id, post.title, post.featured_image]"`, so a card doesn't
       re-render when only its excerpt, tags, date, or reading time change while the

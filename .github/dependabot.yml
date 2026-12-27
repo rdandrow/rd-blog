@@ -62,17 +62,17 @@ updates:
     commit-message:
       prefix: "deps"
       include: "scope"
-    # Ignore rules also block SECURITY updates for the packages they match. That's
-    # acceptable for these: @types/node is types only, linkify-it 5 still gets its fixes, and advisories for the native
-    # bindings below are normally filed against their parent packages (tailwindcss,
-    # lightningcss), which aren't ignored.
+    # Ignore rules by name or `versions` also block SECURITY updates for the packages they
+    # match; `update-types` rules don't. That's acceptable for these: @types/node is types
+    # only, and advisories for the native bindings below are normally filed against their
+    # parent packages (tailwindcss, lightningcss), which aren't ignored.
     ignore:
       # Keep the types on the Node major that CI runs (node-version in .github/workflows).
       - dependency-name: "@types/node"
         versions: [">=23"]
       # Version 6 finds links in posts differently (see resources/js/lib/markdownLinks.ts).
       - dependency-name: "linkify-it"
-        versions: [">=6"]
+        update-types: ["version-update:semver-major"]
       - dependency-name: "@tailwindcss/oxide-*"
       - dependency-name: "lightningcss-*"
     groups:
