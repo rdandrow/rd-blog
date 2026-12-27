@@ -349,6 +349,9 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     in place of the 6 that `markdown-it` 15 brings, which links post text differently (it
     makes `vue@3.5.1` an email link and cuts URLs at an en dash). Re-check when 5 stops
     getting security fixes, or a new 6 passes the link tests in `useMarkdown.test.ts`.
+  - `typescript` held at 6, by an ignore rule in `dependabot.yml`: `typescript-eslint` 8.77
+    accepts only versions below 6.1. Re-check when `npm view typescript-eslint
+    peerDependencies` allows 7, and check then that `vue-tsc` runs on it too.
   - `@types/node` held at CI's Node major (22) by an ignore rule in `dependabot.yml`.
     When CI moves Node majors, update that rule.
 - **Two copies of `@vueuse/core`:** ours (15) and `reka-ui`'s (14). When `reka-ui` accepts

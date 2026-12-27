@@ -73,6 +73,9 @@ updates:
       # Version 6 finds links in posts differently (see resources/js/lib/markdownLinks.ts).
       - dependency-name: "linkify-it"
         update-types: ["version-update:semver-major"]
+      # typescript-eslint doesn't support 7 yet.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "@tailwindcss/oxide-*"
       - dependency-name: "lightningcss-*"
     groups:
