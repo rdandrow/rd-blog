@@ -18,7 +18,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useTwoFactorAuth } from '@/composables/useTwoFactorAuth';
 import { confirm } from '@/routes/two-factor';
 import { Form } from '@inertiajs/vue3';
-import { useClipboard } from '@vueuse/core';
+import { refAutoReset } from '@vueuse/core';
 import { Check, Copy, ScanLine } from 'lucide-vue-next';
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 
@@ -30,9 +30,21 @@ interface Props {
 const props = defineProps<Props>();
 const isOpen = defineModel<boolean>('isOpen');
 
-const { copy, copied } = useClipboard();
 const { qrCodeSvg, manualSetupKey, clearSetupData, fetchSetupData, errors } =
     useTwoFactorAuth();
+
+const copied = refAutoReset(false, 1500);
+
+// Not VueUse's `useClipboard`: since version 15 it copies nothing in Chrome before 133,
+// and still says it did.
+const copySetupKey = async () => {
+    try {
+        await navigator.clipboard.writeText(manualSetupKey.value ?? '');
+        copied.value = true;
+    } catch {
+        // No check mark. The key is still there to select by hand.
+    }
+};
 
 const showVerificationStep = ref(false);
 const code = ref<number[]>([]);
@@ -221,7 +233,7 @@ watch(
                                         class="h-full w-full bg-background p-3 text-foreground"
                                     />
                                     <button
-                                        @click="copy(manualSetupKey || '')"
+                                        @click="copySetupKey"
                                         class="relative block h-auto border-l border-border px-3 hover:bg-muted"
                                     >
                                         <Check
