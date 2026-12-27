@@ -453,8 +453,12 @@ Each finding lists the phase that fixes it.
       security updates), and `@types/node` is held at Node 22. Process: the
       `dependency-upgrades` skill. → done
 - [x] **Laravel 13** (with Tinker 3; `inertia-laravel` stays on 2). → done
-- [ ] Majors available: Inertia 3 (server and client), Pest 5, Vitest 5,
-      laravel-vite-plugin 3, Vite 8. → Phase 3
+- [x] **Inertia 3** (server and client). axios is gone from the tree: Inertia was its only
+      user. Inertia's new DevTools are off, because in local development they save every
+      page's props to disk, the 2FA setup page's secret and recovery codes included
+      (see `config/inertia.php`). → done
+- [ ] Majors available: Pest 5, Vitest 5, and laravel-vite-plugin 3 with Vite 8 (the plugin
+      requires it, so they go together). → Phase 3
 
 ### CI enhancements
 

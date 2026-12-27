@@ -5,7 +5,7 @@
 
 A multi-author blog: public posts with search, tags, comments, likes, and follows, and an admin area for writing posts and managing users and invitations. Every account uses two-factor authentication.
 
-**Stack:** Laravel 13 (PHP 8.4) · Inertia 2 · Vue 3 + TypeScript · Tailwind v4 · PostgreSQL 16 · Pest and Vitest. Versions are in `composer.json` and `package.json`.
+**Stack:** Laravel 13 (PHP 8.4) · Inertia 3 · Vue 3 + TypeScript · Tailwind v4 · PostgreSQL 16 · Pest and Vitest. Versions are in `composer.json` and `package.json`.
 
 ## Quick Start
 

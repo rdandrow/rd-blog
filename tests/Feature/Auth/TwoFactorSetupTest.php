@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -279,12 +281,30 @@ describe('2FA setup confirmation', function () {
 
         $this->actingAs($user)->post('/two-factor-challenge/confirm', ['code' => $code]);
         $recovery = $this->actingAs($user)->get(route('register.setup-two-factor'));
-        expect($recovery->viewData('page'))
-            ->encryptHistory->toBeTrue()
-            ->clearHistory->toBeFalse();
+        expect($recovery->viewData('page')['encryptHistory'])->toBeTrue()
+            // Inertia sends clearHistory only when it's true.
+            ->and($recovery->viewData('page'))->not->toHaveKey('clearHistory');
 
         $next = $this->actingAs($user)->get(route('profile.edit'));
         expect($next->viewData('page')['clearHistory'])->toBeTrue();
+    });
+
+    it('never records the secret or recovery codes to disk in local development', function () {
+        // Inertia's DevTools save every page's props to disk when APP_ENV is local,
+        // and hide only the prop names on their own list, which has none of ours.
+        $path = sys_get_temp_dir().'/inertia-devtools-'.Str::ulid();
+        config(['inertia.devtools.storage.path' => $path]);
+        app()->detectEnvironment(fn () => 'local');
+
+        try {
+            $this->actingAs(userWithPendingTwoFactor())
+                ->get(route('register.setup-two-factor'))
+                ->assertInertia(fn (Assert $page) => $page->where('step', 'scan')->has('secretKey'));
+
+            expect(File::isDirectory($path) ? File::allFiles($path) : [])->toBeEmpty();
+        } finally {
+            File::deleteDirectory($path);
+        }
     });
 
     it('encrypts the recovery step even when it is the first page loaded', function () {
