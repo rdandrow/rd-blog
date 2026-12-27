@@ -42,15 +42,39 @@ describe('useMarkdown', () => {
             );
         });
 
+        // markdown-it 15's own link detection gets every one of these wrong, except the
+        // email. See lib/markdownLinks.ts.
         it.each([
             ['example.com', 'http://example.com'],
             ['www.example.com', 'http://www.example.com'],
+            ['example.com:8443/login?x=1', 'http://example.com:8443/login?x=1'],
             ['me@example.com', 'mailto:me@example.com'],
             ['https://user:pw@example.com/a', 'https://user:pw@example.com/a'],
-        ])('should auto-linkify %s', (text, href) => {
+            [
+                'https://en.wikipedia.org/wiki/Michelson–Morley_experiment',
+                'https://en.wikipedia.org/wiki/Michelson%E2%80%93Morley_experiment',
+            ],
+        ])('should auto-linkify all of %s', (text, href) => {
             expect(markdown.render(`See ${text} now`)).toBe(
                 `<p>See <a href="${href}">${text}</a> now</p>\n`,
             );
+        });
+
+        it.each(['https://example.com', 'example.com', 'me@example.com'])(
+            'should auto-linkify %s inside underscore emphasis',
+            (text) => {
+                expect(markdown.render(`See _${text}_ now`)).toMatch(
+                    new RegExp(`<em><a href="[^"]+">${text}</a></em>`),
+                );
+            },
+        );
+
+        it.each([
+            'npm i vue@3.5.1 now',
+            'laravel/framework@13.2.1',
+            '{me@example.com}',
+        ])('should leave %s as plain text', (text) => {
+            expect(markdown.render(text)).toBe(`<p>${text}</p>\n`);
         });
 
         it('should render lists', () => {

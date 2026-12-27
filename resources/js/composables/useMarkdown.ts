@@ -1,4 +1,5 @@
 import { MAX_BLOG_POST_CHARACTERS } from '@/constants/editor';
+import { MarkdownLinks } from '@/lib/markdownLinks';
 import hljs from 'highlight.js/lib/core';
 import bash from 'highlight.js/lib/languages/bash';
 import css from 'highlight.js/lib/languages/css';
@@ -77,9 +78,8 @@ export const useMarkdown = () => {
                     );
                 },
             });
-            // Off by default since markdown-it 15. Without them `example.com` stays plain
-            // text, and `https://user:pw@host` links to `https://user`.
-            mdInstance.linkify.set({ fuzzyLink: true, urlAuth: true });
+            mdInstance.linkify =
+                new MarkdownLinks() as unknown as MarkdownItInstance['linkify'];
         }
         return mdInstance;
     };
