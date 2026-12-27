@@ -275,8 +275,9 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     links can look invisible.
   - Emailed links are in `storage/logs/laravel.log` once the queue worker has run. Queued
     ones use `APP_URL`, so it must be `http://127.0.0.1:8000` or their signature fails.
-  - Before `vite.config.ts` gave Vitest its own hot file, every `npm run test:run`
-    deleted `public/hot` while Vite kept running. If it recurs, that's the cause.
+  - Before `laravel-vite-plugin` 3.2, every `npm run test:run` deleted `public/hot` while
+    Vite kept running. The plugin now leaves it alone under Vitest. If it recurs, that's
+    the cause.
 
 ## CI
 
@@ -322,6 +323,7 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
   `@vitejs/*`, tailwindcss, `@tailwindcss/*`, laravel-vite-plugin, wayfinder,
   `@inertiajs/*`, inertiajs/inertia-laravel, laravel/framework, laravel/fortify.
   Companions that move together: `inertiajs/inertia-laravel` + `@inertiajs/vue3`,
+  `vite` + `laravel-vite-plugin`, `vitest` + `@vitest/*`,
   `pestphp/pest` + `pestphp/pest-plugin-laravel`. Upgrade guides: laravel.com/docs/<v>/upgrade,
   the Inertia upgrade guide, pestphp.com, vitest.dev/guide/migration,
   vite.dev/guide/migration. Config diff: `diff config/<file>.php vendor/laravel/framework/config/<file>.php`
@@ -356,8 +358,7 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     `settings/Profile.vue` has a comment about it. On a vue-tsc bump, test
     `placeholder="a//b"` inside that slot; if it type-checks, remove the comment.
   - `@playwright/test` bumps need `npx playwright install chromium`.
-  - Native optional packages (`@rollup/rollup-*`, `@tailwindcss/oxide-*`,
-    `lightningcss-*`) are pinned in `optionalDependencies` for Linux and Windows, and ignored in `dependabot.yml`.
+  - Native optional packages (`@tailwindcss/oxide-*`, `lightningcss-*`) are pinned in `optionalDependencies` for Linux and Windows, and ignored in `dependabot.yml`.
     Update them in the same PR if a tooling bump breaks CI with a missing binding.
   - A Pint upgrade that wants to reformat a shipped migration: add it to `notPath` in
     `pint.json`.

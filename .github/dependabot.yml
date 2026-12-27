@@ -64,13 +64,12 @@ updates:
       include: "scope"
     # Ignore rules also block SECURITY updates for the packages they match. That's
     # acceptable for these: @types/node is types only, and advisories for the native
-    # bindings below are normally filed against their parent packages (rollup,
-    # tailwindcss, lightningcss), which aren't ignored.
+    # bindings below are normally filed against their parent packages (tailwindcss,
+    # lightningcss), which aren't ignored.
     ignore:
       # Keep the types on the Node major that CI runs (node-version in .github/workflows).
       - dependency-name: "@types/node"
         versions: [">=23"]
-      - dependency-name: "@rollup/rollup-*"
       - dependency-name: "@tailwindcss/oxide-*"
       - dependency-name: "lightningcss-*"
     groups:
