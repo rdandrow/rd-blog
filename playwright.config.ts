@@ -14,7 +14,7 @@ const out = process.env.BROWSER_OUT ?? 'test-results/browser';
 
 // Without a live Vite server, Laravel serves the last `npm run build` instead of the
 // working tree, so a check silently tests stale code. It happened after `npm ci`
-// stopped Vite, and every time Vitest ran (fixed in vite.config.ts).
+// stopped Vite, and every time Vitest ran (fixed in laravel-vite-plugin 3.2).
 // Only this checkout's app on :8000 is guarded; a develop worktree on :8001 serves a
 // build on purpose.
 const isThisCheckout =

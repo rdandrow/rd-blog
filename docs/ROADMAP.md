@@ -463,8 +463,8 @@ Each finding lists the phase that fixes it.
 - [x] **Pest 5** (with PHPUnit 13). It also moved `symfony/process` to 8, which Artisan's
       `serve` and `queue:listen` use. PHP 8.6 now works locally. → done
 - [x] **Vitest 5.** No test needed a change. → done
-- [ ] Majors available: laravel-vite-plugin 3 with Vite 8 (the plugin requires it, so they
-      go together). → Phase 3
+- [x] **Vite 8 and laravel-vite-plugin 3**, together because the plugin requires it. Rolldown
+      replaces Rollup and esbuild, so the Rollup binding pins are gone. → done
 
 ### CI enhancements
 
