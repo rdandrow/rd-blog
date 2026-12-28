@@ -460,7 +460,9 @@ Each finding lists the phase that fixes it.
       user. Inertia's new DevTools are off, because in local development they save every
       page's props to disk, the 2FA setup page's secret and recovery codes included
       (see `config/inertia.php`). → done
-- [ ] Majors available: Pest 5, Vitest 5, and laravel-vite-plugin 3 with Vite 8 (the plugin
+- [x] **Pest 5** (with PHPUnit 13). It also moved `symfony/process` to 8, which Artisan's
+      `serve` and `queue:listen` use. PHP 8.6 now works locally. → done
+- [ ] Majors available: Vitest 5, and laravel-vite-plugin 3 with Vite 8 (the plugin
       requires it, so they go together). → Phase 3
 
 ### CI enhancements

@@ -10,7 +10,7 @@ in the local `postgres-local` skill; the rules live in CLAUDE.md.
 
 Multi-author blog: Laravel 13 (PHP 8.4 in CI) · Inertia 3 · Vue 3 + TypeScript ·
 Tailwind v4 · shadcn-vue (reka-ui) · Fortify (auth, mandatory 2FA) · PostgreSQL 16 ·
-Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
+Pest 5 + Vitest 4. Composer and npm. Server app, not a SPA.
 
 - **Published formats:** none that another program reads: no public API, feed, or export. The
   app reads back one thing it saved, the post form's auto-saved draft in the browser's
@@ -89,7 +89,7 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   `php artisan wayfinder:generate --with-form` before `npm run types` (worktrees: see
   **Run → Worktree setup**). If the
   `wayfinder()` options in `vite.config.ts` change, update that flag in `lint.yml` too.
-- **Mutation testing:** Pest 4's built-in `vendor/bin/pest --mutate --class='App\Policies' --parallel`
+- **Mutation testing:** Pest 5's built-in `vendor/bin/pest --mutate --class='App\Policies' --parallel`
   (or `--covered-only`), scoped to one namespace. Don't add `--everything`: it ignores
   `--class` and mutates the whole app (about 6 minutes). Run `php artisan config:clear`
   first, as the composer scripts do. It needs a coverage driver ("Mutation testing
@@ -98,8 +98,8 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   slowdown of `composer test`. Check with `php -m | grep pcov`. If it's missing
   (for example after a PHP minor upgrade, which changes the extension directory),
   reinstall with `CPPFLAGS="-I$(brew --prefix pcre2)/include" pecl install pcov`;
-  without that flag the build fails on `pcre2.h`. Local PHP is 8.6 while CI uses
-  8.4 (8.6 breaks the setup; run this repo on `php@8.4`: **Dependencies → Tooling traps**). One file or several: `--path=app/Models/User.php,app/Policies` (comma-separated
+  without that flag the build fails on `pcre2.h`. PCOV is
+  per PHP version: `php@8.4` doesn't have it. One file or several: `--path=app/Models/User.php,app/Policies` (comma-separated
   files or directories, no `--class` needed). In CI, the `mutation` job in `tests.yml`
   runs that on the `app/` PHP files a PR adds or changes, with PCOV, and writes the
   score to the job summary. It only reports: no `--min`, not a required check, and
@@ -147,6 +147,10 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
     `await flushPromises()` between them, as a browser renders between events.
   - `pest --parallel` (paratest) accepts one path only. To run several files in
     parallel, run `composer test`; repeat a few files without `--parallel`.
+  - **`composer test` exits 1 but every test passed:** a PHPUnit warning, which the
+    parallel run counts but doesn't print. Run `vendor/bin/pest --compact
+    --display-all-issues` (no `--parallel`) to read it. Seen with a test group named
+    `n+1`: since PHPUnit 13, `+` in a group name means "in all of these groups".
 
 ## Plan
 
@@ -339,14 +343,11 @@ Pest 4 + Vitest 4. Composer and npm. Server app, not a SPA.
   - `@types/node` held at CI's Node major (22) by an ignore rule in `dependabot.yml`.
     When CI moves Node majors, update that rule.
 - **Tooling traps:**
-  - **Local PHP 8.6 doesn't work with the locked packages** (Homebrew's `php` moved to it;
-    seen 2026-12-22). `composer install` refuses, because paratest 7.20.0 accepts up to 8.5.
-    Laravel 13 fixed the other half (`php artisan wayfinder:generate` failed on 8.6 under
-    Laravel 12), so try 8.6 again after the Pest 5 upgrade. CI runs 8.4 and isn't affected.
-    **Use PHP 8.4 here:** Homebrew's `php@8.4` is installed beside 8.6 and isn't linked, so
-    start every shell command that runs `php`, `composer`, `vendor/bin/*`, or an npm script
-    that builds with `export PATH="/opt/homebrew/opt/php@8.4/bin:$PATH"`. Check with
-    `php -v`. On 8.4.29 `composer install` and every gate passed (2026-12-22).
+  - **PHP 8.6 works locally since Pest 5** (checked 2026-12-26 on 8.6.1: platform
+    requirements, `wayfinder:generate`, Pest, Pint, PHPStan, and the build). CI runs 8.4, so
+    use `php@8.4` to reproduce a CI failure:
+    `export PATH="/opt/homebrew/opt/php@8.4/bin:$PATH"`. Branches from before Pest 5 still
+    need 8.4, because their paratest accepts up to 8.5.
   - vue-tsc 3.3.14 and earlier: any attribute value containing `//` inside a scoped
     slot (`<Form v-slot="{ errors }">`) makes later slot props "Cannot find name".
     `settings/Profile.vue` has a comment about it. On a vue-tsc bump, test

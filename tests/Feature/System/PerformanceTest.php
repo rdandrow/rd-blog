@@ -59,7 +59,7 @@ describe('N+1 Query Detection', function () {
             // Should not have a separate query for each post's author
             // Ideally should use eager loading
             expect(count($queries))->toHaveEfficientQueryCount(LIST_PAGE_QUERY_THRESHOLD);
-        })->group('performance', 'n+1', 'queries');
+        })->group('performance', 'n-plus-one', 'queries');
 
         it('loads relationships efficiently for single post', function () {
             $author = createTestAdmin();
@@ -86,7 +86,7 @@ describe('N+1 Query Detection', function () {
 
             // Should load all relationships efficiently
             expect(count($queries))->toHaveEfficientQueryCount(DETAIL_PAGE_QUERY_THRESHOLD);
-        })->group('performance', 'n+1', 'queries');
+        })->group('performance', 'n-plus-one', 'queries');
     });
 
     describe('Author Profiles', function () {
@@ -115,7 +115,7 @@ describe('N+1 Query Detection', function () {
 
             // Should load posts efficiently with eager loading
             expect(count($queries))->toHaveEfficientQueryCount(LIST_PAGE_QUERY_THRESHOLD);
-        })->group('performance', 'n+1', 'queries');
+        })->group('performance', 'n-plus-one', 'queries');
     });
 
     describe('Comment Loading', function () {
@@ -137,7 +137,7 @@ describe('N+1 Query Detection', function () {
 
             // Should eagerly load comment authors (< 20 queries for 10 comments)
             expect(count($queries))->toHaveEfficientQueryCount(20);
-        })->group('performance', 'n+1', 'queries');
+        })->group('performance', 'n-plus-one', 'queries');
 
         it('loads nested relationships efficiently', function () {
             $admin = createTestAdmin();
@@ -158,7 +158,7 @@ describe('N+1 Query Detection', function () {
 
             expect($response->status())->toBe(HTTP_OK)
                 ->and(count($queries))->toHaveEfficientQueryCount(COMPLEX_QUERY_THRESHOLD);
-        })->group('performance', 'n+1', 'queries');
+        })->group('performance', 'n-plus-one', 'queries');
     });
 });
 
