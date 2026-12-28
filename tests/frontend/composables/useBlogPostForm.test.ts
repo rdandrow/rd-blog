@@ -109,10 +109,9 @@ describe('useBlogPostForm', () => {
 
                 handleFileUpload(event, mockOnSuccess);
 
-                // Wait for FileReader to process (needs more time in test environment)
-                await new Promise((resolve) => setTimeout(resolve, 50));
-
-                expect(mockOnSuccess).toHaveBeenCalled();
+                await vi.waitFor(() =>
+                    expect(mockOnSuccess).toHaveBeenCalled(),
+                );
                 expect(imageError.value).toBe(null);
             });
 
@@ -142,11 +141,10 @@ describe('useBlogPostForm', () => {
 
                 handleFileUpload(event, mockOnSuccess);
 
-                // Wait for error to be triggered
-                await new Promise((resolve) => setTimeout(resolve, 10));
-
-                expect(imageError.value).toBe(
-                    'Error reading the selected file. Please try again.',
+                await vi.waitFor(() =>
+                    expect(imageError.value).toBe(
+                        'Error reading the selected file. Please try again.',
+                    ),
                 );
                 expect(event.target.value).toBe('');
                 expect(mockOnSuccess).not.toHaveBeenCalled();
@@ -216,8 +214,11 @@ describe('useBlogPostForm', () => {
                 // Error should be cleared immediately when starting new upload
                 expect(imageError.value).toBe(null);
 
-                // Wait for file to be read
-                await new Promise((resolve) => setTimeout(resolve, 10));
+                // And it should stay cleared once the file has been read
+                await vi.waitFor(() =>
+                    expect(mockOnSuccess).toHaveBeenCalled(),
+                );
+                expect(imageError.value).toBe(null);
             });
 
             it('should handle preview creation error', async () => {
@@ -235,12 +236,11 @@ describe('useBlogPostForm', () => {
 
                 handleFileUpload(event, mockOnSuccess);
 
-                // Wait for FileReader
-                await new Promise((resolve) => setTimeout(resolve, 10));
-
                 // Error should be set when onSuccess throws
-                expect(imageError.value).toContain(
-                    'Error creating image preview',
+                await vi.waitFor(() =>
+                    expect(imageError.value).toContain(
+                        'Error creating image preview',
+                    ),
                 );
             });
 
@@ -274,12 +274,10 @@ describe('useBlogPostForm', () => {
 
                 handleFileUpload(event, mockOnSuccess);
 
-                // Wait for FileReader error
-                await new Promise((resolve) => setTimeout(resolve, 10));
-
-                // The actual error message from FileReader error handler
-                expect(imageError.value).toBe(
-                    'Error reading the selected file. Please try again.',
+                await vi.waitFor(() =>
+                    expect(imageError.value).toBe(
+                        'Error reading the selected file. Please try again.',
+                    ),
                 );
 
                 global.FileReader = originalFileReader;

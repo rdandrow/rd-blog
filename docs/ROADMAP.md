@@ -437,6 +437,9 @@ Each finding lists the phase that fixes it.
       staying green. A targeted update within existing constraints cleared them (Symfony,
       Guzzle, CommonMark, Fortify). Fortify's own fix also needed our `login` limiter to
       count by account, and its new password-confirmation limit needed a prefix. → done
+- [x] **Two Carbon advisories, 2026-12-26.** Slow parsing of long dates and intervals
+      (`nesbot/carbon` below 3.17.0). They failed the required `audit` check on every PR
+      the day they were published. Updated on its own, 3.15.2 to 3.17.0. → done
 - [ ] **Three moderate npm findings left**, all build or test tooling. The patched
       version is outside a range their parent sets, so `npm audit fix` can't reach them
       and `--force` would *downgrade* the parent: `postcss-selector-parser` (exact pin
