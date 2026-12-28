@@ -5,7 +5,7 @@
 
 A multi-author blog: public posts with search, tags, comments, likes, and follows, and an admin area for writing posts and managing users and invitations. Every account uses two-factor authentication.
 
-**Stack:** Laravel 13 (PHP 8.4) · Inertia 3 · Vue 3 + TypeScript · Tailwind v4 · PostgreSQL 16 · Pest and Vitest. Versions are in `composer.json` and `package.json`.
+**Stack:** Laravel 13 (PHP 8.4) · Node 22.13 or later · Inertia 3 · Vue 3 + TypeScript · Tailwind v4 · PostgreSQL 16 · Pest and Vitest. Versions are in `composer.json` and `package.json`.
 
 ## Quick Start
 
@@ -30,6 +30,9 @@ psql postgres -c "CREATE DATABASE rd_blog_test OWNER rd_blog_user;"
 # Run migrations & seed
 php artisan migrate:fresh --seed
 
+# Let the browser load uploaded images
+php artisan storage:link
+
 # Serve: app on :8000, plus queue worker, logs, and Vite with hot reload
 composer dev
 ```
@@ -50,7 +53,7 @@ php artisan tinker --execute 'App\Models\User::where("email", "ryan@example.com"
 - [docs/architecture.md](docs/architecture.md): how the database, search, caching, and scheduled jobs work, and what running the app needs (environment variables, the scheduler).
 - [docs/ROADMAP.md](docs/ROADMAP.md): the current cleanup plan, and known issues not yet fixed, including what must happen before the first deploy.
 - [tests/docs/README.md](tests/docs/README.md): how the test suites are laid out.
-- CI: [.github/workflows/tests.yml](.github/workflows/tests.yml) (migrations and their rollback, the full-text search check, build, Pest, Vitest) and [.github/workflows/lint.yml](.github/workflows/lint.yml) (Pint, Prettier, ESLint, types, PHPStan, and a non-blocking dependency audit). Both must pass to merge into `develop` or `main`. Neither needs repository secrets.
+- CI: [.github/workflows/tests.yml](.github/workflows/tests.yml) (migrations and their rollback, the full-text search check, build, Pest, Vitest) and [.github/workflows/lint.yml](.github/workflows/lint.yml) (Pint, Prettier, ESLint, types, PHPStan, and a dependency audit). Both must pass to merge into `develop` or `main`. Neither needs repository secrets.
 - Dependencies: [.github/dependabot.yml](.github/dependabot.yml) holds the update schedule, the groups, and why each held package is held.
 
 ## Development workflow

@@ -93,6 +93,16 @@ updates:
         update-types:
           - "minor"
           - "patch"
+      # laravel-vite-plugin is a production dependency and vite a development one, so the
+      # two groups below would split a Vite major across two PRs that can't pass alone.
+      # A package joins the first group it matches, so keep this one above them.
+      npm-vite-major:
+        patterns:
+          - "vite"
+          - "laravel-vite-plugin"
+          - "@vitejs/*"
+        update-types:
+          - "major"
       npm-production-major:
         dependency-type: "production"
         patterns:

@@ -96,13 +96,15 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
   (or `--covered-only`), scoped to one namespace. Don't add `--everything`: it ignores
   `--class` and mutates the whole app (about 6 minutes). Run `php artisan config:clear`
   first, as the composer scripts do. It needs a coverage driver ("Mutation testing
-  requires code coverage to be enabled"): PCOV 1.0.12 is installed in the local
-  Homebrew PHP, loaded from php.ini (`extension="pcov.so"`), with no measurable
-  slowdown of `composer test`. Check with `php -m | grep pcov`. If it's missing
-  (for example after a PHP minor upgrade, which changes the extension directory),
-  reinstall with `CPPFLAGS="-I$(brew --prefix pcre2)/include" pecl install pcov`;
-  without that flag the build fails on `pcre2.h`. PCOV is
-  per PHP version: `php@8.4` doesn't have it. One file or several: `--path=app/Models/User.php,app/Policies` (comma-separated
+  requires code coverage to be enabled"): PCOV 1.0.12 is installed for the local `php@8.4` only (CI's
+  version), loaded from its php.ini (`extension="pcov.so"`), with no measurable
+  slowdown of `composer test`. The default `php` (8.6) can't have it: PCOV 1.0.12 doesn't
+  compile there (seen on 8.6.1). So start a mutation run with
+  `export PATH="/opt/homebrew/opt/php@8.4/bin:$PATH"`, and check with
+  `php -m | grep pcov`. PCOV is per PHP minor version: when CI moves to another, or if
+  it's missing, put that version's `bin` first in `PATH` and install it with
+  `CPPFLAGS="-I$(brew --prefix pcre2)/include" pecl install pcov`; without that flag the
+  build fails on `pcre2.h`. One file or several: `--path=app/Models/User.php,app/Policies` (comma-separated
   files or directories, no `--class` needed). In CI, the `mutation` job in `tests.yml`
   runs that on the `app/` PHP files a PR adds or changes, with PCOV, and writes the
   score to the job summary. It only reports: no `--min`, not a required check, and
@@ -256,8 +258,9 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     session, and one page consumes the other's flashed validation errors.
   - `browser.newContext()` inherits the file's `storageState`. For a real guest pass
     `{ storageState: { cookies: [], origins: [] } }`.
-  - Uploaded images are 403 until `php artisan storage:link` has been run; `flows.check` stubs
-    them.
+  - Uploaded images are 403 until `php artisan storage:link` has been run (it's in the
+    README's setup, and done on this machine; a new worktree needs its own). `flows.check`
+    stubs them.
   - Run checks by name (`npx playwright test pages.check`): a bare run also picks up
     leftover gitignored `_scratch-*` files.
   - The server returns query strings sorted by key, so match `?per_page=25&search=x`
@@ -317,7 +320,7 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
   (`package-lock.json`). Install exactly: `composer install && npm ci`.
 - **Upgrade policy:** Dependabot monthly (`.github/dependabot.yml`, target `develop`)
   for Composer, npm, and GitHub Actions, grouped production/development ×
-  minor-patch/major. Security updates are enabled in repo settings. Majors are not
+  minor-patch/major, with Vite and its plugins in a major group of their own. Security updates are enabled in repo settings. Majors are not
   ignored in config, and wait for roadmap Phase 3, one major per PR. The open-PR limit
   is 10. Packages that count as build tooling or framework for triage: vite,
   `@vitejs/*`, tailwindcss, `@tailwindcss/*`, laravel-vite-plugin, wayfinder,
