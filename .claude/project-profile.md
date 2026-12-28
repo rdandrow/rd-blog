@@ -10,7 +10,7 @@ in the local `postgres-local` skill; the rules live in CLAUDE.md.
 
 Multi-author blog: Laravel 13 (PHP 8.4 in CI) · Inertia 3 · Vue 3 + TypeScript ·
 Tailwind v4 · shadcn-vue (reka-ui) · Fortify (auth, mandatory 2FA) · PostgreSQL 16 ·
-Pest 5 + Vitest 4. Composer and npm. Server app, not a SPA.
+Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
 
 - **Published formats:** none that another program reads: no public API, feed, or export. The
   app reads back one thing it saved, the post form's auto-saved draft in the browser's
@@ -74,7 +74,10 @@ Pest 5 + Vitest 4. Composer and npm. Server app, not a SPA.
   `composer test:sequential` (no `--parallel`, for debugging and isolation checks).
   One test: `vendor/bin/pest --filter "<name>"` (add `tests/Feature/X.php` for one
   file). Vitest: `npm run test:run`; one file `npx vitest run tests/frontend/<path>`,
-  by name `-t "<name>"`. List tests: `vendor/bin/pest --list-tests`, `npx vitest list`.
+  by name `-t "<name>"`. A `-t` pattern that spans a
+  `describe` and its test needs the ` > ` between them (since Vitest 5). List tests:
+  `vendor/bin/pest --list-tests`. `npx vitest list` prints each `it.each` once, so to
+  compare the tests that ran, use `--reporter=json --outputFile=<file>`.
 - **Scoped runs:** n/a (single application, not a monorepo).
 - **E2E:** n/a in CI yet (roadmap Phase 4). Local browser checks: see **Browser**.
 - **Types / lint / format:** `npm run types` (vue-tsc), `npm run lint:check` (ESLint;

@@ -462,8 +462,9 @@ Each finding lists the phase that fixes it.
       (see `config/inertia.php`). → done
 - [x] **Pest 5** (with PHPUnit 13). It also moved `symfony/process` to 8, which Artisan's
       `serve` and `queue:listen` use. PHP 8.6 now works locally. → done
-- [ ] Majors available: Vitest 5, and laravel-vite-plugin 3 with Vite 8 (the plugin
-      requires it, so they go together). → Phase 3
+- [x] **Vitest 5.** No test needed a change. → done
+- [ ] Majors available: laravel-vite-plugin 3 with Vite 8 (the plugin requires it, so they
+      go together). → Phase 3
 
 ### CI enhancements
 
