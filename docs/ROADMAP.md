@@ -307,6 +307,12 @@ Each finding lists the phase that fixes it.
       the heading should show. A comment avatar shows `user.name.charAt(0)`, so a
       name that starts with an emoji ("😀 Emoji Fan") shows half of it, as the
       dashboard's chart labels do (found by the audit of #132). → Phase 4
+- [ ] **Bare links in posts take in closing punctuation** (`/code-review` of the
+      `markdown-it` 15 upgrade; the same on version 14). A URL with a path that ends at a
+      curly quote, `…`, or `。` includes that character, so “https://example.com/a” links to
+      a wrong address. Trim it in `lib/markdownLinks.ts`. Also there: thousands of URLs with
+      an unclosed bracket and no spaces take about a second to render. Only someone who can
+      write posts could cause that. → Phase 4
 - [ ] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
       have `v-memo="[post.id, post.title, post.featured_image]"`, so a card doesn't
       re-render when only its excerpt, tags, date, or reading time change while the
@@ -465,6 +471,14 @@ Each finding lists the phase that fixes it.
 - [x] **Vitest 5.** No test needed a change. → done
 - [x] **Vite 8 and laravel-vite-plugin 3**, together because the plugin requires it. Rolldown
       replaces Rollup and esbuild, so the Rollup binding pins are gone. → done
+- [ ] **More npm majors, found 2026-12-26.** Decided that day, one PR each:
+      - [x] `markdown-it` 15. Its new link detection changed links in posts, so
+        `lib/markdownLinks.ts` keeps `linkify-it` 5 for that part.
+      - [ ] `@vueuse/core` 15. `reka-ui` still needs 14, so measure what the second copy adds.
+      - [ ] `concurrently` 10.
+      - [ ] `@lucide/vue` in place of `lucide-vue-next`, which is deprecated.
+      - [ ] TypeScript 6. **TypeScript 7 is on hold** until `typescript-eslint` supports it.
+      → Phase 3
 
 ### CI enhancements
 

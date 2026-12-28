@@ -345,6 +345,10 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
   - `@vue/test-utils` pinned to exactly `2.4.6`: 2.6 pulls `js-beautify` 2.x, which
     adds a glob advisory (GHSA-3g3m-2fjr-6pw4) and a Node `^22.22.2` floor. Re-check
     when `js-beautify` moves off glob 13.
+  - `linkify-it` held at 5, by an ignore rule in `dependabot.yml`: `markdownLinks.ts` uses it
+    in place of the 6 that `markdown-it` 15 brings, which links post text differently (it
+    makes `vue@3.5.1` an email link and cuts URLs at an en dash). Re-check when 5 stops
+    getting security fixes, or a new 6 passes the link tests in `useMarkdown.test.ts`.
   - `@types/node` held at CI's Node major (22) by an ignore rule in `dependabot.yml`.
     When CI moves Node majors, update that rule.
 - **Tooling traps:**
