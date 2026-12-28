@@ -73,6 +73,10 @@ updates:
       # Version 6 finds links in posts differently (see resources/js/lib/markdownLinks.ts).
       - dependency-name: "linkify-it"
         update-types: ["version-update:semver-major"]
+      # Pinned to exactly 2.4.6: 2.6 brings in a glob with an open advisory (see Held
+      # packages in .claude/project-profile.md).
+      - dependency-name: "@vue/test-utils"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
       # typescript-eslint doesn't support 7 yet.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
