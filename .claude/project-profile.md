@@ -345,9 +345,11 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
   - `config/inertia.php`'s `devtools` block against the package's: ours only turns it off, and
     replaces the package's block whole, redaction list included.
 - **Held packages:**
-  - `@vue/test-utils` pinned to exactly `2.4.6`: 2.6 pulls `js-beautify` 2.x, which
-    adds a glob advisory (GHSA-3g3m-2fjr-6pw4) and a Node `^22.22.2` floor. Re-check
-    when `js-beautify` moves off glob 13.
+  - `@vue/test-utils` pinned to exactly `2.4.6`, with an ignore rule for minor and patch
+    updates in `dependabot.yml`: 2.6 pulls `js-beautify` 2.x, whose glob 13 has an open
+    advisory (GHSA-qxr8-q827-836c, fixed only in glob 14.0.6) and whose `nopt` needs Node
+    `^22.22.2`. Re-check when `npm view js-beautify dependencies.glob` allows 14.0.6 or
+    later, then remove both the pin and the rule. All Vitest tests passed on 2.6.0 (#162).
   - `linkify-it` held at 5, by an ignore rule in `dependabot.yml`: `markdownLinks.ts` uses it
     in place of the 6 that `markdown-it` 15 brings, which links post text differently (it
     makes `vue@3.5.1` an email link and cuts URLs at an en dash). Re-check when 5 stops
