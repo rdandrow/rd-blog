@@ -116,7 +116,7 @@ vi.mock('@/components/ui/button', () => ({
     },
 }));
 
-vi.mock('lucide-vue-next', () => ({
+vi.mock('@lucide/vue', () => ({
     ShieldCheck: { name: 'ShieldCheck', template: '<span>ShieldCheck</span>' },
     ShieldBan: { name: 'ShieldBan', template: '<span>ShieldBan</span>' },
 }));

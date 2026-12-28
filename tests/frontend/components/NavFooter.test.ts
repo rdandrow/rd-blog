@@ -6,8 +6,8 @@ import {
 } from '@/components/ui/sidebar';
 import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
+import { BookOpen, ExternalLink, Folder } from '@lucide/vue';
 import { mount } from '@vue/test-utils';
-import { ExternalLink, Github, Twitter } from 'lucide-vue-next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock utils
@@ -51,12 +51,12 @@ describe('NavFooter', () => {
         {
             title: 'GitHub',
             href: 'https://github.com',
-            icon: Github,
+            icon: BookOpen,
         },
         {
             title: 'Twitter',
             href: 'https://twitter.com',
-            icon: Twitter,
+            icon: Folder,
         },
         {
             title: 'External',

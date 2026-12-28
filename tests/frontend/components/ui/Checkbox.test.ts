@@ -342,7 +342,7 @@ describe('Checkbox', () => {
             expect(html).toBeTruthy();
         });
 
-        it('should use Check icon from lucide-vue-next as default slot content', () => {
+        it('should use Check icon from @lucide/vue as default slot content', () => {
             const wrapper = mount(Checkbox);
             // The component should include the Check icon in its template
             expect(wrapper.html()).toBeTruthy();

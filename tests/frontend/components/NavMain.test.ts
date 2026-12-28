@@ -6,8 +6,8 @@ import {
 } from '@/components/ui/sidebar';
 import { urlIsActive } from '@/lib/utils';
 import type { NavItem } from '@/types';
+import { Home, Settings, User } from '@lucide/vue';
 import { mount } from '@vue/test-utils';
-import { Home, Settings, User } from 'lucide-vue-next';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock Inertia

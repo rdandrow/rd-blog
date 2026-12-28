@@ -476,7 +476,7 @@ Each finding lists the phase that fixes it.
         `lib/markdownLinks.ts` keeps `linkify-it` 5 for that part.
       - [x] `@vueuse/core` 15. `reka-ui` still needs 14, so both ship (about 0.5 kB more).
       - [x] `concurrently` 10.
-      - [ ] `@lucide/vue` in place of `lucide-vue-next`, which is deprecated.
+      - [x] `@lucide/vue` in place of `lucide-vue-next`, which is deprecated.
       - [ ] TypeScript 6. **TypeScript 7 is on hold** until `typescript-eslint` supports it.
       → Phase 3
 

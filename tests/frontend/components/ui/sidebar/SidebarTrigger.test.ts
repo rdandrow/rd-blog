@@ -32,8 +32,8 @@ vi.mock('@/components/ui/button', () => ({
     },
 }));
 
-// Mock lucide-vue-next
-vi.mock('lucide-vue-next', () => ({
+// Mock @lucide/vue
+vi.mock('@lucide/vue', () => ({
     PanelLeft: {
         name: 'PanelLeft',
         template: '<svg data-testid="panel-left-icon"></svg>',
