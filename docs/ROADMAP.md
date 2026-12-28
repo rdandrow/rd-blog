@@ -318,7 +318,7 @@ Each finding lists the phase that fixes it.
       re-render when only its excerpt, tags, date, or reading time change while the
       page stays mounted (a partial reload, for example). Drop the `v-memo` (a page
       has a few dozen cards at most), or list every field the card shows. Found by
-      the same review. → Phase 4
+      `/code-review` of the public-page split. → Phase 4
 - [ ] **The invitation cleanup reports negative hours.** `CleanupExpiredInvitations` calls
       `$now->diffInHours($sentAt)`, which is signed in Carbon 3, so its dry run prints a
       time like "Expired -48.0h ago" and its log's `expired_hours_ago` is negative. Swap
@@ -484,7 +484,7 @@ Each finding lists the phase that fixes it.
 - [x] **More npm majors, found 2026-12-26.** Decided that day, one PR each:
       - [x] `markdown-it` 15. Its new link detection changed links in posts, so
         `lib/markdownLinks.ts` keeps `linkify-it` 5 for that part.
-      - [x] `@vueuse/core` 15. `reka-ui` still needs 14, so both ship (about 0.5 kB more).
+      - [x] `@vueuse/core` 15. `reka-ui` still needs 14, so both ship. The total JavaScript didn't grow.
       - [x] `concurrently` 10.
       - [x] `@lucide/vue` in place of `lucide-vue-next`, which is deprecated.
       - [x] TypeScript 6. **TypeScript 7 is on hold** until `typescript-eslint` supports it.
