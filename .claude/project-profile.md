@@ -351,6 +351,8 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     getting security fixes, or a new 6 passes the link tests in `useMarkdown.test.ts`.
   - `@types/node` held at CI's Node major (22) by an ignore rule in `dependabot.yml`.
     When CI moves Node majors, update that rule.
+- **Two copies of `@vueuse/core`:** ours (15) and `reka-ui`'s (14). When `reka-ui` accepts
+  15, update both so only one ships.
 - **Tooling traps:**
   - **PHP 8.6 works locally since Pest 5** (checked 2026-12-26 on 8.6.1: platform
     requirements, `wayfinder:generate`, Pest, Pint, PHPStan, and the build). CI runs 8.4, so
