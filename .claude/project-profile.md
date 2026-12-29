@@ -442,3 +442,10 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
 - **Report:** a new PR comment headed "Audit report", posted once the user has answered its
   decisions, then a second one headed "Audit report: CI" once CI has finished. Never in the
   PR body.
+- **After the fixes** (the user's standing go-ahead, 2026-12-29): once the fixes are committed,
+  reviewed, and the gates pass, ask one thing, whether to push the fix commits to the PR's
+  branch. After a yes, do the rest without asking: push, post the report, watch CI, post its
+  result, and clean up. With nothing to push, post the report and CI's result without asking.
+  The yes covers that push only: a CI fix needs its own, and so does any merge, close, or
+  force-push. If the branch moved only by a merge of `develop`, merge it in, run the gates
+  again, and say so in the push question; if it gained any other commit, stop and tell the user.
