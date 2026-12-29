@@ -113,7 +113,10 @@ Each finding lists the phase that fixes it.
       header, so a server that accepts any host can be made to email links to another
       site. Behind a proxy or CDN, the per-IP limits (registration, invitations, login,
       two-factor codes at login, password reset) would count every visitor as one. Set `trustHosts()` and
-      `trustProxies()` once the hosting is known. → before deploying
+      `trustProxies()` once the hosting is known. If the host turns IPv4 visitors into
+      IPv6 addresses under a prefix of its own (NAT64 other than `64:ff9b::/96`), add
+      that prefix to `network()` in `FortifyServiceProvider`, or they all count as one
+      address for two-factor codes. → before deploying
 - [x] **Someone with an account's password could keep its owner from logging in**,
       listed as a follow-up by the audit of #170. The limit on two-factor codes at login
       counted per account alone, so wrong codes from any address used up the owner's
