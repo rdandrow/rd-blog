@@ -1,7 +1,7 @@
 # Version updates: monthly, grouped into minor/patch and major PRs per ecosystem.
-# Major-update PRs can wait for roadmap Phase 3 (one major per PR); the open-PR
-# limit is 10 so they can't crowd out minor/patch PRs. Majors are
-# deliberately NOT ignored here: ignore rules can also suppress security updates.
+# Major-update PRs wait until each major is scheduled (one major per PR); the open-PR
+# limit is 10 so they can't crowd out minor/patch PRs. Majors are deliberately NOT
+# ignored here, apart from the holds below: ignore rules can also suppress security updates.
 # Security updates (enabled in repo settings) aren't tied to this schedule or to
 # these groups. See kit-ci:dependency-upgrades (agent-skills-kit) for how to review and merge.
 version: 2

@@ -20,8 +20,10 @@ doesn't run it).
   an unknown component) don't show up in test output. When a test misbehaves for
   no visible reason, spy on them to see what Vue said.
 
-`vite.config.ts` restores mocks, stubbed env vars, and stubbed globals after each
-test, so a test doesn't need its own cleanup for those. Every test must still pass
+Before each test, `vite.config.ts` restores `vi.spyOn` spies, stubbed env vars, and
+stubbed globals, and clears every mock's calls, so a test doesn't need its own cleanup
+for those. A `vi.fn()` keeps the return value an earlier test gave it: reset those
+yourself (`vi.resetAllMocks()` in `beforeEach`). Every test must still pass
 alone and under `--sequence.shuffle`.
 
 The traps that have caused flaky tests here (time zones, order dependence) are in

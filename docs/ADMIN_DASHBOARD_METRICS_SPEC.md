@@ -11,21 +11,21 @@ It is structured to be implementation-ready for backend and frontend tasks.
 
 - Date: 2026-03-21
 - Section 1.A requested metrics: Implemented (active from `blog_post_views` when tracking is available).
-- Section 1.B high-value metrics: Implemented in dashboard payload and UI.
-- Section 2 Dashboard V1 layout: Implemented (KPI row, charts row, and tables row).
+- Section 1.B high-value metrics: Implemented in the dashboard payload, and in the UI except `draft_posts`.
+- Section 2 Dashboard V1 layout: Implemented (KPI rows, charts row, and the Top Performers bar charts).
 - Section 3 query mapping: Implemented in service layer with role-aware scope behavior.
 - Section 4 view tracking addition: Implemented (`blog_post_views` schema, public post tracking, and dashboard metric activation).
 - Section 5 API contract: Implemented (`metricsByScope` + `meta` with `views_tracking_enabled`, `available_scopes`, `default_scope`, `generated_at`).
 - Section 6 hardening: Implemented (TTL cache for scoped dashboard aggregates + scheduled cache warming command).
 - 30-day capturable trends (`posts_published_30d`, `comments_created_30d`, `likes_created_30d`, `follower_growth_30d`): Implemented with fixed 30-point zero-filled backfilling.
 - Scope behavior: `admin` = personal only; `master_admin` = personal + global.
-- Global-only metrics in personal scope: `two_factor_adoption_rate` and `invitation_funnel` remain `null` by design.
+- Global-only metrics in personal scope: `two_factor_adoption_rate`, `active_authors_30d`, `user_trends`, and each `invitation_funnel` count remain `null` by design.
 - Coverage status: feature, unit, and Vitest dashboard tests are in place and passing.
 
 ### Update Checklist
 
 - [x] Section 1.A requested metrics payload is wired and active from tracked data.
-- [x] Section 1.B high-value metrics are implemented and rendered.
+- [x] Section 1.B high-value metrics are implemented, and all but `draft_posts` are rendered.
 - [x] Section 2 Dashboard V1 layout is implemented (KPI rows, trend charts, and the Top Performers bar charts).
 - [x] Section 3 metric query mapping is implemented in backend services.
 - [x] Role scope behavior is implemented (`admin` personal-only, `master_admin` personal + global).
@@ -45,8 +45,8 @@ It is structured to be implementation-ready for backend and frontend tasks.
 |---|---|---|
 | Total blog post views | Implemented | `blog_post_views` |
 | Average views per blog post | Implemented | `blog_post_views` + published `blog_posts` |
-| Total Number of Followers | Capturable now | `user_follows` |
-| Comments per blog post | Capturable now | `comments`, `blog_posts` |
+| Total Number of Followers | Implemented | `user_follows` |
+| Comments per blog post | Implemented | `comments`, `blog_posts` |
 | 30-day view graph for posted articles | Implemented (data payload active) | `blog_post_views` + published `blog_posts` |
 
 ### B. High-Value Metrics Already Capturable
@@ -54,13 +54,13 @@ It is structured to be implementation-ready for backend and frontend tasks.
 | Metric | Status | Source |
 |---|---|---|
 | Published posts | Implemented | `blog_posts` (`is_published`, `published_at`) |
-| Draft posts | Implemented | `blog_posts` (`is_published = false`) |
-| Featured posts | Implemented | `blog_posts` (`is_featured = true`) |
+| Draft posts | Implemented (payload only) | `blog_posts` that aren't live: drafts and scheduled posts |
+| Featured posts | Implemented | published `blog_posts` (`is_featured = true`) |
 | Total comments on published posts | Implemented | `comments` + published `blog_posts` |
 | Total likes on published posts | Implemented | `blog_post_likes` + published `blog_posts` |
 | Average comments per published post | Implemented | derived from comments/posts |
 | Average likes per published post | Implemented | derived from likes/posts |
-| Active authors (30d) | Implemented | distinct `blog_posts.user_id` on published posts in last 30 days |
+| Active authors (30d) | Implemented (global scope only) | distinct `blog_posts.user_id` on published posts in last 30 days |
 | Follower growth (30d) | Implemented | `user_follows.created_at` |
 | Posts published (30d trend) | Implemented + backfilled to 30 days | `blog_posts.published_at` |
 | Comments created (30d trend) | Implemented + backfilled to 30 days | `comments.created_at` |
@@ -72,7 +72,7 @@ It is structured to be implementation-ready for backend and frontend tasks.
 
 | Role | Available Scopes | Scope Meaning |
 |---|---|---|
-| `admin` | `personal` only | Metrics computed from blog posts authored by the authenticated admin |
+| `admin` | `personal` only | Metrics computed from blog posts authored by the authenticated admin, except the follower metrics, which count the admin's own followers, and Top Authors, which is platform-wide in both scopes |
 | `master_admin` | `personal`, `global` | `personal` = authored by master admin; `global` = all published posts/users |
 
 Current implementation details:
@@ -80,7 +80,7 @@ Current implementation details:
 - Scoped metric payloads are returned in `metricsByScope.personal` and (for master admins) `metricsByScope.global`.
 - High-value metrics are returned under `metricsByScope.{scope}.high_value_metrics`.
 - Capturable 30-day trends (`posts_published_30d`, `comments_created_30d`, `likes_created_30d`, `follower_growth_30d`) are backfilled to exactly 30 day/count points with missing days set to `0`.
-- In `personal` scope, global user metrics (`two_factor_adoption_rate`, `invitation_funnel`) are intentionally `null` placeholders.
+- In `personal` scope, the global-only metrics (`two_factor_adoption_rate`, `active_authors_30d`, `user_trends`, and each `invitation_funnel` count) are intentionally `null` placeholders.
 
 ---
 
@@ -95,7 +95,7 @@ Current implementation notes:
 
 ## KPI Row (Top)
 1. Published Posts
-2. Draft Posts
+2. Draft Posts (in the payload, not shown)
 3. Total Followers
 4. Total Comments
 5. Total Likes
@@ -132,7 +132,7 @@ $publishedPosts = BlogPost::published()->count();
 
 ### 3.2 Draft Posts
 ```php
-$draftPosts = BlogPost::where('is_published', false)->count();
+$draftPosts = BlogPost::notLive()->count(); // drafts and scheduled posts
 ```
 
 ### 3.3 Total Followers
@@ -217,7 +217,7 @@ $likesTrend = BlogPostLike::where('created_at', '>=', $start)
 ### 3.10 Active Authors (30d)
 ```php
 $activeAuthors30d = BlogPost::published()
-    ->where('published_at', '>=', now()->subDays(30))
+    ->where('published_at', '>=', now()->subDays(29)->startOfDay())
     ->distinct('user_id')
     ->count('user_id');
 ```
@@ -257,6 +257,7 @@ $expiredInvites = User::whereNotNull('invitation_token')
 ```
 
 ### 3.14 Top Authors by Published Posts (last 30d)
+Platform-wide in both scopes.
 ```php
 $topAuthorsByPublishedPosts30d = DB::table('blog_posts as p')
   ->join('users as u', 'u.id', '=', 'p.user_id')
@@ -264,7 +265,6 @@ $topAuthorsByPublishedPosts30d = DB::table('blog_posts as p')
   ->whereNotNull('p.published_at')
   ->where('p.published_at', '<=', now())
   ->where('p.published_at', '>=', now()->subDays(29)->startOfDay())
-  ->when($user ?? null, fn ($q) => $q->where('p.user_id', $user->id))
   ->groupBy('p.user_id', 'u.name')
   ->selectRaw('p.user_id as id, u.name, COUNT(*) as published_posts_count')
   ->orderByDesc('published_posts_count')
@@ -280,6 +280,9 @@ $topAuthorsByPublishedPosts30d = DB::table('blog_posts as p')
 To support requested metrics, add a `blog_post_views` table.
 
 ## Proposed schema
+The migration, `2026_03_21_000000_create_blog_post_views_table`, also indexes the columns
+used for deduping.
+
 ```php
 Schema::create('blog_post_views', function (Blueprint $table) {
     $table->id();
@@ -297,7 +300,7 @@ Schema::create('blog_post_views', function (Blueprint $table) {
 ```
 
 ## Deduping recommendation
-Count one view per (`blog_post_id`, `session_id`) per rolling 30 minutes to reduce refresh inflation.
+Count one view of a post per visitor per rolling 30 minutes to reduce refresh inflation. A visitor is matched by `session_id`, or by `ip_hash` and `user_agent_hash` together.
 
 `session_id` stores an HMAC-SHA256 of the session id (keyed with `APP_KEY`, like `ip_hash` and `user_agent_hash`), never the raw value, so a leaked table cannot be used to hijack sessions. When a request carries no session id and no IP/user-agent fingerprint, there is nothing to dedupe on, so the view is recorded without a dedupe check.
 
@@ -307,7 +310,11 @@ Crawler/scripted User-Agents, non-`GET` requests and browser prefetches are not 
 
 ### Total blog post views
 ```php
-$totalViews = DB::table('blog_post_views')->count();
+$totalViews = DB::table('blog_post_views as v')
+    ->join('blog_posts as p', 'p.id', '=', 'v.blog_post_id')
+    ->where('p.is_published', true)
+    ->where('p.published_at', '<=', now())
+    ->count();
 ```
 
 ### Average views per published blog post
@@ -353,7 +360,7 @@ $viewsTrend = DB::table('blog_post_views as v')
         "total_likes_on_published_posts": 40,
         "avg_comments_per_published_post": 4,
         "avg_likes_per_published_post": 6.67,
-        "active_authors_30d": 1,
+        "active_authors_30d": null,
         "top_authors_by_published_posts_30d": [{"id": 10, "name": "Ryan Dandrow", "published_posts_count": 6}],
         "follower_growth_30d": [{"day": "2026-02-20", "count": 0}, {"day": "2026-03-06", "count": 1}, {"day": "2026-03-21", "count": 2}],
         "posts_published_30d": [{"day": "2026-02-20", "count": 0}, {"day": "2026-03-06", "count": 0}, {"day": "2026-03-21", "count": 1}],
@@ -454,7 +461,7 @@ scope.
   - role/scope resolution
   - scoped aggregation for comments/followers/high-value metrics
   - 30-day trend backfilling to fixed 30-point arrays with zero-fill
-  - scoped metrics cache behavior (stable until cache clear/expiry)
+  - scoped metrics cache is cleared when a post changes, or an author is renamed or deleted
   - cache bypass when `dashboard.cache.ttl_seconds = 0`
   - cache-key separation when views tracking availability changes
 - ✅ `tests/Unit/Http/Controllers/Admin/DashboardControllerTest.php`
@@ -467,9 +474,11 @@ scope.
   - hides scope switch for personal-only payload
   - shows scope switch when both scopes are available
   - toggles personal/global and updates rendered values
-  - renders comments table rows for active scope
-  - renders trend activity messaging correctly with zero-filled 30-day arrays
-  - renders enabled view-tracking message and numeric requested view metrics when available
+  - renders the empty state when the active scope has no comments rows
+  - renders the view metrics when tracking is enabled
+  - shows a dash instead of a peak day when every view count is zero
+- ✅ `tests/frontend/pages/DashboardBehavior.test.ts`
+  - values per scope, benchmark chips, chart data (Top Performers included), and empty states
 
 ---
 

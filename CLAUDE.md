@@ -23,7 +23,7 @@ packages) are in `.claude/project-profile.md`, which every kit skill reads first
 - `kit-dev:run-locally`: the dev server and running the app, with the local
   `postgres-local` skill for PostgreSQL (setup, start/stop, stale test databases).
 - `kit-ci:dependency-upgrades`: Dependabot PRs and alerts, `npm audit` /
-  `composer audit` fixes, and major upgrades (Phase 3).
+  `composer audit` fixes, and major upgrades.
 - `kit-browser:browser-check`: see and drive the running app in Chromium through the
   `tests/browser` harness (screenshots in light, dark, desktop, and phone; console and
   network errors; logged-in pages through 2FA; before/after diffs against develop;
