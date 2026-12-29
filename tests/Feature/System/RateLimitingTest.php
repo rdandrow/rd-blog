@@ -131,6 +131,30 @@ describe('Login Rate Limiting', function () {
         }
         $login('wrong-password')->assertTooManyRequests();
     })->with(['password only' => false, 'with two-factor' => true])->group('rate-limiting', 'login');
+
+    it('lets someone with two-factor log out and in again more than five times a minute', function () {
+        $user = createTestMember(['password' => bcrypt('correct-password')]);
+
+        foreach (range(1, 6) as $attempt) {
+            $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password'])
+                ->assertRedirect(route('two-factor.login'));
+            $this->post(route('two-factor.login.store'), ['recovery_code' => $user->fresh()->recoveryCodes()[0]])
+                ->assertSessionHasNoErrors();
+            $this->assertAuthenticatedAs($user);
+            $this->post(route('logout'));
+        }
+    })->group('rate-limiting', 'login', 'two-factor');
+
+    it('limits guesses at the code that finishes a login', function () {
+        $user = createTestMember(['password' => bcrypt('correct-password')]);
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);
+        $guess = fn () => $this->post(route('two-factor.login.store'), ['code' => '000000']);
+
+        foreach (range(1, 5) as $attempt) {
+            $guess()->assertSessionHasErrors('code');
+        }
+        $guess()->assertTooManyRequests();
+    })->group('rate-limiting', 'login', 'two-factor');
 });
 
 describe('Per-user Rate Limits', function () {

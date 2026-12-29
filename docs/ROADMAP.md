@@ -116,8 +116,8 @@ Each finding lists the phase that fixes it.
       `trustProxies()` once the hosting is known. → before deploying
 - [x] **Limits missing from the login flows**, found by the audit of #134. Asking for a
       password reset link, trying a reset token, and confirming two-factor had no request
-      limit. And a successful login counted towards the login limit without resetting it,
-      so logging out and in again could be refused. → done
+      limit. And a successful login counted towards the login and two-factor code limits
+      without resetting them, so logging out and in again could be refused. → done
 - [x] **Two Laravel 13 defaults an upgraded app doesn't get.** New Laravel 13 apps store
       sessions as JSON and limit which PHP objects the cache may read back, so a forged
       session or planted cache entry can't be used to run code (`config/session.php` and

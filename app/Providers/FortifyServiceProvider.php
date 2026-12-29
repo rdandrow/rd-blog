@@ -98,10 +98,13 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by(app(LoginRateLimiter::class)->throttleKeyFor($request));
         });
 
-        // Logging in starts that count again. Fortify clears its own key for this, but the
-        // throttle middleware counts under a hash of the limiter's name and that key.
+        // Logging in starts both counts again. Fortify clears its own login key for this, but
+        // the throttle middleware counts under a hash of the limiter's name and its key.
         Event::listen(function (Login $event) {
-            RateLimiter::clear(md5('login'.'user:'.$event->user->getAuthIdentifier().'|'.request()->ip()));
+            $id = $event->user->getAuthIdentifier();
+
+            RateLimiter::clear(md5('login'.'user:'.$id.'|'.request()->ip()));
+            RateLimiter::clear(md5('two-factor'.$id));
         });
 
         // Per route, so resending the email can't block the link inside it.
