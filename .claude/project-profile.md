@@ -363,7 +363,8 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     - `@tailwindcss/typography` → `postcss-selector-parser` `6.1.6`: typography (0.5.20, its
       latest) pins exactly `6.0.10`, which has GHSA-rj75-hqrm-r3gf and GHSA-67xj-gfww-g738.
       The built CSS was byte-identical to `develop`'s with the override. Remove it when
-      `npm view @tailwindcss/typography dependencies` allows 6.1.6 or later.
+      `npm view @tailwindcss/typography dependencies` allows 6.1.6 or later. Both advisories
+      are moderate, so CI's `npm audit --audit-level=high` won't flag them if they come back.
     - `editorconfig` → `minimatch` `^11.0.8` (the lockfile has `11.0.23`): `editorconfig` 1.x (from the held
       `@vue/test-utils` → `js-beautify` 1.14) wants `^9.0.1`, and no 9.x has the fixes for
       GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. Only `js-beautify`'s CLI loads
