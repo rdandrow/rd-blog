@@ -268,6 +268,9 @@ describe('Registration Rate Limiting', function () {
             'hash' => sha1($user->email),
         ]))->assertRedirect();
         expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+
+        $this->actingAs(User::factory()->unverified()->create());
+        $this->post(route('verification.send'))->assertRedirect();
     })->group('rate-limiting', 'email-verification');
 });
 
