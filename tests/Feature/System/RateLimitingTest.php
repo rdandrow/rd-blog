@@ -8,6 +8,7 @@
  */
 
 use App\Models\User;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
@@ -153,6 +154,10 @@ describe('Login Rate Limiting', function () {
         foreach (range(1, 5) as $attempt) {
             $guess()->assertSessionHasErrors('code');
         }
+        $guess()->assertTooManyRequests();
+
+        // A remember-me visit by the account's owner is a login without a code.
+        event(new Login('web', $user, true));
         $guess()->assertTooManyRequests();
     })->group('rate-limiting', 'login', 'two-factor');
 });

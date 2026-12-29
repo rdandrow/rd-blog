@@ -15,6 +15,7 @@ use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\RegisterResponse;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
+use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\LoginRateLimiter;
@@ -98,13 +99,16 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by(app(LoginRateLimiter::class)->throttleKeyFor($request));
         });
 
-        // Logging in starts both counts again. Fortify clears its own login key for this, but
-        // the throttle middleware counts under a hash of the limiter's name and its key.
+        // Logging in starts that count again. Fortify clears its own key for this, but the
+        // throttle middleware counts under a hash of the limiter's name and that key.
         Event::listen(function (Login $event) {
-            $id = $event->user->getAuthIdentifier();
+            RateLimiter::clear(md5('login'.'user:'.$event->user->getAuthIdentifier().'|'.request()->ip()));
+        });
 
-            RateLimiter::clear(md5('login'.'user:'.$id.'|'.request()->ip()));
-            RateLimiter::clear(md5('two-factor'.$id));
+        // So does an accepted code or recovery code for the two-factor count. Not any login: that
+        // count has no IP address, so a remember-me visit would clear someone else's guesses.
+        Event::listen(function (ValidTwoFactorAuthenticationCodeProvided $event) {
+            RateLimiter::clear(md5('two-factor'.$event->user->getAuthIdentifier()));
         });
 
         // Per route, so resending the email can't block the link inside it.
