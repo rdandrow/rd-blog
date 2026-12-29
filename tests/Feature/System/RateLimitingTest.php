@@ -8,7 +8,9 @@
  */
 
 use App\Models\User;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
@@ -102,6 +104,143 @@ describe('Login Rate Limiting', function () {
         $response->assertSessionHasNoErrors();
         $this->assertAuthenticatedAs($user2);
     })->group('rate-limiting', 'login', 'isolation');
+
+    it('starts the count again once someone is logged in', function (bool $twoFactor) {
+        $user = createTestMember([
+            'email' => 'test@example.com',
+            'password' => bcrypt('correct-password'),
+            ...($twoFactor ? [] : ['two_factor_secret' => null, 'two_factor_confirmed_at' => null]),
+        ]);
+        $login = fn (string $password) => $this->post(route('login.store'), [
+            'email' => 'test@example.com',
+            'password' => $password,
+        ]);
+
+        foreach (range(1, 4) as $attempt) {
+            $login('wrong-password')->assertSessionHasErrors('email');
+        }
+        $login('correct-password')->assertSessionHasNoErrors();
+        if ($twoFactor) {
+            // The password alone isn't a login, so the count still stands.
+            $login('wrong-password')->assertTooManyRequests();
+            $this->post(route('two-factor.login.store'), ['recovery_code' => $user->recoveryCodes()[0]]);
+        }
+        $this->assertAuthenticatedAs($user);
+        $this->post(route('logout'));
+
+        foreach (range(1, 5) as $attempt) {
+            $login('wrong-password')->assertSessionHasErrors('email');
+        }
+        $login('wrong-password')->assertTooManyRequests();
+    })->with(['password only' => false, 'with two-factor' => true])->group('rate-limiting', 'login');
+
+    it('lets someone with two-factor log out and in again more than five times a minute', function () {
+        $user = createTestMember(['password' => bcrypt('correct-password')]);
+
+        foreach (range(1, 6) as $attempt) {
+            $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password'])
+                ->assertRedirect(route('two-factor.login'));
+            $this->post(route('two-factor.login.store'), ['recovery_code' => $user->fresh()->recoveryCodes()[0]])
+                ->assertSessionHasNoErrors();
+            $this->assertAuthenticatedAs($user);
+            $this->post(route('logout'));
+        }
+    })->group('rate-limiting', 'login', 'two-factor');
+
+    it('limits guesses at the code that finishes a login', function () {
+        $user = createTestMember(['password' => bcrypt('correct-password')]);
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);
+        $guess = fn () => $this->post(route('two-factor.login.store'), ['code' => '000000']);
+
+        foreach (range(1, 5) as $attempt) {
+            $guess()->assertSessionHasErrors('code');
+        }
+        $guess()->assertTooManyRequests();
+
+        // A remember-me visit by the account's owner is a login without a code.
+        event(new Login('web', $user, true));
+        $guess()->assertTooManyRequests();
+    })->group('rate-limiting', 'login', 'two-factor');
+
+    it('keeps counting wrong codes after the right one', function () {
+        $user = createTestMember(['password' => bcrypt('correct-password')]);
+        $password = fn () => $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);
+        $code = fn (array $code) => $this->post(route('two-factor.login.store'), $code);
+
+        $password();
+        foreach (range(1, 4) as $attempt) {
+            $code(['code' => '000000'])->assertSessionHasErrors('code');
+        }
+        $code(['recovery_code' => $user->recoveryCodes()[0]]);
+        $this->assertAuthenticatedAs($user);
+        $this->post(route('logout'));
+
+        $password();
+        $code(['code' => '000000'])->assertSessionHasErrors('code');
+        $code(['code' => '000000'])->assertTooManyRequests();
+    })->group('rate-limiting', 'login', 'two-factor');
+
+    it('keeps counting wrong passwords after a remember-me visit', function () {
+        $user = createTestMember([
+            'password' => bcrypt('correct-password'),
+            'two_factor_secret' => null,
+            'two_factor_confirmed_at' => null,
+        ]);
+        $login = fn (string $password) => $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => $password,
+            'remember' => true,
+        ]);
+        $becomeGuest = function () {
+            $this->flushSession();
+            Auth::forgetGuards();
+            $this->defaultCookies = [];
+        };
+
+        $cookie = Auth::guard('web')->getRecallerName();
+        $remembered = $login('correct-password')->getCookie($cookie)->getValue();
+        $becomeGuest();
+        foreach (range(1, 5) as $attempt) {
+            $login('wrong-password')->assertSessionHasErrors('email');
+        }
+
+        $this->withCookie($cookie, $remembered)->get('/');
+        $this->assertAuthenticatedAs($user);
+        $becomeGuest();
+        $login('wrong-password')->assertTooManyRequests();
+    })->group('rate-limiting', 'login');
+
+    it('starts the count again for a login over a cookie from before a password change', function () {
+        $user = createTestMember([
+            'password' => bcrypt('old-password'),
+            'two_factor_secret' => null,
+            'two_factor_confirmed_at' => null,
+        ]);
+        $login = fn (string $password) => $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => $password,
+            'remember' => true,
+        ]);
+
+        $cookie = Auth::guard('web')->getRecallerName();
+        $stale = $login('old-password')->getCookie($cookie)->getValue();
+        $user->fresh()->update(['password' => bcrypt('new-password')]);
+        $this->flushSession();
+        Auth::forgetGuards();
+
+        $this->withCookie($cookie, $stale);
+        foreach (range(1, 4) as $attempt) {
+            $login('old-password')->assertSessionHasErrors('email');
+            Auth::forgetGuards();
+        }
+        $login('new-password')->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($user);
+        $this->post(route('logout'));
+        Auth::forgetGuards();
+
+        $login('new-password')->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($user);
+    })->group('rate-limiting', 'login');
 });
 
 describe('Per-user Rate Limits', function () {
@@ -215,6 +354,9 @@ describe('Registration Rate Limiting', function () {
             'hash' => sha1($user->email),
         ]))->assertRedirect();
         expect($user->fresh()->hasVerifiedEmail())->toBeTrue();
+
+        $this->actingAs(User::factory()->unverified()->create());
+        $this->post(route('verification.send'))->assertRedirect();
     })->group('rate-limiting', 'email-verification');
 });
 
@@ -232,6 +374,51 @@ describe('Password Reset Rate Limiting', function () {
         $request()->assertSessionHasNoErrors();
         Notification::assertSentToTimes($user, ResetPassword::class, 2);
     })->group('rate-limiting', 'password-reset');
+
+    it('limits one visitor asking for links or trying tokens, whatever the email', function (string $route, string $other) {
+        $send = fn (string $route) => $this->post(route($route), [
+            'email' => fake()->unique()->safeEmail(),
+            'token' => 'wrong-token',
+            'password' => 'New-Passw0rd!',
+            'password_confirmation' => 'New-Passw0rd!',
+        ]);
+
+        foreach (range(1, 6) as $attempt) {
+            $send($route)->assertSessionHasErrors('email');
+        }
+        $send($route)->assertTooManyRequests();
+        $send($other)->assertSessionHasErrors('email');
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2']);
+        $send($route)->assertSessionHasErrors('email');
+
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
+        $send($route)->assertTooManyRequests();
+        $this->travel(61)->seconds();
+        $send($route)->assertSessionHasErrors('email');
+    })->with([
+        'asking for links' => ['password.email', 'password.update'],
+        'trying tokens' => ['password.update', 'password.email'],
+    ])->group('rate-limiting', 'password-reset', 'isolation');
+});
+
+describe('Two-factor Confirmation Rate Limiting', function () {
+    it('limits guesses at the code that turns two-factor on', function () {
+        $this->actingAs(createTestMember(['two_factor_confirmed_at' => null]))
+            ->withSession(['auth.password_confirmed_at' => time()]);
+        $confirm = fn () => $this->post(route('two-factor.confirm'), ['code' => '000000']);
+
+        foreach (range(1, 6) as $attempt) {
+            expect($confirm()->status())->not->toBe(429);
+        }
+        $confirm()->assertTooManyRequests();
+
+        // The app's own route checks the same secret, so it shares the count.
+        $this->post('/two-factor-challenge/confirm', ['code' => '000000'])->assertTooManyRequests();
+
+        $this->travel(61)->seconds();
+        expect($confirm()->status())->not->toBe(429);
+    })->group('rate-limiting', 'two-factor');
 });
 
 describe('Comment Deletion Rate Limiting', function () {

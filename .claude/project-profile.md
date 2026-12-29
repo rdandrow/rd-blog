@@ -304,6 +304,12 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
   expected; never merge `main` back into `develop` to "fix" it.
   **`audit` red on a PR that didn't touch dependencies** means a new advisory: fix it in its
   own PR (`kit-ci:dependency-upgrades`), merge that, then update the other branches.
+  **If it has no fixed release,** `audit` would block every PR, and the ruleset has no bypass.
+  Once you've checked that the app isn't exposed, ignore that one advisory by its id (GHSA,
+  CVE, or PKSA) in `composer.json`, with the reason, and remove it when a fix is out:
+  `"config": {"policy": {"advisories": {"ignore-id": {"GHSA-…": "why, and when to re-check"}}}}`
+  (Composer 2.10 or later; it also lets `composer update` install that version). npm has no
+  ignore by id: use an `overrides` entry, or replace the package.
 - **Lighthouse / perf budgets:** n/a
 - **Artifacts:** n/a (no workflow uploads artifacts)
 - **CI quirks:** CI's Postgres user is the container's superuser; locally
@@ -387,6 +393,9 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     `export PATH="/opt/homebrew/opt/php@8.4/bin:$PATH"`. Branches from before Pest 5 still
     need 8.4, because their paratest accepts up to 8.5.
   - `@playwright/test` bumps need `npx playwright install chromium`.
+  - Prettier doesn't sort or remove imports in `.vue` files: `prettier-plugin-tailwindcss`, listed
+    last, turns `prettier-plugin-organize-imports` off for them. `.ts` files are still
+    organized. Seen with vue-tsc 3.4.4 and 3.4.5.
   - Native optional packages (`@tailwindcss/oxide-*`, `lightningcss-*`) are pinned in `optionalDependencies` for Linux and Windows, and ignored in `dependabot.yml`.
     Update them in the same PR if a tooling bump breaks CI with a missing binding.
   - A Pint upgrade that wants to reformat a shipped migration: add it to `notPath` in
@@ -419,6 +428,9 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     `overridden` outside `a`), and `npm update b --package-lock-only` on a copy of the
     lockfile to see whether the shared copy can still move. Found: `editorconfig`'s exact
     `minimatch` pin froze eslint's and typescript-eslint's copy (#166).
+  - **A flow behind two limits.** Clearing one leaves the other: run the whole flow more times
+    than the lowest limit, as a user with two-factor. Found: logins stopped being refused at the
+    password step and were refused at the code step instead (#170).
 - **Probes:**
   - **A function in `resources/js/lib`, in plain Node:** a scratch `.mts` outside the repo that
     imports the file by its absolute path runs with `node <file>`. A file that imports through
@@ -430,3 +442,10 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
 - **Report:** a new PR comment headed "Audit report", posted once the user has answered its
   decisions, then a second one headed "Audit report: CI" once CI has finished. Never in the
   PR body.
+- **After the fixes** (the user's standing go-ahead, 2026-12-29): once the fixes are committed,
+  reviewed, and the gates pass, ask one thing, whether to push the fix commits to the PR's
+  branch. After a yes, do the rest without asking: push, post the report, watch CI, post its
+  result, and clean up. With nothing to push, post the report and CI's result without asking.
+  The yes covers that push only: a CI fix needs its own, and so does any merge, close, or
+  force-push. If the branch moved only by a merge of `develop`, merge it in, run the gates
+  again, and say so in the push question; if it gained any other commit, stop and tell the user.

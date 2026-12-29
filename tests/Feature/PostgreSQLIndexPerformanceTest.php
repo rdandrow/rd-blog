@@ -6,8 +6,6 @@ use App\Models\BlogPost;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
-use function Pest\Laravel\actingAs;
-
 /*
  * PostgreSQL Index Performance Tests
  *
@@ -118,47 +116,6 @@ describe('PostgreSQL Index Performance', function () {
             ->and($posts->every(fn ($post) => $post->is_featured))->toBeTrue();
     })->group('performance', 'indexes');
 
-    it('has draft posts index available for author queries and queries work correctly', function () {
-        // Verify the drafts index exists
-        $indexExists = DB::selectOne(
-            "SELECT 1 FROM pg_indexes WHERE indexname = ? AND tablename = 'blog_posts'",
-            ['blog_posts_drafts_by_author_index']
-        );
-        expect($indexExists)->not->toBeNull(
-            'Drafts by author index blog_posts_drafts_by_author_index should exist'
-        );
-
-        $admin = User::factory()->create(['role' => 'admin']);
-
-        // Create drafts for admin
-        BlogPost::factory()->count(50)->create([
-            'user_id' => $admin->id,
-            'is_published' => false,
-            'published_at' => null,
-        ]);
-
-        // Create drafts for other users
-        $otherUsers = User::factory()->count(5)->create();
-        foreach ($otherUsers as $user) {
-            BlogPost::factory()->count(10)->create([
-                'user_id' => $user->id,
-                'is_published' => false,
-            ]);
-        }
-
-        actingAs($admin);
-
-        // Verify query returns only admin's drafts
-        // Index will be used when cost-beneficial for filtering by user_id and is_published
-        $drafts = BlogPost::where('user_id', $admin->id)
-            ->where('is_published', false)
-            ->orderBy('updated_at', 'desc')
-            ->get();
-
-        expect($drafts->count())->toBe(50)
-            ->and($drafts->every(fn ($post) => $post->user_id === $admin->id && ! $post->is_published))->toBeTrue();
-    })->group('performance', 'indexes');
-
     it('has exactly the indexes the app\'s queries use', function () {
         // The set the December 2026 index review kept; docs/architecture.md says why
         // each one stays. Adding or removing one should be a deliberate change here.
@@ -175,7 +132,6 @@ describe('PostgreSQL Index Performance', function () {
             'blog_post_likes_pkey',
             'blog_post_likes_post_id_index',
             'blog_post_likes_user_id_index',
-            'blog_posts_drafts_by_author_index',
             'blog_posts_featured_published_index',
             'blog_posts_pkey',
             'blog_posts_published_date_index',

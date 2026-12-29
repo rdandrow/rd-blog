@@ -24,7 +24,7 @@ describe('Email Verification', function () {
     it('allows verifying email with valid link', function () {
         $user = User::factory()->admin()->unverified()->create();
 
-        Event::fake();
+        Event::fake([Verified::class]);
 
         $verificationUrl = URL::temporarySignedRoute(
             'verification.verify',
@@ -42,7 +42,7 @@ describe('Email Verification', function () {
     it('denies verification with invalid hash', function () {
         $user = User::factory()->unverified()->create();
 
-        Event::fake();
+        Event::fake([Verified::class]);
 
         $verificationUrl = URL::temporarySignedRoute(
             'verification.verify',
@@ -59,7 +59,7 @@ describe('Email Verification', function () {
     it('denies verification with invalid user id', function () {
         $user = User::factory()->unverified()->create();
 
-        Event::fake();
+        Event::fake([Verified::class]);
 
         $verificationUrl = URL::temporarySignedRoute(
             'verification.verify',
@@ -76,7 +76,7 @@ describe('Email Verification', function () {
     it('redirects verified users to the home page from verification prompt', function () {
         $user = User::factory()->admin()->create();
 
-        Event::fake();
+        Event::fake([Verified::class]);
 
         $response = $this->actingAs($user)->get(route('verification.notice'));
 
@@ -88,7 +88,7 @@ describe('Email Verification', function () {
 test('already verified user visiting verification link is redirected without firing event again', function () {
     $user = User::factory()->admin()->create();
 
-    Event::fake();
+    Event::fake([Verified::class]);
 
     $verificationUrl = URL::temporarySignedRoute(
         'verification.verify',
