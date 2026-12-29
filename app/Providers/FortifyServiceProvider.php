@@ -97,7 +97,22 @@ class FortifyServiceProvider extends ServiceProvider
     {
         $userId ??= $request->session()->get('login.id');
 
-        return ['address' => $userId.'|'.$request->ip(), 'account' => (string) $userId];
+        return ['address' => $userId.'|'.self::network($request->ip()), 'account' => (string) $userId];
+    }
+
+    /**
+     * What counts as one address: one connection is usually given a whole IPv6 /64, and can
+     * use any address in it. An IPv4 address stays itself, also when written as IPv6.
+     */
+    private static function network(?string $ip): string
+    {
+        $packed = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) ? inet_pton($ip) : false;
+
+        if ($packed === false || str_starts_with($packed, str_repeat("\0", 10)."\xff\xff")) {
+            return (string) $ip;
+        }
+
+        return inet_ntop(substr($packed, 0, 8).str_repeat("\0", 8)).'/64';
     }
 
     /**

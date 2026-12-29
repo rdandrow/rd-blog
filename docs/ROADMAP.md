@@ -119,7 +119,8 @@ Each finding lists the phase that fixes it.
       counted per account alone, so wrong codes from any address used up the owner's
       attempts too. → done: 5 a minute per account and IP address, and 10 a minute per
       account from all addresses together (about a 4% chance a day that nonstop guessing
-      finds a code). Several addresses together can still use up the account's 10.
+      finds a code). An IPv6 /64 counts as one address. Several addresses or networks
+      together can still use up the account's 10.
 - [x] **Changing the password didn't end a login that was waiting for its code.** Fortify
       looks that login up by the session's `login.id` alone, so the old password kept
       working there, and kept using up the account's attempts. → done: the session
