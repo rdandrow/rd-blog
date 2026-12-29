@@ -428,6 +428,9 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     `overridden` outside `a`), and `npm update b --package-lock-only` on a copy of the
     lockfile to see whether the shared copy can still move. Found: `editorconfig`'s exact
     `minimatch` pin froze eslint's and typescript-eslint's copy (#166).
+  - **A flow behind two limits.** Clearing one leaves the other: run the whole flow more times
+    than the lowest limit, as a user with two-factor. Found: logins stopped being refused at the
+    password step and were refused at the code step instead (#170).
 - **Probes:**
   - **A function in `resources/js/lib`, in plain Node:** a scratch `.mts` outside the repo that
     imports the file by its absolute path runs with `node <file>`. A file that imports through
