@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { updateTheme } from '@/composables/useAppearance';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('Vitest Setup', () => {
     it('should run basic test', () => {
@@ -20,5 +21,14 @@ describe('Vitest Setup', () => {
         const csrfToken = document.querySelector('meta[name="csrf-token"]');
         expect(csrfToken).toBeDefined();
         expect(csrfToken?.getAttribute('content')).toBe('test-csrf-token');
+    });
+
+    it('keeps matchMedia working after vi.resetAllMocks()', () => {
+        vi.resetAllMocks();
+
+        expect(window.matchMedia('(prefers-color-scheme: dark)').matches).toBe(
+            false,
+        );
+        expect(() => updateTheme('system')).not.toThrow();
     });
 });

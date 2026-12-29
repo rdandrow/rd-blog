@@ -77,10 +77,11 @@ metaTag.setAttribute('name', 'csrf-token');
 metaTag.setAttribute('content', 'test-csrf-token');
 document.head.appendChild(metaTag);
 
-// Mock window.matchMedia for theme detection
+// Mock window.matchMedia for theme detection. The implementation is passed to vi.fn()
+// itself, so vi.resetAllMocks() goes back to it instead of removing it.
 Object.defineProperty(window, 'matchMedia', {
     writable: true,
-    value: vi.fn().mockImplementation((query) => ({
+    value: vi.fn((query: string) => ({
         matches: false,
         media: query,
         onchange: null,
