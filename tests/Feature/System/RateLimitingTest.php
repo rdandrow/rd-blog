@@ -10,6 +10,7 @@
 use App\Models\User;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
@@ -160,6 +161,54 @@ describe('Login Rate Limiting', function () {
         event(new Login('web', $user, true));
         $guess()->assertTooManyRequests();
     })->group('rate-limiting', 'login', 'two-factor');
+
+    it('keeps counting wrong codes after the right one', function () {
+        $user = createTestMember(['password' => bcrypt('correct-password')]);
+        $password = fn () => $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);
+        $code = fn (array $code) => $this->post(route('two-factor.login.store'), $code);
+
+        $password();
+        foreach (range(1, 4) as $attempt) {
+            $code(['code' => '000000'])->assertSessionHasErrors('code');
+        }
+        $code(['recovery_code' => $user->recoveryCodes()[0]]);
+        $this->assertAuthenticatedAs($user);
+        $this->post(route('logout'));
+
+        $password();
+        $code(['code' => '000000'])->assertSessionHasErrors('code');
+        $code(['code' => '000000'])->assertTooManyRequests();
+    })->group('rate-limiting', 'login', 'two-factor');
+
+    it('keeps counting wrong passwords after a remember-me visit', function () {
+        $user = createTestMember([
+            'password' => bcrypt('correct-password'),
+            'two_factor_secret' => null,
+            'two_factor_confirmed_at' => null,
+        ]);
+        $login = fn (string $password) => $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => $password,
+            'remember' => true,
+        ]);
+        $becomeGuest = function () {
+            $this->flushSession();
+            Auth::forgetGuards();
+            $this->defaultCookies = [];
+        };
+
+        $cookie = Auth::guard('web')->getRecallerName();
+        $remembered = $login('correct-password')->getCookie($cookie)->getValue();
+        $becomeGuest();
+        foreach (range(1, 5) as $attempt) {
+            $login('wrong-password')->assertSessionHasErrors('email');
+        }
+
+        $this->withCookie($cookie, $remembered)->get('/');
+        $this->assertAuthenticatedAs($user);
+        $becomeGuest();
+        $login('wrong-password')->assertTooManyRequests();
+    })->group('rate-limiting', 'login');
 });
 
 describe('Per-user Rate Limits', function () {

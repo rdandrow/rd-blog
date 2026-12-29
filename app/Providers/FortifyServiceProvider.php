@@ -7,6 +7,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
@@ -101,14 +102,17 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Logging in starts that count again. Fortify clears its own key for this, but the
         // throttle middleware counts under a hash of the limiter's name and that key.
+        // Coming back on a remember-me cookie is a Login too, but proves no password.
         Event::listen(function (Login $event) {
-            RateLimiter::clear(md5('login'.'user:'.$event->user->getAuthIdentifier().'|'.request()->ip()));
+            if (! Auth::guard($event->guard)->viaRemember()) {
+                RateLimiter::clear(md5('login'.'user:'.$event->user->getAuthIdentifier().'|'.request()->ip()));
+            }
         });
 
-        // So does an accepted code or recovery code for the two-factor count. Not any login: that
-        // count has no IP address, so a remember-me visit would clear someone else's guesses.
+        // An accepted code or recovery code doesn't count as a guess. Take back only that one:
+        // this count has no IP address, so the wrong ones may be someone else's.
         Event::listen(function (ValidTwoFactorAuthenticationCodeProvided $event) {
-            RateLimiter::clear(md5('two-factor'.$event->user->getAuthIdentifier()));
+            RateLimiter::decrement(md5('two-factor'.$event->user->getAuthIdentifier()));
         });
 
         // Per route, so resending the email can't block the link inside it.
