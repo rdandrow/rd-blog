@@ -12,6 +12,7 @@ abstract class TestCase extends BaseTestCase
     /**
      * Sessions are stored as JSON, which turns an object into an array or a string. Tests
      * keep the session in memory and would never notice, so check after every request.
+     * A bare Event::fake() switches this off: name the events to fake.
      */
     protected function setUp(): void
     {
