@@ -121,7 +121,8 @@ class FortifyServiceProvider extends ServiceProvider
                 'register.store' => 'register',
                 'password.email' => '6,1,password-email',
                 'password.update' => '6,1,password-reset',
-                'two-factor.confirm' => '6,1,two-factor-enable',
+                // Shared with /two-factor-challenge/confirm, which checks the same secret.
+                'two-factor.confirm' => '6,1,two-factor-confirm',
             ];
 
             foreach (Route::getRoutes()->getRoutes() as $route) {

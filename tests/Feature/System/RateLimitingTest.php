@@ -294,6 +294,9 @@ describe('Two-factor Confirmation Rate Limiting', function () {
             expect($confirm()->status())->not->toBe(429);
         }
         $confirm()->assertTooManyRequests();
+
+        // The app's own route checks the same secret, so it shares the count.
+        $this->post('/two-factor-challenge/confirm', ['code' => '000000'])->assertTooManyRequests();
     })->group('rate-limiting', 'two-factor');
 });
 
