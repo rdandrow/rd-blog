@@ -368,7 +368,10 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
       `@vue/test-utils` → `js-beautify` 1.14) wants `^9.0.1`, and no 9.x has the fixes for
       GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. Only `js-beautify`'s CLI loads
       `editorconfig`; tests never do. The CLI still applied `.editorconfig` globs with 11.
-      Remove it with the `@vue/test-utils` pin. `minimatch` released almost daily in
+      Lifting the `@vue/test-utils` pin isn't enough: 2.6 → `js-beautify` 2 → `editorconfig`
+      3.0.2 wants `~10.2.4`, still affected. Remove the override only when the resolved
+      `editorconfig`'s `minimatch` range allows 11.0.8 or later (4.x's `~11.0.10` does);
+      CI's `npm audit --audit-level=high` won't flag it if it comes back. `minimatch` released almost daily in
       December 2026, so pin a version a few days old (`npm install --before=<date>`), not latest.
 - **Two copies of `@vueuse/core`:** ours (15) and `reka-ui`'s (14). When `reka-ui` accepts
   15, update both so only one ships.
