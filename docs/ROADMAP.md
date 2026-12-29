@@ -121,6 +121,14 @@ Each finding lists the phase that fixes it.
       account from all addresses together (about a 4% chance a day that nonstop guessing
       finds a code). An IPv6 /64 counts as one address. Several addresses or networks
       together can still use up the account's 10.
+- [ ] **The other per-IP limits count each IPv6 address on its own**, found by the review
+      of the fix above. A connection has a whole /64 to choose from, so changing address
+      gets around the limits on login passwords (which have no per-account count),
+      registration, invitation links, and password resets. The two-factor limit's
+      `network()` in `FortifyServiceProvider` already groups a /64; share it with those
+      keys (the `Login` listener clears the login key, so change both together). Wider
+      allocations (a /56 or /48, or a dual-stack line's IPv4 address as well) still count
+      as several addresses everywhere. → before deploying
 - [x] **Changing the password didn't end a login that was waiting for its code.** Fortify
       looks that login up by the session's `login.id` alone, so the old password kept
       working there, and kept using up the account's attempts. → done: the session

@@ -101,18 +101,20 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
-     * What counts as one address: one connection is usually given a whole IPv6 /64, and can
-     * use any address in it. An IPv4 address stays itself, also when written as IPv6.
+     * What counts as one address: a connection is given at least a whole IPv6 /64, and can
+     * use any address in it. An IPv4 address stays itself, however it is written: mapped
+     * into IPv6 (::ffff:a.b.c.d), or translated by NAT64's well-known prefix (64:ff9b::/96).
      */
     private static function network(?string $ip): string
     {
         $packed = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) ? inet_pton($ip) : false;
 
-        if ($packed === false || str_starts_with($packed, str_repeat("\0", 10)."\xff\xff")) {
-            return (string) $ip;
-        }
-
-        return inet_ntop(substr($packed, 0, 8).str_repeat("\0", 8)).'/64';
+        return match (true) {
+            $packed === false => (string) $ip,
+            str_starts_with($packed, str_repeat("\0", 10)."\xff\xff") => inet_ntop(substr($packed, 12)),
+            str_starts_with($packed, "\x00\x64\xff\x9b".str_repeat("\0", 8)) => inet_ntop($packed),
+            default => inet_ntop(substr($packed, 0, 8).str_repeat("\0", 8)).'/64',
+        };
     }
 
     /**
@@ -123,10 +125,12 @@ class FortifyServiceProvider extends ServiceProvider
         // Two counts, so that wrong codes from one address can't use up the owner's attempts
         // from another, and guessing from many addresses still has a limit.
         RateLimiter::for('two-factor', function (Request $request) {
-            return [
-                Limit::perMinute(5)->by(self::twoFactorKeys($request)['address']),
-                Limit::perMinute(10)->by(self::twoFactorKeys($request)['account']),
-            ];
+            $keys = self::twoFactorKeys($request);
+
+            // With no login waiting there's no account, and Fortify sends the request back.
+            return $keys['account'] === ''
+                ? Limit::perMinute(5)->by($keys['address'])
+                : [Limit::perMinute(5)->by($keys['address']), Limit::perMinute(10)->by($keys['account'])];
         });
 
         RateLimiter::for('login', function (Request $request) {

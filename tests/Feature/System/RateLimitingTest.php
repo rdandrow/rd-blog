@@ -227,7 +227,7 @@ describe('Login Rate Limiting', function () {
         $this->assertAuthenticatedAs($user);
     })->group('rate-limiting', 'login', 'two-factor');
 
-    it('counts IPv4 addresses written as IPv6 one by one', function () {
+    it('counts IPv4 addresses written as IPv6 one by one', function (string $attacker, string $sameAddress, string $neighbour) {
         $user = createTestMember(['password' => bcrypt('correct-password')]);
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);
         $guessFrom = function (string $address) {
@@ -237,11 +237,32 @@ describe('Login Rate Limiting', function () {
         };
 
         foreach (range(1, 5) as $attempt) {
-            $guessFrom('::ffff:10.0.0.66')->assertSessionHasErrors('code');
+            $guessFrom($attacker)->assertSessionHasErrors('code');
         }
-        $guessFrom('::ffff:10.0.0.66')->assertTooManyRequests();
-        $guessFrom('::ffff:10.0.0.67')->assertSessionHasErrors('code');
-    })->group('rate-limiting', 'login', 'two-factor');
+        $guessFrom($sameAddress)->assertTooManyRequests();
+        $guessFrom($neighbour)->assertSessionHasErrors('code');
+    })->with([
+        'IPv4-mapped' => ['::ffff:10.0.0.66', '10.0.0.66', '::ffff:10.0.0.67'],
+        'IPv4-mapped, in hex' => ['::FFFF:a00:42', '::ffff:10.0.0.66', '::ffff:a00:43'],
+        'behind NAT64' => ['64:ff9b::10.0.0.66', '64:ff9b::a00:42', '64:ff9b::10.0.0.67'],
+    ])->group('rate-limiting', 'login', 'two-factor');
+
+    it("doesn't share one count between everyone with no login waiting", function () {
+        $submitFrom = function (string $address) {
+            $this->withServerVariables(['REMOTE_ADDR' => $address]);
+
+            return $this->post(route('two-factor.login.store'), ['code' => '000000']);
+        };
+
+        foreach (['10.0.0.66', '10.0.0.67'] as $address) {
+            foreach (range(1, 5) as $attempt) {
+                $submitFrom($address)->assertRedirect(route('two-factor.login'));
+            }
+            $submitFrom($address)->assertTooManyRequests();
+        }
+
+        $submitFrom('10.0.0.7')->assertRedirect(route('two-factor.login'));
+    })->group('rate-limiting', 'two-factor', 'isolation');
 
     it('limits guesses at one account from all addresses together', function () {
         $user = createTestMember(['password' => bcrypt('correct-password')]);
