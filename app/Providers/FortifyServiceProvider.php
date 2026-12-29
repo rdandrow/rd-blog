@@ -87,12 +87,29 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
+     * The keys the `two-factor` limiter counts a login's codes under.
+     *
+     * @return array{address: string, account: string}
+     */
+    private static function twoFactorKeys(Request $request, mixed $userId = null): array
+    {
+        $userId ??= $request->session()->get('login.id');
+
+        return ['address' => $userId.'|'.$request->ip(), 'account' => (string) $userId];
+    }
+
+    /**
      * Configure rate limiting.
      */
     private function configureRateLimiting(): void
     {
+        // Two counts, so that wrong codes from one address can't use up the owner's attempts
+        // from another, and guessing from many addresses still has a limit.
         RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
+            return [
+                Limit::perMinute(5)->by(self::twoFactorKeys($request)['address']),
+                Limit::perMinute(10)->by(self::twoFactorKeys($request)['account']),
+            ];
         });
 
         RateLimiter::for('login', function (Request $request) {
@@ -112,10 +129,12 @@ class FortifyServiceProvider extends ServiceProvider
             }
         });
 
-        // An accepted code or recovery code doesn't count as a guess. Take back only that one:
-        // this count has no IP address, so the wrong ones may be someone else's.
+        // An accepted code or recovery code doesn't count as a guess. Take back only that one,
+        // from both counts: the wrong ones may be someone else's.
         Event::listen(function (ValidTwoFactorAuthenticationCodeProvided $event) {
-            RateLimiter::decrement(md5('two-factor'.$event->user->getAuthIdentifier()));
+            foreach (self::twoFactorKeys(request(), $event->user->getAuthIdentifier()) as $key) {
+                RateLimiter::decrement(md5('two-factor'.$key));
+            }
         });
 
         // Per route, so resending the email can't block the link inside it.
