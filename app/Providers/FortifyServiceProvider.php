@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Middleware\EndStaleTwoFactorChallenge;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -16,6 +17,7 @@ use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\RegisterResponse;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
@@ -137,6 +139,15 @@ class FortifyServiceProvider extends ServiceProvider
             }
         });
 
+        // Remember which password started a login that's waiting for its code, so that
+        // changing the password ends it (EndStaleTwoFactorChallenge).
+        Event::listen(function (TwoFactorAuthenticationChallenged $event) {
+            session()->put(
+                EndStaleTwoFactorChallenge::SESSION_KEY,
+                EndStaleTwoFactorChallenge::fingerprint($event->user),
+            );
+        });
+
         // Per route, so resending the email can't block the link inside it.
         RateLimiter::for('verification', function (Request $request) {
             return Limit::perMinute(6)->by($request->user()?->id.'|'.$request->route()?->getName());
@@ -147,20 +158,22 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($request->ip());
         });
 
-        // Fortify has no setting for these routes' limits, so add them once the routes are
+        // Fortify has no setting for these routes' middleware, so add it once the routes are
         // loaded. A numeric limit counts per user, or per IP address for a guest.
         $this->app->booted(function () {
-            $limits = [
-                'register.store' => 'register',
-                'password.email' => '6,1,password-email',
-                'password.update' => '6,1,password-reset',
+            $middleware = [
+                'register.store' => 'throttle:register',
+                'password.email' => 'throttle:6,1,password-email',
+                'password.update' => 'throttle:6,1,password-reset',
                 // Shared with /two-factor-challenge/confirm, which checks the same secret.
-                'two-factor.confirm' => '6,1,two-factor-confirm',
+                'two-factor.confirm' => 'throttle:6,1,two-factor-confirm',
+                'two-factor.login' => EndStaleTwoFactorChallenge::class,
+                'two-factor.login.store' => EndStaleTwoFactorChallenge::class,
             ];
 
             foreach (Route::getRoutes()->getRoutes() as $route) {
-                if (isset($limits[$route->getName()])) {
-                    $route->middleware('throttle:'.$limits[$route->getName()]);
+                if (isset($middleware[$route->getName()])) {
+                    $route->middleware($middleware[$route->getName()]);
                 }
             }
         });

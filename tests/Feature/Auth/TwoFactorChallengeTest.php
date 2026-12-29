@@ -8,6 +8,7 @@
  */
 
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 
@@ -43,4 +44,67 @@ describe('Two-Factor Challenge', function () {
                 ->component('auth/TwoFactorChallenge')
             );
     })->group('auth', 'two-factor', 'challenge');
+
+    it("ends a half-finished login when the account's password changes", function () {
+        $user = createTestMember(['password' => bcrypt('old-password-123')]);
+        $code = $user->recoveryCodes()[0];
+
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'old-password-123'])
+            ->assertRedirect(route('two-factor.login'));
+        $this->get(route('two-factor.login'))->assertOk();
+
+        $user->fresh()->update(['password' => 'new-password-123']);
+
+        $this->post(route('two-factor.login.store'), ['recovery_code' => $code])
+            ->assertRedirect(route('login'))
+            ->assertSessionMissing('login.id');
+        $this->assertGuest();
+        expect($user->fresh()->recoveryCodes())->toContain($code);
+    })->group('auth', 'two-factor', 'challenge');
+
+    it('shows the login page, not the code page, once the password has changed', function () {
+        $user = createTestMember(['password' => bcrypt('old-password-123')]);
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'old-password-123']);
+
+        $user->fresh()->update(['password' => 'new-password-123']);
+
+        $this->get(route('two-factor.login'))->assertRedirect(route('login'));
+    })->group('auth', 'two-factor', 'challenge');
+
+    it('ends a half-finished login when the account is deleted', function () {
+        $user = createTestMember(['password' => bcrypt('old-password-123')]);
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'old-password-123']);
+
+        $user->delete();
+
+        $this->post(route('two-factor.login.store'), ['code' => '000000'])
+            ->assertRedirect(route('login'))
+            ->assertSessionMissing('login.id');
+    })->group('auth', 'two-factor', 'challenge');
+
+    it("doesn't count a login from before a password change against the account", function () {
+        $user = createTestMember(['password' => bcrypt('old-password-123')]);
+        $guess = fn () => $this->post(route('two-factor.login.store'), ['code' => '000000']);
+
+        // Nine of the ten guesses a minute the account allows, from two addresses.
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.66']);
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'old-password-123']);
+        foreach (range(1, 5) as $attempt) {
+            $guess()->assertSessionHasErrors('code');
+        }
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.67']);
+        foreach (range(1, 4) as $attempt) {
+            $guess()->assertSessionHasErrors('code');
+        }
+
+        $user->fresh()->update(['password' => 'new-password-123']);
+        $guess()->assertRedirect(route('login'));
+
+        $this->flushSession();
+        Auth::forgetGuards();
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.7']);
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'new-password-123']);
+        $this->post(route('two-factor.login.store'), ['recovery_code' => $user->recoveryCodes()[0]]);
+        $this->assertAuthenticatedAs($user);
+    })->group('auth', 'two-factor', 'challenge', 'rate-limiting');
 });
