@@ -393,6 +393,9 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     `export PATH="/opt/homebrew/opt/php@8.4/bin:$PATH"`. Branches from before Pest 5 still
     need 8.4, because their paratest accepts up to 8.5.
   - `@playwright/test` bumps need `npx playwright install chromium`.
+  - Prettier doesn't sort or remove imports in `.vue` files: `prettier-plugin-tailwindcss`, listed
+    last, turns `prettier-plugin-organize-imports` off for them. `.ts` files are still
+    organized. Seen with vue-tsc 3.4.4 and 3.4.5.
   - Native optional packages (`@tailwindcss/oxide-*`, `lightningcss-*`) are pinned in `optionalDependencies` for Linux and Windows, and ignored in `dependabot.yml`.
     Update them in the same PR if a tooling bump breaks CI with a missing binding.
   - A Pint upgrade that wants to reformat a shipped migration: add it to `notPath` in
