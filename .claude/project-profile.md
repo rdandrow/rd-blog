@@ -304,6 +304,12 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
   expected; never merge `main` back into `develop` to "fix" it.
   **`audit` red on a PR that didn't touch dependencies** means a new advisory: fix it in its
   own PR (`kit-ci:dependency-upgrades`), merge that, then update the other branches.
+  **If it has no fixed release,** `audit` would block every PR, and the ruleset has no bypass.
+  Once you've checked that the app isn't exposed, ignore that one advisory by its id (GHSA,
+  CVE, or PKSA) in `composer.json`, with the reason, and remove it when a fix is out:
+  `"config": {"policy": {"advisories": {"ignore-id": {"GHSA-…": "why, and when to re-check"}}}}`
+  (Composer 2.10 or later; it also lets `composer update` install that version). npm has no
+  ignore by id: use an `overrides` entry, or replace the package.
 - **Lighthouse / perf budgets:** n/a
 - **Artifacts:** n/a (no workflow uploads artifacts)
 - **CI quirks:** CI's Postgres user is the container's superuser; locally
