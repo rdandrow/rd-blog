@@ -359,6 +359,17 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     peerDependencies` allows 7, and check then that `vue-tsc` runs on it too.
   - `@types/node` held at CI's Node major (22) by an ignore rule in `dependabot.yml`.
     When CI moves Node majors, update that rule.
+  - Two npm `overrides` in `package.json`, both for dev-only advisories:
+    - `@tailwindcss/typography` → `postcss-selector-parser` `6.1.6`: typography (0.5.20, its
+      latest) pins exactly `6.0.10`, which has GHSA-rj75-hqrm-r3gf and GHSA-67xj-gfww-g738.
+      The built CSS was byte-identical to `develop`'s with the override. Remove it when
+      `npm view @tailwindcss/typography dependencies` allows 6.1.6 or later.
+    - `editorconfig` → `minimatch` `11.0.23`: `editorconfig` 1.x (from the held
+      `@vue/test-utils` → `js-beautify` 1.14) wants `^9.0.1`, and no 9.x has the fixes for
+      GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. Only `js-beautify`'s CLI loads
+      `editorconfig`; tests never do. The CLI still applied `.editorconfig` globs with 11.
+      Remove it with the `@vue/test-utils` pin. `minimatch` released almost daily in
+      December 2026, so pin a version a few days old (`npm install --before=<date>`), not latest.
 - **Two copies of `@vueuse/core`:** ours (15) and `reka-ui`'s (14). When `reka-ui` accepts
   15, update both so only one ships.
 - **Tooling traps:**
