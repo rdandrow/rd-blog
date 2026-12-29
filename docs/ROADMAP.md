@@ -2,8 +2,8 @@
 
 Source: codebase audit, 2026-11-27. Decision: **keep and clean up, don't rebuild.**
 
-The core is a conventional Laravel 12 + Inertia 2 + Vue 3 starter kit with working
-features (2FA, invitations, roles, comments, likes, follows, markdown editor, dashboard
+At the audit, the core was a conventional Laravel 12 + Inertia 2 + Vue 3 starter kit with
+working features (2FA, invitations, roles, comments, likes, follows, markdown editor, dashboard
 metrics) and green CI. The problems are in guardrails and process rather than
 structure. Tests were written after the code, so a passing suite proves less than it
 looks like it does. Phase 1 deals with that.
@@ -456,13 +456,13 @@ Each finding lists the phase that fixes it.
       PR the day they were published. `composer audit` didn't list the third
       (GHSA-wmq3-qcp5-6wrg): a crafted serialized `CarbonPeriod` could call any function.
       The app doesn't use `CarbonPeriod`. Updated on its own, 3.15.2 to 3.17.0. → done
-- [ ] **Three moderate npm findings left**, all build or test tooling. The patched
-      version is outside a range their parent sets, so `npm audit fix` can't reach them
-      and `--force` would *downgrade* the parent: `postcss-selector-parser` (exact pin
-      in `@tailwindcss/typography`), and `minimatch` and `glob` (via `@vue/test-utils` →
-      `js-beautify`; ESLint also brings its own `minimatch`). Fix each when a parent
-      release allows it, or with an npm `overrides` entry if the audit step needs to
-      report moderate findings sooner. → Phase 3
+- [x] **Four more PHP advisories, 2026-12-28**, in `egulias/email-validator` (two high),
+      `league/commonmark`, and `nette/utils`. A targeted update cleared them (#165). → done
+- [x] **Three moderate npm findings**, all build or test tooling: `postcss-selector-parser`
+      (exact pin in `@tailwindcss/typography`) and `minimatch` and `glob` (via
+      `@vue/test-utils` → `js-beautify`; ESLint also brought its own `minimatch`). `npm audit`
+      had stopped listing `glob`; two npm `overrides` and a lockfile update cleared the
+      other two (#166). The profile's **Held packages** says when each override can go. → done
 - [x] 5 stale Dependabot PRs (#21, #22, #23, #34, #36): closed 2026-11-27, because
       every version in them had been superseded. → done
 - [x] **Dependabot was effectively off.** Alerts and security updates were disabled,
@@ -489,6 +489,10 @@ Each finding lists the phase that fixes it.
       - [x] `@lucide/vue` in place of `lucide-vue-next`, which is deprecated.
       - [x] TypeScript 6. **TypeScript 7 is on hold** until `typescript-eslint` supports it.
       → done
+- [x] **The Dependabot backlog** (#153, #154, #155, #161, #164), each audited before merging.
+      #154 also moved Symfony's remaining components to 8, Guzzle to 8, and `brick/math`
+      to 1.0, which its title doesn't say: Laravel accepts both majors, and Dependabot
+      updates everything beneath a package. → done
 
 ### CI enhancements
 
@@ -624,6 +628,10 @@ One major version per PR, with CI green after each, following the
 fixes already landed; see Dependencies) → Laravel 13 → Inertia 3 (server and client together) → Pest 5 and
 Vitest 5 → Vite 8 and laravel-vite-plugin 3. The
 dependency audit is already a required check.
+
+Done 2026-12-28: every planned major is merged, both audits are clean, no Dependabot PR is
+open, and the docs were audited against the code. What's still held back, and when to
+recheck each one, is in the project profile's **Held packages**.
 
 ### Phase 4: features
 

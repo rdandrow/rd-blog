@@ -21,8 +21,9 @@ the tests run against Postgres too.
   (`PDO::ATTR_EMULATE_PREPARES` is false), so in **transaction** mode either run
   a PgBouncer that tracks prepared statements (`max_prepared_statements` above 0),
   or add `PDO::ATTR_EMULATE_PREPARES => true` to the `pgsql` connection's
-  `options`. The app uses no session-level features (advisory locks,
-  `LISTEN`/`NOTIFY`, session `SET`), which transaction mode would break.
+  `options`. The app itself uses no session-level features (advisory locks,
+  `LISTEN`/`NOTIFY`, session `SET`), which transaction mode would break. Laravel does run
+  `SET search_path` when it connects (`search_path` in `config/database.php`).
 - **`pg_stat_statements`:** migration `2026_02_17_155710` tries to create it. In
   `local` and `testing` it skips quietly when it lacks the privilege. In any other
   environment it **throws**, unless the database user can `CREATE EXTENSION` or a
@@ -31,7 +32,7 @@ the tests run against Postgres too.
 ### Migrations
 
 - Never edit one that has shipped: add a new one (see CLAUDE.md).
-- Index migrations use `CREATE`/`DROP INDEX CONCURRENTLY`, which can't run in a
+- Postgres-specific index migrations use `CREATE`/`DROP INDEX CONCURRENTLY`, which can't run in a
   transaction, so they set `public $withinTransaction = false`
   (`PostgreSQLMigrationSafetyTest` checks this). They return early when the driver
   isn't `pgsql`.
@@ -48,7 +49,7 @@ Besides primary keys and unique constraints, these remain:
 |---|---|
 | `blog_posts_published_date_index` | published posts, newest first (partial: `is_published`) |
 | `blog_posts_featured_published_index` | featured posts, newest first |
-| `blog_posts_drafts_by_author_index` | an author's drafts |
+| `blog_posts_drafts_by_author_index` | an author's posts with `is_published = false`. No app query filters on exactly that: the drafts page also lists scheduled posts, and uses the next index |
 | `blog_posts_user_drafts_covering_index` | an author's posts by status; the only general `user_id` index on `blog_posts` |
 | `blog_posts_user_published_count_index` | per-author published counts and dashboard joins, as index-only scans |
 | `blog_posts_tags_gin_index` | every tag filter (`tags::jsonb @> ...`) |
@@ -134,11 +135,12 @@ new language, following `2026_02_16_000000`. The language name must match
 |---|---|---|
 | `DASHBOARD_CACHE_ENABLED` | `true` | cache dashboard metrics |
 | `DASHBOARD_CACHE_TTL_SECONDS` | `600` | how long metrics stay cached |
-| `DASHBOARD_CACHE_WARM_ENABLED` | `true` | the scheduler re-warms the cache every 5 minutes |
+| `DASHBOARD_CACHE_WARM_ENABLED` | `true` | every 5 minutes, the scheduler fills cache entries that are missing or expired |
 | `DASHBOARD_VIEWS_RETENTION_DAYS` | unset (keep all) | the scheduler deletes older `blog_post_views` rows daily |
 
-A `BlogPost` save or delete, and a `User` rename or delete, clear the dashboard
-cache at once. Other user changes (new users and invitations, 2FA confirmed or
+A `BlogPost` save or delete, a `User` rename or delete, a comment, like, or
+follow added or removed, and a view-pruning run that deletes rows all clear the
+dashboard cache at once. Other user changes (new users and invitations, 2FA confirmed or
 disabled, invitation cleanup) show up when the cache expires.
 
 Pruning views lowers the lifetime totals the dashboard shows, which is why it's
