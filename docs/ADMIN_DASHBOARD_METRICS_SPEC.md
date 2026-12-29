@@ -45,8 +45,8 @@ It is structured to be implementation-ready for backend and frontend tasks.
 |---|---|---|
 | Total blog post views | Implemented | `blog_post_views` |
 | Average views per blog post | Implemented | `blog_post_views` + published `blog_posts` |
-| Total Number of Followers | Capturable now | `user_follows` |
-| Comments per blog post | Capturable now | `comments`, `blog_posts` |
+| Total Number of Followers | Implemented | `user_follows` |
+| Comments per blog post | Implemented | `comments`, `blog_posts` |
 | 30-day view graph for posted articles | Implemented (data payload active) | `blog_post_views` + published `blog_posts` |
 
 ### B. High-Value Metrics Already Capturable
@@ -72,7 +72,7 @@ It is structured to be implementation-ready for backend and frontend tasks.
 
 | Role | Available Scopes | Scope Meaning |
 |---|---|---|
-| `admin` | `personal` only | Metrics computed from blog posts authored by the authenticated admin, except Top Authors, which is platform-wide in both scopes |
+| `admin` | `personal` only | Metrics computed from blog posts authored by the authenticated admin, except the follower metrics, which count the admin's own followers, and Top Authors, which is platform-wide in both scopes |
 | `master_admin` | `personal`, `global` | `personal` = authored by master admin; `global` = all published posts/users |
 
 Current implementation details:
