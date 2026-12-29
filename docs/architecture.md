@@ -49,8 +49,7 @@ Besides primary keys and unique constraints, these remain:
 |---|---|
 | `blog_posts_published_date_index` | published posts, newest first (partial: `is_published`) |
 | `blog_posts_featured_published_index` | featured posts, newest first |
-| `blog_posts_drafts_by_author_index` | an author's posts with `is_published = false`. No app query filters on exactly that: the drafts page also lists scheduled posts. A regular admin's can use the next index; a master admin's lists every author's, so it scans the table |
-| `blog_posts_user_drafts_covering_index` | an author's posts by status; the only general `user_id` index on `blog_posts` |
+| `blog_posts_user_drafts_covering_index` | an author's posts by status, a regular admin's drafts page included; the only general `user_id` index on `blog_posts` |
 | `blog_posts_user_published_count_index` | per-author published counts and dashboard joins, as index-only scans |
 | `blog_posts_tags_gin_index` | every tag filter (`tags::jsonb @> ...`) |
 | `blog_posts_search_index` | full-text search (below) |
@@ -69,8 +68,11 @@ captured (519 distinct), then `EXPLAIN`ed on the dev schema with
 `enable_seqscan = off`, so the planner names the index it would pick. Indexes no
 query ever picked were dropped (migration `2026_12_12_000000`, 21 in all): 16
 partial indexes for hardcoded tag names, which the GIN index already serves, and
-covering indexes that duplicated a smaller one with the same key. After the drop,
-no app query fell back to a sequential scan.
+covering indexes that duplicated a smaller one with the same key. No query lost its
+index. A later migration (`2026_12_29_000000`) dropped the index on an author's
+unpublished posts after the same check: the drafts lists also include scheduled posts,
+so no app query could use it. A master admin's drafts page lists every author's posts, and
+reads the whole table with or without that index.
 
 Small data hides one thing this check can't show: an index whose value is the
 **order** it returns rows in. On a few rows, the planner happily reads a
