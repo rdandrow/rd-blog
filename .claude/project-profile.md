@@ -364,15 +364,19 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
       latest) pins exactly `6.0.10`, which has GHSA-rj75-hqrm-r3gf and GHSA-67xj-gfww-g738.
       The built CSS was byte-identical to `develop`'s with the override. Remove it when
       `npm view @tailwindcss/typography dependencies` allows 6.1.6 or later.
-    - `editorconfig` → `minimatch` `11.0.23`: `editorconfig` 1.x (from the held
+    - `editorconfig` → `minimatch` `^11.0.8` (the lockfile has `11.0.23`): `editorconfig` 1.x (from the held
       `@vue/test-utils` → `js-beautify` 1.14) wants `^9.0.1`, and no 9.x has the fixes for
       GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. Only `js-beautify`'s CLI loads
       `editorconfig`; tests never do. The CLI still applied `.editorconfig` globs with 11.
       Lifting the `@vue/test-utils` pin isn't enough: 2.6 → `js-beautify` 2 → `editorconfig`
       3.0.2 wants `~10.2.4`, still affected. Remove the override only when the resolved
       `editorconfig`'s `minimatch` range allows 11.0.8 or later (4.x's `~11.0.10` does);
-      CI's `npm audit --audit-level=high` won't flag it if it comes back. `minimatch` released almost daily in
-      December 2026, so pin a version a few days old (`npm install --before=<date>`), not latest.
+      CI's `npm audit --audit-level=high` won't flag it if it comes back. Keep the override a
+      range, not an exact version: npm dedupes `editorconfig`'s copy into the one
+      `node_modules/minimatch` that eslint and typescript-eslint share, so an exact pin
+      froze theirs too, and `npm update minimatch` couldn't move it (audit of #166).
+      `minimatch` released almost daily in December 2026, so when you re-resolve it, take a
+      version a few days old (`npm install --before=<date>`), not latest.
 - **Two copies of `@vueuse/core`:** ours (15) and `reka-ui`'s (14). When `reka-ui` accepts
   15, update both so only one ships.
 - **Tooling traps:**
@@ -413,6 +417,11 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
   - **A green `audit` is as old as its run.** Run `composer audit --locked` and `npm audit
     --audit-level=high` again on the head: an advisory can land after CI passed. Found: one
     17 hours after the green run, on the PR that made the check required (#134).
+  - **An npm override reaches past its scope.** A scoped override (`"a": { "b": "x" }`) pins
+    every package that dedupes onto the same copy of `b`. Run `npm ls b --all` (an edge marked
+    `overridden` outside `a`), and `npm update b --package-lock-only` on a copy of the
+    lockfile to see whether the shared copy can still move. Found: `editorconfig`'s exact
+    `minimatch` pin froze eslint's and typescript-eslint's copy (#166).
 - **Probes:**
   - **A function in `resources/js/lib`, in plain Node:** a scratch `.mts` outside the repo that
     imports the file by its absolute path runs with `node <file>`. A file that imports through
