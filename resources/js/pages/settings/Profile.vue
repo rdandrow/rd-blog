@@ -95,10 +95,7 @@ const user = computed(() => page.props.auth.user!);
                         />
                         <!-- type="text", not "url": the browser rejects "example.com"
                              before the server can add https://. inputmode keeps the URL
-                             keyboard on phones.
-                             No "//" in attribute values inside this slot: vue-tsc 3.3 then
-                             loses `errors`, `processing`, and `recentlySuccessful` for the
-                             rest of the template. -->
+                             keyboard on phones. -->
                         <p class="mt-1 text-xs text-muted-foreground">
                             Enter your website URL (protocol is optional,
                             https:// will be added automatically)

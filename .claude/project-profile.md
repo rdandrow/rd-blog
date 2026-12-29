@@ -321,7 +321,7 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
 - **Upgrade policy:** Dependabot monthly (`.github/dependabot.yml`, target `develop`)
   for Composer, npm, and GitHub Actions, grouped production/development ×
   minor-patch/major, with Vite and its plugins in a major group of their own. Security updates are enabled in repo settings. Majors are not
-  ignored in config, and wait for roadmap Phase 3, one major per PR. The open-PR limit
+  ignored in config, apart from the holds below. Take them one per PR, when the user schedules them. The open-PR limit
   is 10. Packages that count as build tooling or framework for triage: vite,
   `@vitejs/*`, tailwindcss, `@tailwindcss/*`, laravel-vite-plugin, wayfinder,
   `@inertiajs/*`, inertiajs/inertia-laravel, laravel/framework, laravel/fortify.
@@ -386,10 +386,6 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     use `php@8.4` to reproduce a CI failure:
     `export PATH="/opt/homebrew/opt/php@8.4/bin:$PATH"`. Branches from before Pest 5 still
     need 8.4, because their paratest accepts up to 8.5.
-  - vue-tsc 3.3.14 and earlier: any attribute value containing `//` inside a scoped
-    slot (`<Form v-slot="{ errors }">`) makes later slot props "Cannot find name".
-    `settings/Profile.vue` has a comment about it. On a vue-tsc bump, test
-    `placeholder="a//b"` inside that slot; if it type-checks, remove the comment.
   - `@playwright/test` bumps need `npx playwright install chromium`.
   - Native optional packages (`@tailwindcss/oxide-*`, `lightningcss-*`) are pinned in `optionalDependencies` for Linux and Windows, and ignored in `dependabot.yml`.
     Update them in the same PR if a tooling bump breaks CI with a missing binding.
