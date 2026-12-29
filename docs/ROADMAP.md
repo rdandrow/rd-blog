@@ -112,8 +112,19 @@ Each finding lists the phase that fixes it.
       neither. Password reset and invitation links are built from the request's Host
       header, so a server that accepts any host can be made to email links to another
       site. Behind a proxy or CDN, the per-IP limits (registration, invitations, login,
-      password reset) would count every visitor as one. Set `trustHosts()` and
+      two-factor codes at login, password reset) would count every visitor as one. Set `trustHosts()` and
       `trustProxies()` once the hosting is known. → before deploying
+- [x] **Someone with an account's password could keep its owner from logging in**,
+      listed as a follow-up by the audit of #170. The limit on two-factor codes at login
+      counted per account alone, so wrong codes from any address used up the owner's
+      attempts too. → done: 5 a minute per account and IP address, and 10 a minute per
+      account from all addresses together (about a 4% chance a day that nonstop guessing
+      finds a code). Several addresses together can still use up the account's 10.
+- [x] **Changing the password didn't end a login that was waiting for its code.** Fortify
+      looks that login up by the session's `login.id` alone, so the old password kept
+      working there, and kept using up the account's attempts. → done: the session
+      remembers which password started the login, and `EndStaleTwoFactorChallenge` sends
+      it back to the login page, before the limit counts it, once the password differs.
 - [x] **Limits missing from the login flows**, found by the audit of #134. Asking for a
       password reset link, trying a reset token, and confirming two-factor had no request
       limit. And a successful login counted towards the login and two-factor code limits
