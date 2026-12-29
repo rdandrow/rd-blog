@@ -49,7 +49,7 @@ Besides primary keys and unique constraints, these remain:
 |---|---|
 | `blog_posts_published_date_index` | published posts, newest first (partial: `is_published`) |
 | `blog_posts_featured_published_index` | featured posts, newest first |
-| `blog_posts_drafts_by_author_index` | an author's posts with `is_published = false`. No app query filters on exactly that: the drafts page also lists scheduled posts, and uses the next index |
+| `blog_posts_drafts_by_author_index` | an author's posts with `is_published = false`. No app query filters on exactly that: the drafts page also lists scheduled posts. A regular admin's can use the next index; a master admin's lists every author's, so it scans the table |
 | `blog_posts_user_drafts_covering_index` | an author's posts by status; the only general `user_id` index on `blog_posts` |
 | `blog_posts_user_published_count_index` | per-author published counts and dashboard joins, as index-only scans |
 | `blog_posts_tags_gin_index` | every tag filter (`tags::jsonb @> ...`) |
