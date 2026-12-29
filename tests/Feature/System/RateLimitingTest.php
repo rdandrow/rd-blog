@@ -102,6 +102,35 @@ describe('Login Rate Limiting', function () {
         $response->assertSessionHasNoErrors();
         $this->assertAuthenticatedAs($user2);
     })->group('rate-limiting', 'login', 'isolation');
+
+    it('starts the count again once someone is logged in', function (bool $twoFactor) {
+        $user = createTestMember([
+            'email' => 'test@example.com',
+            'password' => bcrypt('correct-password'),
+            ...($twoFactor ? [] : ['two_factor_secret' => null, 'two_factor_confirmed_at' => null]),
+        ]);
+        $login = fn (string $password) => $this->post(route('login.store'), [
+            'email' => 'test@example.com',
+            'password' => $password,
+        ]);
+
+        foreach (range(1, 4) as $attempt) {
+            $login('wrong-password')->assertSessionHasErrors('email');
+        }
+        $login('correct-password')->assertSessionHasNoErrors();
+        if ($twoFactor) {
+            // The password alone isn't a login, so the count still stands.
+            $login('wrong-password')->assertTooManyRequests();
+            $this->post(route('two-factor.login.store'), ['recovery_code' => $user->recoveryCodes()[0]]);
+        }
+        $this->assertAuthenticatedAs($user);
+        $this->post(route('logout'));
+
+        foreach (range(1, 5) as $attempt) {
+            $login('wrong-password')->assertSessionHasErrors('email');
+        }
+        $login('wrong-password')->assertTooManyRequests();
+    })->with(['password only' => false, 'with two-factor' => true])->group('rate-limiting', 'login');
 });
 
 describe('Per-user Rate Limits', function () {
@@ -232,6 +261,40 @@ describe('Password Reset Rate Limiting', function () {
         $request()->assertSessionHasNoErrors();
         Notification::assertSentToTimes($user, ResetPassword::class, 2);
     })->group('rate-limiting', 'password-reset');
+
+    it('limits one visitor asking for links or trying tokens, whatever the email', function (string $route, string $other) {
+        $send = fn (string $route) => $this->post(route($route), [
+            'email' => fake()->unique()->safeEmail(),
+            'token' => 'wrong-token',
+            'password' => 'New-Passw0rd!',
+            'password_confirmation' => 'New-Passw0rd!',
+        ]);
+
+        foreach (range(1, 6) as $attempt) {
+            $send($route)->assertSessionHasErrors('email');
+        }
+        $send($route)->assertTooManyRequests();
+        $send($other)->assertSessionHasErrors('email');
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2']);
+        $send($route)->assertSessionHasErrors('email');
+    })->with([
+        'asking for links' => ['password.email', 'password.update'],
+        'trying tokens' => ['password.update', 'password.email'],
+    ])->group('rate-limiting', 'password-reset', 'isolation');
+});
+
+describe('Two-factor Confirmation Rate Limiting', function () {
+    it('limits guesses at the code that turns two-factor on', function () {
+        $this->actingAs(createTestMember(['two_factor_confirmed_at' => null]))
+            ->withSession(['auth.password_confirmed_at' => time()]);
+        $confirm = fn () => $this->post(route('two-factor.confirm'), ['code' => '000000']);
+
+        foreach (range(1, 6) as $attempt) {
+            expect($confirm()->status())->not->toBe(429);
+        }
+        $confirm()->assertTooManyRequests();
+    })->group('rate-limiting', 'two-factor');
 });
 
 describe('Comment Deletion Rate Limiting', function () {

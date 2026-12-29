@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -96,20 +98,37 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by(app(LoginRateLimiter::class)->throttleKeyFor($request));
         });
 
+        // Logging in starts that count again. Fortify clears its own key for this, but the
+        // throttle middleware counts under a hash of the limiter's name and that key.
+        Event::listen(function (Login $event) {
+            RateLimiter::clear(md5('login'.'user:'.$event->user->getAuthIdentifier().'|'.request()->ip()));
+        });
+
         // Per route, so resending the email can't block the link inside it.
         RateLimiter::for('verification', function (Request $request) {
             return Limit::perMinute(6)->by($request->user()?->id.'|'.$request->route()?->getName());
         });
 
-        // Each registration emails an address the visitor typed. Fortify has no
-        // setting for this route's limit, so add it once the routes are loaded.
+        // Each registration emails an address the visitor typed.
         RateLimiter::for('register', function (Request $request) {
             return Limit::perMinute(10)->by($request->ip());
         });
+
+        // Fortify has no setting for these routes' limits, so add them once the routes are
+        // loaded. A numeric limit counts per user, or per IP address for a guest.
         $this->app->booted(function () {
-            collect(Route::getRoutes()->getRoutes())
-                ->first(fn ($route) => $route->getName() === 'register.store')
-                ?->middleware('throttle:register');
+            $limits = [
+                'register.store' => 'register',
+                'password.email' => '6,1,password-email',
+                'password.update' => '6,1,password-reset',
+                'two-factor.confirm' => '6,1,two-factor-enable',
+            ];
+
+            foreach (Route::getRoutes()->getRoutes() as $route) {
+                if (isset($limits[$route->getName()])) {
+                    $route->middleware('throttle:'.$limits[$route->getName()]);
+                }
+            }
         });
     }
 }
