@@ -150,6 +150,8 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     page test's mocked `useForm` must return a `reactive` object, as the real one
     does, and a test that sets a form field and then fires the next event must
     `await flushPromises()` between them, as a browser renders between events.
+  - `pest --filter "<text>"` matches test names, not groups: `--filter "two-factor"` ran 3
+    of that group's 12 tests. Use `--group=<name>` for a group, and read the count.
   - `pest --parallel` (paratest) accepts one path only. To run several files in
     parallel, run `composer test`; repeat a few files without `--parallel`.
   - **`composer test` exits 1 but every test passed:** a PHPUnit warning, which the
