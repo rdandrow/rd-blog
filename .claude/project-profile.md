@@ -365,13 +365,13 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
       The built CSS was byte-identical to `develop`'s with the override. Remove it when
       `npm view @tailwindcss/typography dependencies` allows 6.1.6 or later. Both advisories
       are moderate, so CI's `npm audit --audit-level=high` won't flag them if they come back.
-    - `editorconfig` → `minimatch` `^11.0.8` (the lockfile has `11.0.23`): `editorconfig` 1.x (from the held
+    - `editorconfig` → `minimatch` `^11.0.10` (the lockfile has `11.0.23`): `editorconfig` 1.x (from the held
       `@vue/test-utils` → `js-beautify` 1.14) wants `^9.0.1`, and no 9.x has the fixes for
       GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. Only `js-beautify`'s CLI loads
       `editorconfig`; tests never do. The CLI still applied `.editorconfig` globs with 11.
       Lifting the `@vue/test-utils` pin isn't enough: 2.6 → `js-beautify` 2 → `editorconfig`
       3.0.2 wants `~10.2.4`, still affected. Remove the override only when the resolved
-      `editorconfig`'s `minimatch` range allows 11.0.8 or later (4.x's `~11.0.10` does);
+      `editorconfig`'s `minimatch` range starts at 11.0.10 or later (4.x's `~11.0.10` does), the first version clear of GHSA-3924-r96c-gp9w too;
       CI's `npm audit --audit-level=high` won't flag it if it comes back. Keep the override a
       range, not an exact version: npm dedupes `editorconfig`'s copy into the one
       `node_modules/minimatch` that eslint and typescript-eslint share, so an exact pin
