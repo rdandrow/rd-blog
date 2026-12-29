@@ -102,9 +102,12 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Logging in starts that count again. Fortify clears its own key for this, but the
         // throttle middleware counts under a hash of the limiter's name and that key.
-        // Coming back on a remember-me cookie is a Login too, but proves no password.
+        // Coming back on a remember-me cookie is a Login too, but proves no password. Only then
+        // is the user already set; viaRemember() alone is also true for a cookie that was refused.
         Event::listen(function (Login $event) {
-            if (! Auth::guard($event->guard)->viaRemember()) {
+            $guard = Auth::guard($event->guard);
+
+            if (! ($guard->viaRemember() && $guard->hasUser())) {
                 RateLimiter::clear(md5('login'.'user:'.$event->user->getAuthIdentifier().'|'.request()->ip()));
             }
         });

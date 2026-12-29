@@ -209,6 +209,38 @@ describe('Login Rate Limiting', function () {
         $becomeGuest();
         $login('wrong-password')->assertTooManyRequests();
     })->group('rate-limiting', 'login');
+
+    it('starts the count again for a login over a cookie from before a password change', function () {
+        $user = createTestMember([
+            'password' => bcrypt('old-password'),
+            'two_factor_secret' => null,
+            'two_factor_confirmed_at' => null,
+        ]);
+        $login = fn (string $password) => $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => $password,
+            'remember' => true,
+        ]);
+
+        $cookie = Auth::guard('web')->getRecallerName();
+        $stale = $login('old-password')->getCookie($cookie)->getValue();
+        $user->fresh()->update(['password' => bcrypt('new-password')]);
+        $this->flushSession();
+        Auth::forgetGuards();
+
+        $this->withCookie($cookie, $stale);
+        foreach (range(1, 4) as $attempt) {
+            $login('old-password')->assertSessionHasErrors('email');
+            Auth::forgetGuards();
+        }
+        $login('new-password')->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($user);
+        $this->post(route('logout'));
+        Auth::forgetGuards();
+
+        $login('new-password')->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($user);
+    })->group('rate-limiting', 'login');
 });
 
 describe('Per-user Rate Limits', function () {
