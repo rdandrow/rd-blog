@@ -302,6 +302,11 @@ describe('Password Reset Rate Limiting', function () {
 
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2']);
         $send($route)->assertSessionHasErrors('email');
+
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
+        $send($route)->assertTooManyRequests();
+        $this->travel(61)->seconds();
+        $send($route)->assertSessionHasErrors('email');
     })->with([
         'asking for links' => ['password.email', 'password.update'],
         'trying tokens' => ['password.update', 'password.email'],
@@ -321,6 +326,9 @@ describe('Two-factor Confirmation Rate Limiting', function () {
 
         // The app's own route checks the same secret, so it shares the count.
         $this->post('/two-factor-challenge/confirm', ['code' => '000000'])->assertTooManyRequests();
+
+        $this->travel(61)->seconds();
+        expect($confirm()->status())->not->toBe(429);
     })->group('rate-limiting', 'two-factor');
 });
 
