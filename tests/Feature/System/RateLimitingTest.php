@@ -200,6 +200,25 @@ describe('Login Rate Limiting', function () {
         $this->assertAuthenticatedAs($user);
     })->group('rate-limiting', 'login', 'two-factor');
 
+    it('counts two accounts at one address apart', function () {
+        $attacked = createTestMember(['password' => bcrypt('correct-password')]);
+        $neighbour = createTestMember(['password' => bcrypt('correct-password')]);
+        $password = fn (User $user) => $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);
+
+        $password($attacked);
+        foreach (range(1, 5) as $attempt) {
+            $this->post(route('two-factor.login.store'), ['code' => '000000'])->assertSessionHasErrors('code');
+        }
+        $this->post(route('two-factor.login.store'), ['code' => '000000'])->assertTooManyRequests();
+
+        // Same address: an office or a household behind one router.
+        $this->flushSession();
+        Auth::forgetGuards();
+        $password($neighbour);
+        $this->post(route('two-factor.login.store'), ['recovery_code' => $neighbour->recoveryCodes()[0]]);
+        $this->assertAuthenticatedAs($neighbour);
+    })->group('rate-limiting', 'login', 'two-factor', 'isolation');
+
     it('counts the IPv6 addresses of one network as one address', function () {
         $user = createTestMember(['password' => bcrypt('correct-password')]);
         $password = fn () => $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);

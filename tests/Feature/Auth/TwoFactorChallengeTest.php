@@ -57,7 +57,9 @@ describe('Two-Factor Challenge', function () {
 
         $this->post(route('two-factor.login.store'), ['recovery_code' => $code])
             ->assertRedirect(route('login'))
-            ->assertSessionMissing('login.id');
+            ->assertSessionMissing('login.id')
+            ->assertSessionMissing('login.remember')
+            ->assertSessionMissing('login.password_hash');
         $this->assertGuest();
         expect($user->fresh()->recoveryCodes())->toContain($code);
     })->group('auth', 'two-factor', 'challenge');
@@ -69,6 +71,16 @@ describe('Two-Factor Challenge', function () {
         $user->fresh()->update(['password' => 'new-password-123']);
 
         $this->get(route('two-factor.login'))->assertRedirect(route('login'));
+    })->group('auth', 'two-factor', 'challenge');
+
+    it("ends a half-finished login that doesn't say which password started it", function () {
+        // A session from before the app kept that, or one that was tampered with.
+        $user = createTestMember();
+
+        $this->withSession(['login.id' => $user->id])
+            ->post(route('two-factor.login.store'), ['recovery_code' => $user->recoveryCodes()[0]])
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
     })->group('auth', 'two-factor', 'challenge');
 
     it('ends a half-finished login when the account is deleted', function () {

@@ -49,6 +49,6 @@ class EndStaleTwoFactorChallenge
      */
     public static function fingerprint(User $user): string
     {
-        return hash_hmac('sha256', $user->getAuthPassword(), (string) config('app.key'));
+        return hash_hmac('sha256', $user->getAuthPassword(), config('app.key'));
     }
 }
