@@ -141,7 +141,7 @@ class PublicBlogController extends Controller
                 'likes_count' => $post->likes_count,
                 'user_has_liked' => $user ? ($post->user_has_liked ?? false) : false,
                 'is_following_author' => $isFollowingAuthor,
-                'comments' => $post->comments->map(function ($comment) {
+                'comments' => $post->comments->map(function ($comment) use ($user) {
                     return [
                         'id' => $comment->id,
                         'content' => $comment->content,
@@ -150,7 +150,8 @@ class PublicBlogController extends Controller
                             'id' => $comment->user->id,
                             'name' => $comment->user->name,
                         ],
-                        'replies' => $comment->replies->map(function ($reply) {
+                        'can' => ['delete' => $user?->can('delete', $comment) ?? false],
+                        'replies' => $comment->replies->map(function ($reply) use ($user) {
                             return [
                                 'id' => $reply->id,
                                 'content' => $reply->content,
@@ -159,6 +160,7 @@ class PublicBlogController extends Controller
                                     'id' => $reply->user->id,
                                     'name' => $reply->user->name,
                                 ],
+                                'can' => ['delete' => $user?->can('delete', $reply) ?? false],
                             ];
                         }),
                     ];

@@ -150,6 +150,15 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     page test's mocked `useForm` must return a `reactive` object, as the real one
     does, and a test that sets a form field and then fires the next event must
     `await flushPromises()` between them, as a browser renders between events.
+  - `pest --filter "<text>"` matches test names, not groups: in `RateLimitingTest.php`,
+    `--filter "two-factor"` ran 3 of the 12 tests that file had in that group. Use `--group=<name>` for a group, and read the count.
+  - **Two sessions testing at once share `rd_blog_test` and its worker databases**, and
+    each run migrates them: both fail with "relation already exists" or "does not
+    exist". When another session's worktree is listed (`git worktree list`) or Postgres
+    was already running, give this session its own database:
+    `createdb -O rd_blog_user rd_blog_<name>_test`, then `DB_DATABASE=rd_blog_<name>_test`
+    before every Pest command (`phpunit.xml` doesn't force its own). Drop it and its
+    `_test_N` workers at the end.
   - `pest --parallel` (paratest) accepts one path only. To run several files in
     parallel, run `composer test`; repeat a few files without `--parallel`.
   - **`composer test` exits 1 but every test passed:** a PHPUnit warning, which the
@@ -371,13 +380,13 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
       The built CSS was byte-identical to `develop`'s with the override. Remove it when
       `npm view @tailwindcss/typography dependencies` allows 6.1.6 or later. Both advisories
       are moderate, so CI's `npm audit --audit-level=high` won't flag them if they come back.
-    - `editorconfig` → `minimatch` `^11.0.10` (the lockfile has `11.0.23`): `editorconfig` 1.x (from the held
+    - `editorconfig` → `minimatch` `^11.0.25` (the lockfile has `11.0.27`): `editorconfig` 1.x (from the held
       `@vue/test-utils` → `js-beautify` 1.14) wants `^9.0.1`, and no 9.x has the fixes for
       GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4. Only `js-beautify`'s CLI loads
       `editorconfig`; tests never do. The CLI still applied `.editorconfig` globs with 11.
       Lifting the `@vue/test-utils` pin isn't enough: 2.6 → `js-beautify` 2 → `editorconfig`
       3.0.2 wants `~10.2.4`, still affected. Remove the override only when the resolved
-      `editorconfig`'s `minimatch` range starts at 11.0.10 or later (4.x's `~11.0.10` does), the first version clear of GHSA-3924-r96c-gp9w too;
+      `editorconfig`'s `minimatch` range allows nothing below 11.0.25, the first version clear of GHSA-p9q2-3w37-w9wr and GHSA-3924-r96c-gp9w too (4.x's `~11.0.10` still allows older ones);
       CI's `npm audit --audit-level=high` won't flag it if it comes back. Keep the override a
       range, not an exact version: npm dedupes `editorconfig`'s copy into the one
       `node_modules/minimatch` that eslint and typescript-eslint share, so an exact pin
@@ -431,6 +440,14 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
   - **A flow behind two limits.** Clearing one leaves the other: run the whole flow more times
     than the lowest limit, as a user with two-factor. Found: logins stopped being refused at the
     password step and were refused at the code step instead (#170).
+  - **A surviving mutant called harmless.** When a PR explains one away ("only drops the
+    separator"), build two inputs the mutant would confuse and run them. Found: without the
+    `|` in the two-factor limit's key, user 9001 at 13.0.0.1 and user 90011 at 3.0.0.1 shared
+    a count (#171).
+  - **Text a library passes on with its markup.** A rule about how a text ends may be given
+    more than the text: `markdown-it` hands a bare link over with the `**` that closes bold.
+    Try the rule inside bold, italic, and a list. Found: a quoted link in bold kept the
+    closing quote (#177).
 - **Probes:**
   - **A function in `resources/js/lib`, in plain Node:** a scratch `.mts` outside the repo that
     imports the file by its absolute path runs with `node <file>`. A file that imports through

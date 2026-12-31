@@ -69,7 +69,6 @@ const { isSearchOpen, openSearch, closeSearch } = useSearchState();
                         <PostCard
                             v-for="post in featured_posts"
                             :key="post.id"
-                            v-memo="[post.id, post.title, post.featured_image]"
                             :post="post"
                             featured
                         />
@@ -83,7 +82,6 @@ const { isSearchOpen, openSearch, closeSearch } = useSearchState();
                         <PostCard
                             v-for="post in posts"
                             :key="post.id"
-                            v-memo="[post.id, post.title, post.featured_image]"
                             :post="post"
                         />
                     </div>
@@ -158,7 +156,8 @@ const { isSearchOpen, openSearch, closeSearch } = useSearchState();
         <footer class="border-t border-[#19140035] py-8 dark:border-[#3E3E3A]">
             <div class="mx-auto max-w-7xl px-6 text-center">
                 <p class="text-gray-600 dark:text-gray-300">
-                    © 2025 Blog. Built with Laravel and Vue.js.
+                    © {{ new Date().getFullYear() }} Blog. Built with Laravel
+                    and Vue.js.
                 </p>
             </div>
         </footer>

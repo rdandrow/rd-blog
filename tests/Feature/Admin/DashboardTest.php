@@ -9,6 +9,7 @@
 use App\Models\BlogPost;
 use App\Models\Comment;
 use App\Models\User;
+use App\Services\DashboardMetricsService;
 use Illuminate\Support\Carbon;
 
 describe('Dashboard Access', function () {
@@ -138,5 +139,54 @@ describe('Dashboard Access', function () {
             ->where('meta.available_scopes', ['personal', 'global'])
             ->where('meta.default_scope', 'personal')
             ->where('meta.generated_at', fn ($value) => Carbon::parse($value)->isValid()));
+    })->group('dashboard', 'authenticated');
+});
+
+describe('Dashboard "Updated" time', function () {
+    beforeEach(function () {
+        // phpunit.xml turns the dashboard's cache off.
+        config(['dashboard.cache.enabled' => true]);
+    });
+
+    it('is when the numbers were computed, not when the page was asked for', function () {
+        $admin = User::factory()->admin()->withTwoFactor()->create();
+        $generatedAt = fn () => $this->actingAs($admin)->get(route('dashboard'))->inertiaProps('meta.generated_at');
+
+        $this->travelTo('2026-04-14 16:05:00');
+        expect($generatedAt())->toBe('2026-04-14T16:05:00.000000Z');
+
+        // Still the cached numbers.
+        $this->travel(5)->minutes();
+        expect($generatedAt())->toBe('2026-04-14T16:05:00.000000Z');
+
+        // A new comment throws the cached numbers away.
+        Comment::factory()->create(['blog_post_id' => BlogPost::factory()->create()->id]);
+        app(DashboardMetricsService::class)->invalidateDashboardCache();
+        expect($generatedAt())->toBe('2026-04-14T16:10:00.000000Z');
+    })->group('dashboard', 'authenticated');
+
+    it('is the time of each page when the cache is switched off', function () {
+        config(['dashboard.cache.enabled' => false]);
+        $admin = User::factory()->admin()->withTwoFactor()->create();
+        $generatedAt = fn () => $this->actingAs($admin)->get(route('dashboard'))->inertiaProps('meta.generated_at');
+
+        $this->travelTo('2026-04-14 16:05:00');
+        expect($generatedAt())->toBe('2026-04-14T16:05:00.000000Z');
+
+        $this->travel(5)->minutes();
+        expect($generatedAt())->toBe('2026-04-14T16:10:00.000000Z');
+    })->group('dashboard', 'authenticated');
+
+    it("is the older of a master admin's two sets of numbers", function () {
+        $first = User::factory()->masterAdmin()->withTwoFactor()->create();
+        $second = User::factory()->masterAdmin()->withTwoFactor()->create();
+
+        $this->travelTo('2026-04-14 16:05:00');
+        $this->actingAs($first)->get(route('dashboard'))->assertOk();
+
+        // The second master admin's personal numbers are new; the global ones are the first's.
+        $this->travel(5)->minutes();
+        expect($this->actingAs($second)->get(route('dashboard'))->inertiaProps('meta.generated_at'))
+            ->toBe('2026-04-14T16:05:00.000000Z');
     })->group('dashboard', 'authenticated');
 });

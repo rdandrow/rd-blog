@@ -1,4 +1,4 @@
-// Comments as the post page receives them, and the rules its parts share.
+// Comments as the post page receives them, and the formatting its parts share.
 
 export interface Comment {
     id: number;
@@ -8,26 +8,10 @@ export interface Comment {
         id: number;
         name: string;
     };
+    /** What this visitor may do with the comment, decided by the server (CommentPolicy). */
+    can: { delete: boolean };
     replies?: Comment[];
 }
-
-/**
- * Whether to offer Delete. The server decides for real (CommentController::destroy);
- * this only hides a button that would be refused.
- */
-export const canDeleteComment = (
-    user: { id: number; role: string } | null | undefined,
-    comment: Comment,
-) => {
-    if (!user) return false;
-
-    // User can delete their own comments, or admins can delete any comment
-    return (
-        comment.user.id === user.id ||
-        user.role === 'admin' ||
-        user.role === 'master_admin'
-    );
-};
 
 export const formatCommentDate = (dateString: string): string => {
     const date = new Date(dateString);

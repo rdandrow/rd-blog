@@ -2,45 +2,42 @@
 import { formatDate } from '@/composables/useBlogUtils';
 import type { BlogPost } from '@/types';
 import { Link } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
 
-// The card the home page and /blog list posts with. The two pages differ in two
-// small ways that predate this component, kept as props so that sharing it changes
-// nothing: see `plainLink` and `darkBadge`.
-defineProps<{
+// The card the home page and /blog list posts with.
+const props = defineProps<{
     post: BlogPost;
     /** The large card with a "Featured" badge. Recent cards are smaller and show tags. */
     featured?: boolean;
-    /** /blog links with a plain <a> (a full page load); the home page with Inertia. */
-    plainLink?: boolean;
-    /** /blog gives the badge dark-mode colors; the home page doesn't. */
-    darkBadge?: boolean;
 }>();
 
-const hideImage = ($event: Event) =>
-    (($event.target as HTMLElement).style.display = 'none');
+// The image that failed to load, so that a post given a new one tries again.
+const failedImage = ref<string | null>(null);
+
+const showImage = computed(
+    () =>
+        !!props.post.featured_image &&
+        props.post.featured_image !== failedImage.value,
+);
 </script>
 
 <template>
     <article class="group cursor-pointer">
-        <component
-            :is="plainLink ? 'a' : Link"
-            :href="`/blog/${post.slug}`"
-            class="block"
-        >
+        <Link :href="`/blog/${post.slug}`" class="block">
             <div
                 class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
             >
                 <div class="relative aspect-video overflow-hidden">
                     <img
-                        v-if="post.featured_image"
-                        :src="post.featured_image"
+                        v-if="showImage"
+                        :src="post.featured_image!"
                         :alt="post.title"
                         class="h-full w-full object-cover transition-transform group-hover:scale-105"
                         loading="lazy"
-                        @error="hideImage"
+                        @error="failedImage = post.featured_image"
                     />
                     <div
-                        v-if="!post.featured_image"
+                        v-else
                         class="flex h-full w-full items-center justify-center bg-gradient-to-br"
                         :class="
                             featured
@@ -68,12 +65,7 @@ const hideImage = ($event: Event) =>
                 <div v-if="featured" class="p-6">
                     <div class="mb-3 flex items-center gap-2">
                         <span
-                            class="rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800"
-                            :class="
-                                darkBadge
-                                    ? 'dark:bg-blue-900 dark:text-blue-200'
-                                    : ''
-                            "
+                            class="rounded-full bg-blue-100 px-2 py-1 text-xs font-medium text-blue-800 dark:bg-blue-900 dark:text-blue-200"
                         >
                             Featured
                         </span>
@@ -134,6 +126,6 @@ const hideImage = ($event: Event) =>
                     </div>
                 </div>
             </div>
-        </component>
+        </Link>
     </article>
 </template>

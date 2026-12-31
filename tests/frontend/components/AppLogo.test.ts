@@ -1,6 +1,10 @@
 import AppLogo from '@/components/AppLogo.vue';
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@inertiajs/vue3', () => ({
+    usePage: () => ({ props: { name: 'RD Blog' } }),
+}));
 
 describe('AppLogo', () => {
     describe('rendering', () => {
@@ -10,10 +14,10 @@ describe('AppLogo', () => {
             expect(wrapper.find('svg').exists()).toBe(true);
         });
 
-        it('should render company name', () => {
+        it("shows the app's configured name", () => {
             const wrapper = mount(AppLogo);
 
-            expect(wrapper.text()).toContain('Laravel Starter Kit');
+            expect(wrapper.text()).toBe('RD Blog');
         });
 
         it('should have correct container styling', () => {
@@ -49,7 +53,7 @@ describe('AppLogo', () => {
             const html = wrapper.html();
 
             const svgIndex = html.indexOf('<svg');
-            const textIndex = html.indexOf('Laravel Starter Kit');
+            const textIndex = html.indexOf('RD Blog');
 
             expect(svgIndex).toBeLessThan(textIndex);
         });
@@ -69,7 +73,7 @@ describe('AppLogo', () => {
         it('should render text content for screen readers', () => {
             const wrapper = mount(AppLogo);
 
-            expect(wrapper.text()).toContain('Laravel Starter Kit');
+            expect(wrapper.text()).toContain('RD Blog');
         });
     });
 });

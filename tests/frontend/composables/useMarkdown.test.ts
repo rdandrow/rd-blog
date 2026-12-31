@@ -88,12 +88,58 @@ describe('useMarkdown', () => {
             ['He said “see https://example.com/a.”', '.”'],
             ['“https://example.com/a,” he said', ',” he said'],
             ['“Is it https://example.com/a?”', '?”'],
+            ['“Look: https://example.com/a!”', '!”'],
+            ['“https://example.com/a;” then', ';” then'],
             ['(见 https://example.com/a。)', '。)'],
+            ['“https://example.com/a”: a quote', '”: a quote'],
+            ['See https://example.com/a: it says', ': it says'],
         ])(
             'should leave the sentence mark inside a quote out of the link in %s',
             (text, after) => {
                 expect(markdown.render(text)).toContain(
                     `<a href="https://example.com/a">https://example.com/a</a>${after}</p>`,
+                );
+            },
+        );
+
+        // markdown-it passes the emphasis marks along with the address, and drops them
+        // only after this rule has looked at its end.
+        it.each([
+            ['**“https://example.com/a”**', '<strong>“', '”</strong>'],
+            ['*“https://example.com/a”*', '<em>“', '”</em>'],
+            ['“**https://example.com/a**”', '“<strong>', '</strong>”'],
+            ['**见 https://example.com/a。**', '<strong>见 ', '。</strong>'],
+            ['**（https://example.com/a）**', '<strong>（', '）</strong>'],
+            ['**“https://example.com/a.”**', '<strong>“', '.”</strong>'],
+        ])(
+            'should leave closing punctuation out of the link in %s',
+            (text, before, after) => {
+                expect(markdown.render(text)).toBe(
+                    `<p>${before}<a href="https://example.com/a">https://example.com/a</a>${after}</p>\n`,
+                );
+            },
+        );
+
+        // Each mark and each pair the rule lists.
+        it.each([...'…。、，！？；：'])(
+            'should leave %s at the end of an address out of the link',
+            (mark) => {
+                expect(
+                    markdown.render(`https://example.com/a${mark}`),
+                ).toContain(`>https://example.com/a</a>${mark}</p>`);
+            },
+        );
+
+        it.each(['“”', '‘’', '「」', '『』', '【】', '《》', '〈〉', '（）'])(
+            'should tell a pair of %s in the address from one around it',
+            ([open, close]) => {
+                const inside = `https://example.com/${open}a${close}`;
+
+                expect(markdown.render(inside)).toContain(`>${inside}</a></p>`);
+                expect(
+                    markdown.render(`${open}https://example.com/a${close}`),
+                ).toContain(
+                    `<p>${open}<a href="https://example.com/a">https://example.com/a</a>${close}</p>`,
                 );
             },
         );

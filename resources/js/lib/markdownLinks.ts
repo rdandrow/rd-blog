@@ -1,15 +1,14 @@
 import LinkifyIt, { type Match } from 'linkify-it';
 
-/**
- * Finds bare links in post text, using linkify-it 5 in place of the version 6 that
- * markdown-it 15 brings. Version 6 makes `vue@3.5.1` an email link, cuts a URL at an en
- * dash or a curly apostrophe, and skips `example.com:8080`. No option changes that.
- */
 // What linkify-it takes as the end of a path and a reader takes as the sentence's:
 // “https://example.com/a” would link to an address ending in the quote.
 
-/** Sentence marks. linkify-it drops the ASCII ones itself, but not before a quote. */
-const MARKS = new Set('…。、，！？；：.,;!?');
+/**
+ * Sentence marks. linkify-it drops the ASCII ones itself, except `:`, but none of them
+ * before a quote. `*` is the end of emphasis: markdown-it passes it along with the
+ * address (`**“https://example.com/a”**`) and drops it later, too late to see the quote.
+ */
+const MARKS = new Set('…。、，！？；：.,;!?:*');
 
 /** Closing quotes and brackets, each with the opener that makes it part of the address. */
 const CLOSERS = new Map([
@@ -75,6 +74,11 @@ const withoutClosing = (match: Match): Match => {
     return match;
 };
 
+/**
+ * Finds bare links in post text, using linkify-it 5 in place of the version 6 that
+ * markdown-it 15 brings. Version 6 makes `vue@3.5.1` an email link, cuts a URL at an en
+ * dash or a curly apostrophe, and skips `example.com:8080`. No option changes that.
+ */
 export class MarkdownLinks extends LinkifyIt {
     // markdown-it 15 calls this on a whole paragraph before its emphasis is parsed, where
     // the strict check misses `_https://example.com_`. markdown-it 14 used the loose one.

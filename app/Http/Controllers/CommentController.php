@@ -24,6 +24,9 @@ class CommentController extends Controller
         $validated = $request->validate([
             'content' => ['required', 'string', 'max:1000'],
             'parent_id' => ['nullable', 'exists:comments,id'],
+        ], [
+            // The reader sees this: the comment can go while they type a reply to it.
+            'parent_id.exists' => 'The comment you replied to has been deleted.',
         ]);
 
         // If parent_id is provided, verify it belongs to the same blog post
@@ -51,10 +54,7 @@ class CommentController extends Controller
      */
     public function destroy(Comment $comment): RedirectResponse
     {
-        // Only allow user to delete their own comments or admins can delete any
-        if ($comment->user_id !== auth()->id() && ! auth()->user()->isAdmin()) {
-            abort(403);
-        }
+        $this->authorize('delete', $comment);
 
         $comment->delete();
 

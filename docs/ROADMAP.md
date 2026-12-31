@@ -112,8 +112,31 @@ Each finding lists the phase that fixes it.
       neither. Password reset and invitation links are built from the request's Host
       header, so a server that accepts any host can be made to email links to another
       site. Behind a proxy or CDN, the per-IP limits (registration, invitations, login,
-      password reset) would count every visitor as one. Set `trustHosts()` and
-      `trustProxies()` once the hosting is known. → before deploying
+      two-factor codes at login, password reset) would count every visitor as one. Set `trustHosts()` and
+      `trustProxies()` once the hosting is known. If the host turns IPv4 visitors into
+      IPv6 addresses under a prefix of its own (NAT64 other than `64:ff9b::/96`), add
+      that prefix to `network()` in `FortifyServiceProvider`, or they all count as one
+      address for two-factor codes. → before deploying
+- [x] **Someone with an account's password could keep its owner from logging in**,
+      listed as a follow-up by the audit of #170. The limit on two-factor codes at login
+      counted per account alone, so wrong codes from any address used up the owner's
+      attempts too. → done: 5 a minute per account and IP address, and 10 a minute per
+      account from all addresses together (about a 4% chance a day that nonstop guessing
+      finds a code). An IPv6 /64 counts as one address. Several addresses or networks
+      together can still use up the account's 10.
+- [ ] **The other per-IP limits count each IPv6 address on its own**, found by the review
+      of the fix above. A connection has a whole /64 to choose from, so changing address
+      gets around the limits on login passwords (which have no per-account count),
+      registration, invitation links, and password resets. The two-factor limit's
+      `network()` in `FortifyServiceProvider` already groups a /64; share it with those
+      keys (the `Login` listener clears the login key, so change both together). Wider
+      allocations (a /56 or /48, or a dual-stack line's IPv4 address as well) still count
+      as several addresses everywhere. → before deploying
+- [x] **Changing the password didn't end a login that was waiting for its code.** Fortify
+      looks that login up by the session's `login.id` alone, so the old password kept
+      working there, and kept using up the account's attempts. → done: the session
+      remembers which password started the login, and `EndStaleTwoFactorChallenge` sends
+      it back to the login page, before the limit counts it, once the password differs.
 - [x] **Limits missing from the login flows**, found by the audit of #134. Asking for a
       password reset link, trying a reset token, and confirming two-factor had no request
       limit. And a successful login counted towards the login and two-factor code limits
@@ -298,7 +321,7 @@ Each finding lists the phase that fixes it.
       macOS accent keys), and writes the old text back when composition ends, so the
       mark returns and the status still says the image was uploaded. Not run: reasoned
       from Vue's `v-model` by `/code-review` of the upload mark. → Phase 4
-- [ ] **Dashboard details found in review** (`/code-review` of the dashboard split;
+- [x] **Dashboard details found in review** (`/code-review` of the dashboard split;
       all older than it). "Updated:" shows when the page was requested, not when the
       numbers were computed: `DashboardController` sends `now()` while the metrics
       come from a 10-minute cache. The peak-day count is the one number printed
@@ -313,27 +336,32 @@ Each finding lists the phase that fixes it.
       Top Posts chart ("Twenty characters ab😀 tail" becomes
       "Twenty characters ab�…"): `shortenLabel` cuts UTF-16 code units, not
       characters. Found by the audit of #131.
-      → Phase 4
-- [ ] **A post card whose image fails to load shows a blank box.** In `PostCard.vue`
+      → done: "Updated" is when the numbers were computed (the oldest, when both scopes are
+      sent); the peak-day count has separators; an invitation expires at exactly 48
+      hours everywhere; Global without global numbers shows as Personal; chart labels
+      are cut between characters.
+- [x] **A post card whose image fails to load shows a blank box.** In `PostCard.vue`
       (on `/blog` and the home page), the `<img>`'s `@error` handler hides the image, but the
       placeholder is `v-if="!post.featured_image"`, so it only shows when the post
       has no image at all. The seeded Unsplash image that no longer loads shows
       this on `/blog` today. Show the placeholder when the image errors too. Found
-      by the code review of the prune-leftovers PR. → Phase 4
-- [ ] **The home page and `/blog` show the same post card two ways.** Found when the
+      by the code review of the prune-leftovers PR. → done: the placeholder shows, and
+      a post given a new image tries again.
+- [x] **The home page and `/blog` show the same post card two ways.** Found when the
       two copies became one `PostCard`, which keeps both as props (`plainLink`,
       `darkBadge`) so the split changed nothing. `/blog` links each card with a
       plain `<a>`, a full page load, where the home page uses an Inertia link. And
       the home page's "Featured" badge has no dark-mode colors. Pick one of each and
-      delete the props. → Phase 4
-- [ ] **Deleting a comment is authorized in the controller, not a policy.**
+      delete the props. → done: an Inertia link and a dark-mode badge on both; the
+      props are gone.
+- [x] **Deleting a comment is authorized in the controller, not a policy.**
       `CommentController::destroy` compares the user to the comment's author and
       checks `isAdmin()` inline, against the rule that authorization belongs in
       policies; there is no `CommentPolicy`. The post page repeats the rule to decide
       where to show Delete (`resources/js/lib/comments.ts`). Add the policy, and send
       a `can.delete` flag per comment instead of deciding in the browser. Found while
-      splitting `BlogPost.vue`. → Phase 4
-- [ ] **Post page details found in review** (`/code-review` of the public-page split;
+      splitting `BlogPost.vue`. → done: `CommentPolicy`, and a `can.delete` flag on each comment and reply.
+- [x] **Post page details found in review** (`/code-review` of the public-page split;
       all older than it). A comment or reply the server rejects fails silently:
       nothing renders the form's errors, so a reply to a comment deleted meanwhile
       just doesn't appear. A double-click on the like button likes and then unlikes
@@ -341,15 +369,19 @@ Each finding lists the phase that fixes it.
       top-level comments only, while the dashboard counts replies too: decide which
       the heading should show. A comment avatar shows `user.name.charAt(0)`, so a
       name that starts with an emoji ("😀 Emoji Fan") shows half of it, as the
-      dashboard's chart labels do (found by the audit of #132). → Phase 4
+      dashboard's chart labels do (found by the audit of #132). → done: the
+      server's reason shows under the comment or reply box, or above the list when the
+      comment replied to is gone; the like button takes no second click until its request
+      is answered (and keeps keyboard focus); the heading counts replies too (decided); initials are whole
+      characters everywhere an avatar shows one.
 - [x] **Bare links in posts take in closing punctuation** (`/code-review` of the
       `markdown-it` 15 upgrade; the same on version 14). A URL with a path that ends at a
       curly quote, `…`, or `。` includes that character, so “https://example.com/a” links to
       a wrong address. Trim it in `lib/markdownLinks.ts`. Also there: thousands of URLs with
       an unclosed bracket and no spaces take about a second to render. Only someone who can
       write posts could cause that. → done for the punctuation: sentence marks
-      (`…`, the CJK ones, and an ASCII one before a closing quote) are left out of the
-      link, and so is a closing quote or bracket that closes nothing in the address. An
+      (`…`, `:`, the CJK ones, and an ASCII one before a closing quote) are left out of the
+      link, inside bold and italic text too, and so is a closing quote or bracket that closes nothing in the address. An
       address that really ends in such a mark has to be written in angle brackets.
 - [ ] **A post of bare links with an unclosed bracket renders slowly.** From the item
       above. About 2,000 copies of `https://example.com/[a,` (the 50,000-character limit)
@@ -357,17 +389,32 @@ Each finding lists the phase that fixes it.
       with the square of the count. Only someone who can write posts could cause it.
       Fixing it means changing or replacing the library's pattern: decide whether it is
       worth it. → Phase 4
-- [ ] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
+- [ ] **A link to a page that fails opens Inertia's error dialog, not an error page.**
+      The app handles no Inertia error: `withExceptions` in `bootstrap/app.php` is empty
+      and nothing listens for `httpException`, so a 404, 500, or 503 answer to an
+      Inertia visit shows Laravel's HTML in a dialog over the page the reader was on.
+      A post card clicked after its post was unpublished does this, on `/blog` too now
+      that its cards are Inertia links. Decide what an error should look like (an
+      Inertia error page, or a full page load), then build it. Found by `/code-review`
+      of the post card changes. → Phase 4
+- [ ] **A post opened from a list scrolls up into place.** `app.css` sets
+      `scroll-behavior: smooth` on `html`, and Inertia's scroll to the top of a new page
+      follows it: a post opened from far down the list shows its middle first, then
+      scrolls up for up to a second (seen in Chromium). The home page did this before; `/blog` does since
+      its cards are Inertia links. Decide whether to drop smooth scrolling or keep it for
+      links within a page. Found by the audit of #175. → Phase 4
+- [x] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
       have `v-memo="[post.id, post.title, post.featured_image]"`, so a card doesn't
       re-render when only its excerpt, tags, date, or reading time change while the
       page stays mounted (a partial reload, for example). Drop the `v-memo` (a page
       has a few dozen cards at most), or list every field the card shows. Found by
-      `/code-review` of the public-page split. → Phase 4
-- [ ] **The invitation cleanup reports negative hours.** `CleanupExpiredInvitations` calls
+      `/code-review` of the public-page split. → done: the `v-memo` is dropped.
+- [x] **The invitation cleanup reports negative hours.** `CleanupExpiredInvitations` calls
       `$now->diffInHours($sentAt)`, which is signed in Carbon 3, so its dry run prints a
       time like "Expired -48.0h ago" and its log's `expired_hours_ago` is negative. Swap
       the two dates and round. No test reads either value. Found by the audit of
-      #142. → Phase 4
+      #142. → done: whole hours since the invitation expired (48 hours after it was sent), which
+      is what "Expired Nh ago" says.
 - [x] **No test covers a chosen image's preview.** With `imagePreview.value = preview`
       removed from `useImageValidation`, every Vitest test still passes, though the post
       form would no longer show the picked image. Found by the same audit. → done: a test reads a
@@ -459,12 +506,18 @@ Each finding lists the phase that fixes it.
       whether `BlogSimple` should take the name. → done: deleted, with the four
       components only they used (`BlogHero`, `BlogFeatured`, `BlogGrid`,
       `BlogCard`), and `BlogSimple` is now `Blog`.
-- [ ] **Starter-kit leftovers in the admin UI** (found with `browser-check`):
+- [x] **Starter-kit leftovers in the admin UI** (found with `browser-check`):
       `AppLogo.vue` says "Laravel Starter Kit", and the sidebar footer links go to
       the laravel/vue-starter-kit repo and its docs (`AppSidebar.vue`
-      `footerNavItems`). `Welcome.vue` hardcodes "© 2025". → Phase 4
-- [ ] **The guest header is cramped at phone width** (390 px): "All Posts" and
-      "Log in" wrap onto two lines (`browser-check` phone screenshots of `/`). → Phase 4
+      `footerNavItems`). `Welcome.vue` hardcodes "© 2025". → done: the logo shows `APP_NAME`
+      (still "Laravel" in `.env.example`: set it), the two footer links and `NavFooter`
+      are removed, and the year is the current one. The kit's other layout, which nothing
+      used and which had the same links, is deleted (`AppHeaderLayout`, `AppHeader`, and
+      `ui/navigation-menu`).
+- [x] **The guest header is cramped at phone width** (390 px): "All Posts" and
+      "Log in" wrap onto two lines (`browser-check` phone screenshots of `/`). → done:
+      smaller gaps and padding below `sm`, no label wraps, and an admin's buttons take a
+      second row when they don't fit (measured at 390, 375, 360, and 320 px).
 - [x] **The CSS build depends on local cache.** `resources/css/app.css` has
       `@source '../../storage/framework/views/*.php'`, so Tailwind scans whatever
       compiled Blade views happen to exist, including Laravel's exception pages
