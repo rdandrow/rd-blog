@@ -25,7 +25,8 @@ export const UPLOAD_MARKER_START = '![Uploading ';
 /**
  * The mark that holds an image's place in the text while it uploads. It is an image
  * with no address, so a preview shows its text. Names repeat (screenshots are often all
- * "image.png"), so a mark in `text` or `used` before gets a number: none is used twice.
+ * "image.png"), so a mark in `text`, whole or damaged, or `used` before gets a number: none is used
+ * twice.
  */
 export const uploadMarker = (
     fileName: string,
@@ -36,7 +37,12 @@ export const uploadMarker = (
         `${UPLOAD_MARKER_START}${fileName}${count > 1 ? ` (${count})` : ''}…]()`;
 
     let count = 1;
-    while (text.includes(marker(count)) || used.has(marker(count))) count++;
+    while (
+        text.includes(uploadMarkerLabel(marker(count))) ||
+        used.has(marker(count))
+    ) {
+        count++;
+    }
 
     return marker(count);
 };

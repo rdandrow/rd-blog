@@ -511,6 +511,7 @@ describe('MarkdownEditor image upload, edge cases', () => {
 
         expect(lastEmitted(w)).toBe('ab');
         expect(w.text()).toContain('Error: Too big.');
+        expect(w.text()).not.toContain('still in the text');
     });
 
     it('says the image has nowhere to go when its mark was damaged', async () => {
@@ -785,6 +786,170 @@ describe('MarkdownEditor image upload, edge cases', () => {
 
         expect(w.text()).toContain('Error: Too big.');
         expect(w.text()).not.toContain('still in the text');
+    });
+
+    it('replaces a selection that held the mark of an image that arrived since', async () => {
+        const first = slowUpload();
+        const w = mountEditor('hello');
+        select(w, 0, 5);
+        await paste(w, png('image.png'));
+        select(w, 0, textarea(w).value.length);
+        const second = slowUpload();
+        await paste(w, png('image.png'));
+
+        await first.succeed('/storage/first.png');
+        await second.succeed('/storage/second.png');
+
+        expect(lastEmitted(w)).toBe('![image](/storage/second.png)');
+    });
+
+    it('removes no text the author did not select when the mark was copied', async () => {
+        const upload = slowUpload();
+        const w = mountEditor('keep this text');
+        select(w, 5, 9);
+        await paste(w, png('late.png'));
+        const mark = '![Uploading late.png…]()';
+        await w
+            .find('textarea')
+            .setValue(`keep this${mark} text, see this${mark}`);
+
+        await upload.succeed('/storage/late.png');
+
+        const image = '![late](/storage/late.png)';
+        expect(lastEmitted(w)).toBe(`keep this${image} text, see this${image}`);
+    });
+
+    it('removes no text before a mark pasted back after its image arrived', async () => {
+        const upload = slowUpload();
+        const w = mountEditor('keep this text');
+        select(w, 5, 9);
+        await paste(w, png('late.png'));
+        await w.find('textarea').setValue('keep this text');
+        await upload.succeed('/storage/late.png');
+
+        await w
+            .find('textarea')
+            .setValue('see this![Uploading late.png…]() text');
+        await flushPromises();
+
+        expect(lastEmitted(w)).toBe('see this![late](/storage/late.png) text');
+    });
+
+    it.each([
+        '![Uploading old.png…]()',
+        '![Uploading late.png…](',
+        '![Uploading a file](/a.png)',
+    ])(
+        'takes a deleted mark as called off beside %s from before',
+        async (old) => {
+            const upload = slowUpload();
+            const w = mountEditor(old);
+            select(w, old.length);
+            await paste(w, png('late.png'));
+
+            await w.find('textarea').setValue(old);
+            await upload.succeed('/storage/late.png');
+
+            expect(lastEmitted(w)).toBe(old);
+            expect(w.text()).not.toContain('Error');
+        },
+    );
+
+    it('keeps the caret after the mark when the window gets the focus later', async () => {
+        slowUpload();
+        const w = mountEditor('one two');
+        await nextTick();
+        select(w, 0, 3);
+        const el = textarea(w);
+        el.blur();
+        // A drop from another window: the field is active, but told so only later.
+        const quiet = (event: Event) => event.stopImmediatePropagation();
+        window.addEventListener('focus', quiet, true);
+        await paste(w, png('late.png'));
+        await flushPromises();
+        window.removeEventListener('focus', quiet, true);
+        expect(document.activeElement).toBe(el);
+
+        el.dispatchEvent(new FocusEvent('focus'));
+
+        expect(el.selectionStart).toBe('one![Uploading late.png…]()'.length);
+        expect(el.selectionEnd).toBe(el.selectionStart);
+    });
+
+    describe('beside what an earlier upload left in the text', () => {
+        // Pastes b.png after `before`, then deletes its mark; the image is called off.
+        const pasteAndDelete = async (w: VueWrapper) => {
+            const before = textarea(w).value;
+            const upload = slowUpload();
+            select(w, before.length);
+            await paste(w, png('b.png'));
+            await w.find('textarea').setValue(before);
+            await upload.succeed('/storage/b.png');
+        };
+
+        it.each([
+            [
+                'arrived',
+                (u: ReturnType<typeof slowUpload>) => u.succeed('/a.png'),
+            ],
+            [
+                'was refused',
+                (u: ReturnType<typeof slowUpload>) => u.fail('Too big.'),
+            ],
+        ])(
+            'takes a deleted mark as called off when a damaged one %s meanwhile',
+            async (_how, answer) => {
+                vi.spyOn(console, 'error').mockImplementation(() => {});
+                const first = slowUpload();
+                const w = mountEditor('');
+                select(w, 0);
+                await paste(w, png('a.png'));
+                const second = slowUpload();
+                await paste(w, png('b.png'));
+                await w.find('textarea').setValue('![Uploading aa.png…]()');
+                await answer(first);
+                expect(w.text()).toContain('Error');
+
+                await second.succeed('/storage/b.png');
+
+                expect(w.text()).not.toContain('b.png was uploaded, but');
+            },
+        );
+
+        it('still reports a damaged mark when another image is pasted after it', async () => {
+            const first = slowUpload();
+            const w = mountEditor('');
+            select(w, 0);
+            await paste(w, png('a.png'));
+            await w.find('textarea').setValue('![Uploading aa.png…]()');
+            slowUpload();
+            await paste(w, png('b.png'));
+
+            await first.succeed('/storage/a.png');
+
+            expect(w.text()).toContain('a.png was uploaded, but its mark');
+        });
+
+        it('does not take an image named like a mark for a damaged one', async () => {
+            const first = slowUpload();
+            const w = mountEditor('');
+            select(w, 0);
+            await paste(w, png('Uploading a.png'));
+            const second = slowUpload();
+            await paste(w, png('c.png'));
+            await first.succeed('/storage/a.png');
+            await w.find('textarea').setValue('![Uploading a](/storage/a.png)');
+
+            await second.succeed('/storage/c.png');
+
+            expect(w.text()).not.toContain('its mark was changed');
+        });
+
+        it('says nothing for one pasted and deleted after it', async () => {
+            const w = mountEditor('![Uploading old.png…]()');
+            await pasteAndDelete(w);
+            expect(w.text()).not.toContain('Error');
+        });
     });
 
     it('never uses a mark twice', async () => {

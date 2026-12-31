@@ -6,7 +6,7 @@ import { nextTick, watch, type Ref } from 'vue';
  * outside (an uploaded image taking its mark's place), which would otherwise leave
  * the caret at the end. Typing isn't that: the textarea has the text already.
  *
- * Returns the author's selection, which the textarea itself doesn't have while the
+ * `selection` is the author's selection, which the textarea itself doesn't have while the
  * focus is elsewhere (on the toolbar): some browsers move focus to a field whose
  * selection is set, so it is set when the focus comes back.
  */
@@ -54,5 +54,12 @@ export const useKeptCaret = (
         { flush: 'sync' },
     );
 
-    return selection;
+    /** Puts the caret where an edit wants it, instead of where the author had it. */
+    const select = (start: number, end: number) => {
+        kept = null;
+        textarea.value?.focus();
+        textarea.value?.setSelectionRange(start, end);
+    };
+
+    return { selection, select };
 };

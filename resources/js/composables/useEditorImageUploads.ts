@@ -55,7 +55,8 @@ export const useEditorImageUploads = (
 ): EditorImageUploads => {
     const status = ref('');
     // Every mark this editor has made. `answer` is what takes its place: the image, or
-    // nothing after a refusal; null while the upload is on its way.
+    // nothing after a refusal; null while the upload is on its way. `replaces` is the
+    // selected text before it, which the image replaces too.
     const marks = reactive(
         new Map<string, { answer: string | null; replaces: string }>(),
     );
@@ -75,10 +76,8 @@ export const useEditorImageUploads = (
 
     /** The text with each answered mark, and every copy of it, replaced. */
     const withAnswers = (value: string) => {
-        for (const [marker, { answer, replaces }] of marks) {
-            if (answer === null || !value.includes(marker)) continue;
-            if (answer) value = value.split(replaces + marker).join(answer);
-            value = value.split(marker).join(answer);
+        for (const [marker, { answer }] of marks) {
+            if (answer !== null) value = value.split(marker).join(answer);
         }
 
         return value;
@@ -96,25 +95,47 @@ export const useEditorImageUploads = (
         { flush: 'post' },
     );
 
-    /** Whether part of a mark is left in the text, besides the whole ones. */
-    const hasDamagedMark = (value: string) => {
-        for (const marker of marks.keys()) value = value.split(marker).join('');
+    /** How many damaged marks, or texts that look like one, are in the text. */
+    const strayMarks = () => {
+        let rest = text.value;
+        for (const [marker, { answer }] of marks) {
+            rest = rest.split(marker).join('');
+            if (answer) rest = rest.split(answer).join('');
+        }
 
-        return (
-            value.includes(UPLOAD_MARKER_START) ||
-            [...marks.keys()].some((marker) =>
-                value.includes(uploadMarkerLabel(marker)),
-            )
-        );
+        return rest.split(UPLOAD_MARKER_START).length - 1;
     };
+    // Those that no upload on its way left there, such as one saved in the post before.
+    const knownStrays = ref(0);
+
+    /** Whether part of an unanswered mark is left, when the mark itself is not. */
+    const isDamaged = (marker: string) =>
+        !text.value.includes(marker) &&
+        (text.value.includes(uploadMarkerLabel(marker)) ||
+            strayMarks() > knownStrays.value);
 
     /** Puts the answer in the mark's place. False when the mark isn't in the text. */
-    const answerMark = (marker: string, answer: string, replaces: string) => {
-        marks.set(marker, { answer, replaces });
-        if (!text.value.includes(marker)) return false;
-        text.value = withAnswers(text.value);
+    const answerMark = (marker: string, answer: string) => {
+        const mark = marks.get(marker)!;
+        // The selected text goes only from where it was selected. With a copy of the
+        // mark in the text that can't be told, so then it stays.
+        const settle = (value: string) => {
+            if (answer && value.split(marker).length === 2) {
+                value = value.replace(mark.replaces + marker, () => answer);
+            }
 
-        return true;
+            return withAnswers(value);
+        };
+        const found = text.value.includes(marker);
+        mark.answer = answer;
+        if (found) text.value = settle(text.value);
+        // A later image may have been pasted over this one's mark.
+        for (const other of pending.value) {
+            const later = marks.get(other)!;
+            later.replaces = settle(later.replaces);
+        }
+
+        return found;
     };
 
     const upload: EditorImageUploads['upload'] = async (file, insert) => {
@@ -126,17 +147,22 @@ export const useEditorImageUploads = (
         }
 
         const marker = uploadMarker(file.name, text.value, marks);
+        if (pending.value.length === 0) knownStrays.value = strayMarks();
         marks.set(marker, { answer: null, replaces: '' });
         status.value = `Uploading ${file.name}...`;
         clearTimeout(statusTimer);
         // Not awaited before the upload starts: the mark goes in while the file is sent.
-        const inserting = insert(marker);
+        const inserting = insert(marker).then((replaces) => {
+            marks.get(marker)!.replaces = replaces;
+        });
         try {
             const url = await uploadEditorImage(file);
-            const replaces = await inserting;
-            if (answerMark(marker, imageMarkdown(file.name, url), replaces)) {
+            await inserting;
+            const damaged = isDamaged(marker);
+            if (answerMark(marker, imageMarkdown(file.name, url))) {
                 showStatus('Image uploaded successfully!', 2000);
-            } else if (hasDamagedMark(text.value)) {
+            } else if (damaged) {
+                knownStrays.value++;
                 showStatus(
                     `Error: ${file.name} was uploaded, but its mark was changed. Paste it again.`,
                     5000,
@@ -148,11 +174,12 @@ export const useEditorImageUploads = (
             }
         } catch (error) {
             console.error('Image upload error:', error);
-            await inserting.catch(() => '');
+            await inserting.catch(() => {});
+            const left = isDamaged(marker);
+            answerMark(marker, '');
+            if (left) knownStrays.value++;
             const reason =
                 error instanceof Error ? error.message : 'Upload failed';
-            const left =
-                !answerMark(marker, '', '') && hasDamagedMark(text.value);
             showStatus(
                 left
                     ? `Error: ${reason} Part of its mark is still in the text: delete it.`
@@ -165,10 +192,10 @@ export const useEditorImageUploads = (
     return {
         status,
         uploading: computed(() => pending.value.length > 0),
-        holdsSave: computed(
-            () =>
-                pending.value.some((marker) => text.value.includes(marker)) ||
-                (pending.value.length > 0 && hasDamagedMark(text.value)),
+        holdsSave: computed(() =>
+            pending.value.some(
+                (marker) => text.value.includes(marker) || isDamaged(marker),
+            ),
         ),
         upload,
     };

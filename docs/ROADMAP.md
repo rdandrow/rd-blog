@@ -324,6 +324,11 @@ Each finding lists the phase that fixes it.
       mark returns and the status still says the image was uploaded. Found by
       `/code-review` of the upload mark. → done: a mark that comes back after its answer is
       replaced again. Checked in Chromium with a composition too.
+- [x] **Editor edits land in the wrong place in a post stored with `\r\n`.** A post saved
+      with an image file goes as multipart, which stores `\r\n`, but a textarea counts a
+      line end as one character: before any typing, Bold on a word in the third line made
+      `b**\r\nwo**rd`. Older than the upload mark; found while fixing its caret. → done:
+      the editor works on `\n` only.
 - [ ] **The caret can move when an image arrives in a copied mark's place.**
       `shiftSelection` works out one changed region from the two texts, so with a mark
       copied to two places a caret between them goes to the end of the last one. So does a

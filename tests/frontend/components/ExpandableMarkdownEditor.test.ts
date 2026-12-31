@@ -342,6 +342,41 @@ describe('ExpandableMarkdownEditor: an image still uploading when the view chang
         expect(lastEmitted(w)).toBe('a![late](/storage/late.png)b');
     });
 
+    it('lets the form save after a deleted mark beside an older leftover one', async () => {
+        const old = 'ab ![Uploading old.png…]()';
+        const w = mountEditor(old);
+        await pasteImage(w);
+
+        await w.find('textarea').setValue(old);
+        await flushPromises();
+
+        expect(w.emitted('update:uploading')).toEqual([[true], [false]]);
+    });
+
+    // A post saved with an image file goes as multipart, which stores CRLF.
+    it('keeps the caret in a post stored with Windows line endings', async () => {
+        const w = mountEditor('a\r\nb\r\nc');
+        const upload = await pasteImage(w);
+        const el = w.find('textarea').element as HTMLTextAreaElement;
+        const caret = el.selectionStart;
+
+        await upload.succeed();
+
+        expect(el.value).toBe('a![late](/storage/late.png)\nb\nc');
+        expect(el.selectionStart).toBe(caret + 2);
+    });
+
+    it('edits the selected word in a post stored with Windows line endings', async () => {
+        const w = mountEditor('a\r\nb\r\nword');
+        const el = w.find('textarea').element as HTMLTextAreaElement;
+        el.focus();
+        el.setSelectionRange(4, 8);
+
+        await w.find('button[aria-label^="Bold ("]').trigger('click');
+
+        expect(lastEmitted(w)).toBe('a\nb\n**word**');
+    });
+
     it('does not hold the save for text like a mark when nothing is uploading', async () => {
         const w = mountEditor('ab ![Uploading old.png…]()');
         const upload = await pasteImage(w);

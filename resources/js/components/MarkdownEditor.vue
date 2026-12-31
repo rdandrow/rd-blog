@@ -67,15 +67,13 @@ const warnings = computed(() =>
 
 /** Applies an edit to the text, then focuses the textarea with its selection. */
 const apply = async (edit: TextEdit) => {
-    const el = textareaRef.value;
-    if (!el) return;
+    if (!textareaRef.value) return;
     value.value = edit.text;
     await nextTick();
-    el.focus();
-    el.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+    select(edit.selectionStart, edit.selectionEnd);
 };
 
-const selection = useKeptCaret(textareaRef, value);
+const { selection, select } = useKeptCaret(textareaRef, value);
 
 const runAction = (action: EditorAction) => {
     const { start, end } = selection();

@@ -32,9 +32,10 @@ const emit = defineEmits<{
 const isExpanded = ref(false);
 const viewMode = ref<'tab' | 'split'>('tab');
 
-// Local value for v-model
+// Local value for v-model. A textarea's own text has only \n, and a post saved with an
+// image file is stored with \r\n: every caret position would be off by a line's worth.
 const localValue = computed({
-    get: () => props.modelValue,
+    get: () => props.modelValue.replace(/\r\n/g, '\n'),
     set: (value) => emit('update:modelValue', value),
 });
 
