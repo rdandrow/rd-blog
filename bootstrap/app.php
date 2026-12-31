@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EndStaleTwoFactorChallenge;
 use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Http\Middleware\EnsureUserIsMasterAdmin;
@@ -11,6 +12,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -27,6 +29,12 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
             TrackLastActiveAt::class,
         ]);
+
+        // A login that has ended mustn't count towards its account's two-factor limit.
+        $middleware->prependToPriorityList(
+            before: ThrottleRequests::class,
+            prepend: EndStaleTwoFactorChallenge::class,
+        );
 
         $middleware->alias([
             'ensure.2fa' => EnsureTwoFactorEnabled::class,
