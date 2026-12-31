@@ -219,6 +219,25 @@ describe('Login Rate Limiting', function () {
         $this->assertAuthenticatedAs($neighbour);
     })->group('rate-limiting', 'login', 'two-factor', 'isolation');
 
+    it('counts two accounts apart when their ID and address run together the same', function () {
+        // 9001 at 13.0.0.1 and 90011 at 3.0.0.1 are both "900113.0.0.1" with nothing between.
+        $attacked = createTestMember(['id' => 9001, 'password' => bcrypt('correct-password')]);
+        $other = createTestMember(['id' => 90011, 'password' => bcrypt('correct-password')]);
+        $password = fn (User $user) => $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '13.0.0.1']);
+        $password($attacked);
+        foreach (range(1, 5) as $attempt) {
+            $this->post(route('two-factor.login.store'), ['code' => '000000'])->assertSessionHasErrors('code');
+        }
+
+        $this->flushSession();
+        Auth::forgetGuards();
+        $this->withServerVariables(['REMOTE_ADDR' => '3.0.0.1']);
+        $password($other);
+        $this->post(route('two-factor.login.store'), ['code' => '000000'])->assertSessionHasErrors('code');
+    })->group('rate-limiting', 'login', 'two-factor', 'isolation');
+
     it('counts the IPv6 addresses of one network as one address', function () {
         $user = createTestMember(['password' => bcrypt('correct-password')]);
         $password = fn () => $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);
