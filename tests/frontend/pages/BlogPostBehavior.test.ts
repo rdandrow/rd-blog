@@ -3,6 +3,7 @@
 import BlogPost from '@/pages/BlogPost.vue';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 
 const inertia = vi.hoisted(() => ({
     forms: [] as any[],
@@ -27,6 +28,8 @@ vi.mock('@inertiajs/vue3', async () => {
             const form: any = reactive({
                 ...data,
                 processing: false,
+                errors: {},
+                clearErrors: vi.fn(() => (form.errors = {})),
                 post: vi.fn(),
                 reset: vi.fn(() => Object.assign(form, data)),
             });
@@ -156,8 +159,26 @@ describe('BlogPost: likes and follows', () => {
         expect(inertia.routerPost).toHaveBeenCalledExactlyOnceWith(
             '/blog/a-post/like',
             {},
-            { preserveScroll: true },
+            { preserveScroll: true, onFinish: expect.any(Function) },
         );
+    });
+
+    it('sends one like for a double click, and takes the next click once it is answered', async () => {
+        const w = mountPage(member);
+        const like = w.find('button.rounded-lg');
+
+        await like.trigger('click');
+        await like.trigger('click');
+
+        expect(inertia.routerPost).toHaveBeenCalledTimes(1);
+        expect(like.attributes('disabled')).toBeDefined();
+
+        inertia.routerPost.mock.calls[0][2].onFinish();
+        await nextTick();
+        expect(like.attributes('disabled')).toBeUndefined();
+
+        await like.trigger('click');
+        expect(inertia.routerPost).toHaveBeenCalledTimes(2);
     });
 
     it('fills the heart once liked, and outlines it before', () => {
@@ -324,8 +345,9 @@ describe('BlogPost: writing a comment', () => {
 });
 
 describe('BlogPost: the comment list', () => {
-    it('counts top-level comments in the heading', () => {
-        expect(mountPage(member).find('h2').text()).toBe('Comments (2)');
+    it('counts comments and their replies in the heading', () => {
+        // Two comments, the first with two replies.
+        expect(mountPage(member).find('h2').text()).toBe('Comments (4)');
         wrapper!.unmount();
 
         expect(mountPage(member, { comments: [] }).find('h2').text()).toBe(
@@ -364,6 +386,27 @@ describe('BlogPost: the comment list', () => {
         ]);
     });
 
+    it('shows a whole emoji when a name starts with one', () => {
+        const w = mountPage(member, {
+            comments: [
+                {
+                    ...comment(10, 8),
+                    user: { id: 8, name: '😀 Emoji Fan' },
+                    replies: [
+                        {
+                            ...comment(11, 9),
+                            user: { id: 9, name: '👨‍👩‍👧 Family' },
+                        },
+                    ],
+                },
+            ],
+        });
+        const card = thread(w, 'Comment 10');
+
+        expect(within(card, '.h-8.w-8', '😀')).toHaveLength(1);
+        expect(within(card, '.h-6.w-6', '👨‍👩‍👧')).toHaveLength(1);
+    });
+
     it('nests replies under their comment', () => {
         const w = mountPage(member);
 
@@ -380,6 +423,54 @@ describe('BlogPost: the comment list', () => {
         expect(w.find('time').attributes('datetime')).toBe(
             '2024-01-15T15:30:00Z',
         );
+    });
+});
+
+describe('BlogPost: a comment the server turns down', () => {
+    const alerts = (w: Wrapper) =>
+        w.findAll('[role="alert"]').map((el) => el.text());
+
+    it('says why under the comment box', async () => {
+        const w = mountPage(member);
+        expect(alerts(w)).toEqual([]);
+
+        mainForm().errors.content = 'The content field is required.';
+        await nextTick();
+
+        expect(alerts(w)).toEqual(['The content field is required.']);
+        expect(w.get('#comment').attributes('aria-invalid')).toBe('true');
+    });
+
+    it('says why under the reply box', async () => {
+        const w = mountPage(member);
+        await within(thread(w, 'Comment 20'), 'button', 'Reply')[0].click();
+        await nextTick();
+
+        replyForm().errors.content = 'The content field is too long.';
+        await nextTick();
+
+        expect(
+            within(
+                thread(w, 'Comment 20'),
+                '[role="alert"]',
+                'The content field is too long.',
+            ),
+        ).toHaveLength(1);
+        expect(alerts(w)).toHaveLength(1);
+    });
+
+    it('says so above the list when the comment replied to is gone, form and all', async () => {
+        const w = mountPage(member);
+        await within(thread(w, 'Comment 20'), 'button', 'Reply')[0].click();
+        await nextTick();
+
+        // The page comes back without comment 20, so its reply form is gone too.
+        replyForm().errors.parent_id = 'That comment is no longer there.';
+        await w.setProps({ post: post({ comments: [comment(10, 7)] }) });
+
+        expect(alerts(w)).toEqual([
+            "Your reply wasn't posted: That comment is no longer there.",
+        ]);
     });
 });
 

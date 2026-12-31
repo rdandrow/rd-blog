@@ -305,7 +305,7 @@ Each finding lists the phase that fixes it.
       where to show Delete (`resources/js/lib/comments.ts`). Add the policy, and send
       a `can.delete` flag per comment instead of deciding in the browser. Found while
       splitting `BlogPost.vue`. → done: `CommentPolicy`, and a `can.delete` flag on each comment and reply.
-- [ ] **Post page details found in review** (`/code-review` of the public-page split;
+- [x] **Post page details found in review** (`/code-review` of the public-page split;
       all older than it). A comment or reply the server rejects fails silently:
       nothing renders the form's errors, so a reply to a comment deleted meanwhile
       just doesn't appear. A double-click on the like button likes and then unlikes
@@ -313,7 +313,11 @@ Each finding lists the phase that fixes it.
       top-level comments only, while the dashboard counts replies too: decide which
       the heading should show. A comment avatar shows `user.name.charAt(0)`, so a
       name that starts with an emoji ("😀 Emoji Fan") shows half of it, as the
-      dashboard's chart labels do (found by the audit of #132). → Phase 4
+      dashboard's chart labels do (found by the audit of #132). → done: the
+      server's reason shows under the comment or reply box, or above the list when the
+      comment replied to is gone; the like button is disabled until its request is
+      answered; the heading counts replies too (decided); initials are whole
+      characters, in the sidebar's too.
 - [ ] **Bare links in posts take in closing punctuation** (`/code-review` of the
       `markdown-it` 15 upgrade; the same on version 14). A URL with a path that ends at a
       curly quote, `…`, or `。` includes that character, so “https://example.com/a” links to

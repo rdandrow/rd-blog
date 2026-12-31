@@ -24,6 +24,9 @@ class CommentController extends Controller
         $validated = $request->validate([
             'content' => ['required', 'string', 'max:1000'],
             'parent_id' => ['nullable', 'exists:comments,id'],
+        ], [
+            // The reader sees this: the comment can go while they type a reply to it.
+            'parent_id.exists' => 'The comment you replied to has been deleted.',
         ]);
 
         // If parent_id is provided, verify it belongs to the same blog post

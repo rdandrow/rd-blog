@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
+import { ref } from 'vue';
 
 const props = defineProps<{
     slug: string;
@@ -7,12 +8,18 @@ const props = defineProps<{
     liked: boolean;
 }>();
 
+// A like is a toggle, so a second click before the first is answered would undo it:
+// the button is disabled until then.
+const sending = ref(false);
+
 const toggleLike = () => {
+    sending.value = true;
     router.post(
         `/blog/${props.slug}/like`,
         {},
         {
             preserveScroll: true,
+            onFinish: () => (sending.value = false),
         },
     );
 };
@@ -25,6 +32,7 @@ const HEART =
     <!-- Like Section -->
     <div v-if="$page.props.auth.user" class="mt-8 flex items-center gap-4">
         <button
+            :disabled="sending"
             @click="toggleLike"
             class="flex items-center gap-2 rounded-lg px-4 py-2 transition-colors"
             :class="

@@ -22,6 +22,8 @@ vi.mock('@inertiajs/vue3', () => ({
     useForm: vi.fn((data) => ({
         ...data,
         processing: false,
+        errors: {},
+        clearErrors: vi.fn(),
         post: vi.fn(),
         reset: vi.fn(),
     })),
@@ -378,7 +380,7 @@ describe('BlogPost Page', () => {
             expect(router.post).toHaveBeenCalledWith(
                 '/blog/test-blog-post/like',
                 {},
-                { preserveScroll: true },
+                { preserveScroll: true, onFinish: expect.any(Function) },
             );
         });
 
@@ -585,6 +587,8 @@ describe('BlogPost Page', () => {
                 content: '',
                 parent_id: null,
                 processing: false,
+                errors: {},
+                clearErrors: vi.fn(),
                 post: vi.fn(),
                 reset: vi.fn(),
             });
