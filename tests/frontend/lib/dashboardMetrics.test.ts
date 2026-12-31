@@ -201,6 +201,22 @@ describe('formatting', () => {
         );
     });
 
+    it('still shortens, without halving an emoji, in a browser with no Intl.Segmenter', () => {
+        // Firefox before 125.
+        vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined });
+
+        try {
+            expect(shortenLabel('A fairly ordinary post title')).toBe(
+                'A fairly ordinary pos…',
+            );
+            expect(shortenLabel('Twenty characters ab😀 tail')).toBe(
+                'Twenty characters ab😀…',
+            );
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it('counts characters, not code units, towards the limit', () => {
         const emoji = '😀'.repeat(22);
 
