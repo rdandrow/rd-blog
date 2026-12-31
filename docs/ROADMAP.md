@@ -280,7 +280,7 @@ Each finding lists the phase that fixes it.
       matched the inline-code shortcut as well as the full-screen toggle. Found while
       splitting `MarkdownEditor.vue`. → done: digits and the period come from the
       physical key (`code`), and inline code needs no Shift.
-- [ ] **Markdown editor quirks found in review** (`/code-review` of the editor split;
+- [x] **Markdown editor quirks found in review** (`/code-review` of the editor split;
       all older than it). Ctrl/Cmd+Tab, the advertised way to reach the toolbar, is
       taken by the browser (Ctrl+Tab) or macOS (Cmd+Tab), and the handler checks only
       Ctrl; pick a free combination such as Alt+F10 and fix the help text. Enter over
@@ -289,7 +289,21 @@ Each finding lists the phase that fixes it.
       with blank lines between them skips numbers (`1. a`, blank, `3. b`). An image still uploading when the
       full-screen or split view is toggled is stored but never inserted, with no
       message (that toggle replaces the editor). "Draft saved ..." only updates when
-      the page redraws, so it can say "just now" while the author is idle. → Phase 4
+      the page redraws, so it can say "just now" while the author is idle. → done, but
+      for the upload: Alt+F10 reaches the toolbar and the help says so, Enter over a
+      selection is left to the browser (which replaces it, and can undo that),
+      numbering skips blank lines, and the "saved" time redraws on a clock.
+- [ ] **Undo doesn't work after an editor edit.** A toolbar button, a shortcut, or
+      Enter in a list writes the textarea's whole value, which empties the browser's
+      undo history: Ctrl/Cmd+Z after Bold leaves `**hello**` (checked in Chromium).
+      Older than the editor split. Making each edit with
+      `document.execCommand('insertText')` would keep the history. Found by
+      `/code-review` of the editor fixes. → Phase 4
+- [ ] **An image still uploading when the view is toggled is lost.** From the item
+      above: the full-screen or split toggle replaces the editor, so the upload is
+      stored but never inserted, with no message. Decided (2026-12-14): insert a
+      `![Uploading <name>…]()` marker at paste or drop time, replace it when the upload
+      finishes, and remove it on an error shown above the editor. → Phase 4
 - [x] **Dashboard details found in review** (`/code-review` of the dashboard split;
       all older than it). "Updated:" shows when the page was requested, not when the
       numbers were computed: `DashboardController` sends `now()` while the metrics
@@ -343,12 +357,21 @@ Each finding lists the phase that fixes it.
       comment replied to is gone; the like button takes no second click until its request
       is answered (and keeps keyboard focus); the heading counts replies too (decided); initials are whole
       characters everywhere an avatar shows one.
-- [ ] **Bare links in posts take in closing punctuation** (`/code-review` of the
+- [x] **Bare links in posts take in closing punctuation** (`/code-review` of the
       `markdown-it` 15 upgrade; the same on version 14). A URL with a path that ends at a
       curly quote, `…`, or `。` includes that character, so “https://example.com/a” links to
       a wrong address. Trim it in `lib/markdownLinks.ts`. Also there: thousands of URLs with
       an unclosed bracket and no spaces take about a second to render. Only someone who can
-      write posts could cause that. → Phase 4
+      write posts could cause that. → done for the punctuation: sentence marks
+      (`…`, `:`, the CJK ones, and an ASCII one before a closing quote) are left out of the
+      link, inside bold and italic text too, and so is a closing quote or bracket that closes nothing in the address. An
+      address that really ends in such a mark has to be written in angle brackets.
+- [ ] **A post of bare links with an unclosed bracket renders slowly.** From the item
+      above. About 2,000 copies of `https://example.com/[a,` (the 50,000-character limit)
+      take 1.4 s in `markdown-it`, 0.4 s of it in `linkify-it` 5's own matching, and grow
+      with the square of the count. Only someone who can write posts could cause it.
+      Fixing it means changing or replacing the library's pattern: decide whether it is
+      worth it. → Phase 4
 - [ ] **A link to a page that fails opens Inertia's error dialog, not an error page.**
       The app handles no Inertia error: `withExceptions` in `bootstrap/app.php` is empty
       and nothing listens for `httpException`, so a 404, 500, or 503 answer to an
@@ -375,9 +398,10 @@ Each finding lists the phase that fixes it.
       the two dates and round. No test reads either value. Found by the audit of
       #142. → done: whole hours since the invitation expired (48 hours after it was sent), which
       is what "Expired Nh ago" says.
-- [ ] **No test covers a chosen image's preview.** With `imagePreview.value = preview`
+- [x] **No test covers a chosen image's preview.** With `imagePreview.value = preview`
       removed from `useImageValidation`, every Vitest test still passes, though the post
-      form would no longer show the picked image. Found by the same audit. → Phase 4
+      form would no longer show the picked image. Found by the same audit. → done: a test reads a
+      file and expects its data URL as the preview.
 
 ### Over-engineering for a blog (prune)
 

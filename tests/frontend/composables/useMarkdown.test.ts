@@ -60,6 +60,179 @@ describe('useMarkdown', () => {
             );
         });
 
+        // Closing punctuation after a path belongs to the sentence, not the address.
+        it.each([
+            ['“https://example.com/a”', '“', '”'],
+            ['‘https://example.com/a’', '‘', '’'],
+            ['See https://example.com/a…', 'See ', '…'],
+            ['见 https://example.com/a。', '见 ', '。'],
+            ['「https://example.com/a」。', '「', '」。'],
+        ])(
+            'should leave closing punctuation out of the link in %s',
+            (text, before, after) => {
+                expect(markdown.render(text)).toBe(
+                    `<p>${before}<a href="https://example.com/a">https://example.com/a</a>${after}</p>\n`,
+                );
+            },
+        );
+
+        // An address with no scheme goes through markdown-it's other link rule.
+        it('should leave closing punctuation out of a link with no scheme', () => {
+            expect(markdown.render('“example.com/a”')).toBe(
+                '<p>“<a href="http://example.com/a">example.com/a</a>”</p>\n',
+            );
+        });
+
+        // linkify-it drops these ASCII marks at the end itself, but not before a quote.
+        it.each([
+            ['He said “see https://example.com/a.”', '.”'],
+            ['“https://example.com/a,” he said', ',” he said'],
+            ['“Is it https://example.com/a?”', '?”'],
+            ['“Look: https://example.com/a!”', '!”'],
+            ['“https://example.com/a;” then', ';” then'],
+            ['(见 https://example.com/a。)', '。)'],
+            ['“https://example.com/a”: a quote', '”: a quote'],
+            ['See https://example.com/a: it says', ': it says'],
+        ])(
+            'should leave the sentence mark inside a quote out of the link in %s',
+            (text, after) => {
+                expect(markdown.render(text)).toContain(
+                    `<a href="https://example.com/a">https://example.com/a</a>${after}</p>`,
+                );
+            },
+        );
+
+        // markdown-it passes the emphasis marks along with the address, and drops them
+        // only after this rule has looked at its end.
+        it.each([
+            ['**“https://example.com/a”**', '<strong>“', '”</strong>'],
+            ['*“https://example.com/a”*', '<em>“', '”</em>'],
+            ['“**https://example.com/a**”', '“<strong>', '</strong>”'],
+            ['**见 https://example.com/a。**', '<strong>见 ', '。</strong>'],
+            ['**（https://example.com/a）**', '<strong>（', '）</strong>'],
+            ['**“https://example.com/a.”**', '<strong>“', '.”</strong>'],
+        ])(
+            'should leave closing punctuation out of the link in %s',
+            (text, before, after) => {
+                expect(markdown.render(text)).toBe(
+                    `<p>${before}<a href="https://example.com/a">https://example.com/a</a>${after}</p>\n`,
+                );
+            },
+        );
+
+        // Each mark and each pair the rule lists.
+        it.each([...'…。、，！？；：'])(
+            'should leave %s at the end of an address out of the link',
+            (mark) => {
+                expect(
+                    markdown.render(`https://example.com/a${mark}`),
+                ).toContain(`>https://example.com/a</a>${mark}</p>`);
+            },
+        );
+
+        it.each(['“”', '‘’', '「」', '『』', '【】', '《》', '〈〉', '（）'])(
+            'should tell a pair of %s in the address from one around it',
+            ([open, close]) => {
+                const inside = `https://example.com/${open}a${close}`;
+
+                expect(markdown.render(inside)).toContain(`>${inside}</a></p>`);
+                expect(
+                    markdown.render(`${open}https://example.com/a${close}`),
+                ).toContain(
+                    `<p>${open}<a href="https://example.com/a">https://example.com/a</a>${close}</p>`,
+                );
+            },
+        );
+
+        // A closing quote or bracket whose opener is in the address belongs to it.
+        it.each([
+            [
+                'https://example.com/「a」',
+                'https://example.com/%E3%80%8Ca%E3%80%8D',
+            ],
+            [
+                'https://example.com/?q=“a”',
+                'https://example.com/?q=%E2%80%9Ca%E2%80%9D',
+            ],
+            [
+                '“https://example.com/?q=‘a’”',
+                'https://example.com/?q=%E2%80%98a%E2%80%99',
+            ],
+            // An apostrophe earlier in the address pairs with nothing.
+            [
+                'https://example.com/rock’n’roll-‘live’',
+                'https://example.com/rock%E2%80%99n%E2%80%99roll-%E2%80%98live%E2%80%99',
+            ],
+            [
+                'https://example.com/a）b（c）',
+                'https://example.com/a%EF%BC%89b%EF%BC%88c%EF%BC%89',
+            ],
+            [
+                'See https://example.com/?q=don’t+‘stop’ now',
+                'https://example.com/?q=don%E2%80%99t+%E2%80%98stop%E2%80%99',
+            ],
+        ])('should keep a closed pair inside the address %s', (text, href) => {
+            expect(markdown.render(text)).toContain(`<a href="${href}">`);
+        });
+
+        // ...and one more closer than that is the sentence's.
+        it.each([
+            [
+                '（见 https://zh.wikipedia.org/wiki/北京（消歧义））',
+                'https://zh.wikipedia.org/wiki/%E5%8C%97%E4%BA%AC%EF%BC%88%E6%B6%88%E6%AD%A7%E4%B9%89%EF%BC%89',
+            ],
+            [
+                '「https://example.com/「a」」',
+                'https://example.com/%E3%80%8Ca%E3%80%8D',
+            ],
+            [
+                '“https://example.com/?q=“a””',
+                'https://example.com/?q=%E2%80%9Ca%E2%80%9D',
+            ],
+            [
+                '“https://example.com/?q=“a”。”',
+                'https://example.com/?q=%E2%80%9Ca%E2%80%9D',
+            ],
+            // A closer closes its own kind only: the bracket here is still open.
+            ['“https://example.com/「a”', 'https://example.com/%E3%80%8Ca'],
+        ])('should drop only the unmatched closer from %s', (text, href) => {
+            expect(markdown.render(text)).toContain(`<a href="${href}">`);
+        });
+
+        // The cost of the rule above: an address that really ends in such a mark has
+        // to be written in angle brackets.
+        it('should link an address ending in a sentence mark when it is in angle brackets', () => {
+            expect(
+                markdown.render(
+                    '<https://ja.wikipedia.org/wiki/モーニング娘。>',
+                ),
+            ).toContain(
+                '<a href="https://ja.wikipedia.org/wiki/%E3%83%A2%E3%83%BC%E3%83%8B%E3%83%B3%E3%82%B0%E5%A8%98%E3%80%82">',
+            );
+        });
+
+        // About 1.5 s when a pattern tried each position of the run in turn, and 8 s
+        // when each closing quote searched the address for its opener.
+        it.each([
+            ['inside', `https://example.com/${'”'.repeat(49000)}a`],
+            ['at the end of', `https://example.com/${'”'.repeat(49000)}`],
+        ])(
+            'should not slow down on a long run of closing marks %s an address',
+            (_where, text) => {
+                const started = performance.now();
+
+                markdown.render(text);
+
+                expect(performance.now() - started).toBeLessThan(400);
+            },
+        );
+
+        it('should keep such a character inside an address', () => {
+            expect(markdown.render('https://example.com/a’s-b')).toContain(
+                '>https://example.com/a’s-b</a>',
+            );
+        });
+
         it.each(['https://example.com', 'example.com', 'me@example.com'])(
             'should auto-linkify %s inside underscore emphasis',
             (text) => {

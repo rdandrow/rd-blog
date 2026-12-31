@@ -29,11 +29,12 @@ const mountDraft = (restore?: (draft: any) => void) => {
                     form,
                     restore,
                 );
-                return () => null;
+                // As the form header shows it: read while rendering.
+                return () => draft.savedText() ?? '';
             },
         }),
     );
-    return { form, draft, wrapper };
+    return { form, draft, wrapper, shown: () => wrapper.text() };
 };
 
 const saveDraft = (data: Record<string, unknown>) =>
@@ -127,5 +128,35 @@ describe('usePostDraft', () => {
         vi.setSystemTime(new Date('2026-12-14T10:07:30Z'));
 
         expect(draft.savedText()).not.toBe(justSaved);
+    });
+
+    it('stops every timer it started once the page is left', () => {
+        // Not vi.getTimerCount(): Vue's dev build starts a timer of its own at the
+        // first mount in a file, which would make this depend on test order.
+        const started = vi.spyOn(globalThis, 'setInterval');
+        const stopped = vi.spyOn(globalThis, 'clearInterval');
+        const { wrapper } = mountDraft();
+        const timers = started.mock.results.map((result) => result.value);
+        // The auto-save and the "saved" clock.
+        expect(timers).toHaveLength(2);
+
+        wrapper.unmount();
+
+        expect(stopped.mock.calls.map(([timer]) => timer)).toEqual(
+            expect.arrayContaining(timers),
+        );
+    });
+
+    it('redraws the "saved" time while the author is idle', async () => {
+        vi.setSystemTime(new Date('2026-12-14T10:00:00Z'));
+        const { form, shown } = mountDraft();
+        form.title = 'Typed';
+        await vi.advanceTimersByTimeAsync(30000);
+        expect(shown()).toBe('just now');
+
+        // Nothing is typed and nothing new is saved: only the clock moves.
+        await vi.advanceTimersByTimeAsync(5 * 60000);
+
+        expect(shown()).toBe('5 minutes ago');
     });
 });

@@ -91,13 +91,15 @@ const onDocumentKeydown = (event: KeyboardEvent) => {
 };
 
 const onTextareaKeydown = (event: KeyboardEvent) => {
-    if (event.key === 'Tab' && event.ctrlKey) {
+    // Alt+F10, as other editors use: the browser or macOS takes Ctrl/Cmd+Tab.
+    if (event.key === 'F10' && event.altKey) {
         event.preventDefault();
         toolbarRef.value?.focusFirst();
         return;
     }
     if (event.key === 'Enter') {
-        const edit = continueList(value.value, selection().start);
+        const { start, end } = selection();
+        const edit = continueList(value.value, start, end);
         if (edit) {
             event.preventDefault();
             apply(edit);

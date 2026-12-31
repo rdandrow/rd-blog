@@ -69,6 +69,12 @@ describe('prefixLines', () => {
             '1. a\n2. b\n3. c',
         );
     });
+
+    it('skips no number for the blank lines between items', () => {
+        expect(prefixLines('a\n\nb\n\n\nc', 0, 8, '1. ', true).text).toBe(
+            '1. a\n\n2. b\n\n\n3. c',
+        );
+    });
 });
 
 describe('insertText', () => {
@@ -107,6 +113,15 @@ describe('continueList', () => {
     it('continues a numbered list with the next number', () => {
         const text = '9. item';
         expect(continueList(text, text.length)?.text).toBe('9. item\n10. ');
+    });
+
+    // The browser replaces a selection with the new line, and can undo it. An edit
+    // made here can't be undone, so it must not delete what was selected.
+    it('leaves Enter over a selection to the browser', () => {
+        expect(continueList('- one two three', 6, 9)).toBeNull();
+        expect(continueList('3. abcdef', 4, 6)).toBeNull();
+        expect(continueList('- one\n- two', 3, 9)).toBeNull();
+        expect(continueList('# Title', 2, 7)).toBeNull();
     });
 
     it('splits the item at the caret', () => {

@@ -109,9 +109,20 @@ describe('MarkdownEditor toolbar', () => {
         const w = mountEditor('text');
         select(w, 0);
 
+        // Not Ctrl/Cmd+Tab: the browser or macOS takes that before the page sees it.
         await w.find('textarea').trigger('keydown', {
             key: 'Tab',
             ctrlKey: true,
+        });
+        expect(document.activeElement).toBe(w.find('textarea').element);
+
+        // F10 alone is the browser's or the system's menu key.
+        await w.find('textarea').trigger('keydown', { key: 'F10' });
+        expect(document.activeElement).toBe(w.find('textarea').element);
+
+        await w.find('textarea').trigger('keydown', {
+            key: 'F10',
+            altKey: true,
         });
         const buttons = w.findAll('button[data-toolbar-button]');
         expect(document.activeElement).toBe(buttons[0].element);
@@ -196,6 +207,24 @@ describe('MarkdownEditor keyboard', () => {
         await w.find('textarea').trigger('keydown', { key: 'Enter' });
 
         expect(lastEmitted(w)).toBe('- one\n- ');
+    });
+
+    it('leaves Enter over a selection in a list item to the browser', async () => {
+        const w = mountEditor('- one two');
+        select(w, 6, 9);
+        const event = new KeyboardEvent('keydown', {
+            key: 'Enter',
+            cancelable: true,
+            bubbles: true,
+        });
+
+        textarea(w).dispatchEvent(event);
+        await nextTick();
+
+        // Not prevented, so the browser replaces "two" with a new line; no marker is
+        // added after the text that was selected.
+        expect(event.defaultPrevented).toBe(false);
+        expect(w.emitted('update:modelValue')).toBeUndefined();
     });
 
     it('removes its document listener once unmounted', () => {
@@ -418,7 +447,7 @@ describe('MarkdownEditor preview', () => {
             'Ctrl/Cmd+Shift+X',
             'Ctrl/Cmd+Shift+8',
             'Ctrl/Cmd+Shift+T',
-            'Ctrl/Cmd+Tab',
+            'Alt+F10',
             'Ctrl/Cmd+Shift+S',
         ]) {
             expect(help.text()).toContain(shortcut);

@@ -424,6 +424,14 @@ describe('useAutoSave', () => {
     });
 
     describe('getLastSavedText', () => {
+        // A server-side render runs setup and never unmounts, so a timer started
+        // there would run for as long as the SSR process does.
+        it('starts no timer before the page is mounted', () => {
+            useAutoSave('test-key', ref({ title: 'Test' }));
+
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
         it('should return empty string when never saved', () => {
             const formData = ref({ title: 'Test' });
             const { getLastSavedText } = useAutoSave('test-key', formData);
