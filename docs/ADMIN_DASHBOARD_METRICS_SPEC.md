@@ -446,7 +446,8 @@ scope.
   - authenticated access
   - admin receives personal scope only
   - master admin receives personal + global scopes
-  - end-to-end `meta.generated_at` validity assertions for both roles
+  - `meta.generated_at` is when the numbers were computed (the older scope's time when
+    two are sent), not when the page was requested
 - ✅ `tests/Feature/WarmDashboardMetricsCacheCommandTest.php`
   - reports disabled-cache mode
   - warms admin + master admin scope payloads

@@ -207,8 +207,23 @@ export const formatGeneratedAt = (generatedAt: string) => {
     return `${date} at ${time}`;
 };
 
+/** The characters of a text as a reader counts them: an emoji is one, whatever it is made of. */
+export const characters = (text: string) =>
+    Array.from(
+        new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(
+            text,
+        ),
+        ({ segment }) => segment,
+    );
+
 /** A post title short enough for a bar chart's axis. */
-export const shortenLabel = (title: string) =>
-    title.length > CHART_LABEL_MAX_LENGTH
-        ? `${title.slice(0, CHART_LABEL_MAX_LENGTH - 1)}…`
+export const shortenLabel = (title: string) => {
+    // No title of this many code units can have more characters than the limit.
+    if (title.length <= CHART_LABEL_MAX_LENGTH) return title;
+
+    const all = characters(title);
+
+    return all.length > CHART_LABEL_MAX_LENGTH
+        ? `${all.slice(0, CHART_LABEL_MAX_LENGTH - 1).join('')}…`
         : title;
+};

@@ -13,7 +13,7 @@ class DashboardMetricsService
 {
     private const TREND_DAYS = 30;
 
-    private const CACHE_KEY_VERSION = 2;
+    private const CACHE_KEY_VERSION = 3;
 
     private const DEFAULT_CACHE_TTL_SECONDS = 600;
 
@@ -24,28 +24,30 @@ class DashboardMetricsService
     /**
      * Get role-aware dashboard scope payload.
      *
-     * @return array{metricsByScope: array<string, array<string, mixed>>, availableScopes: array<int, string>, defaultScope: string, viewsTrackingEnabled: bool}
+     * `generatedAt` is when the oldest numbers in the payload were computed, which a cache
+     * hit puts in the past.
+     *
+     * @return array{metricsByScope: array<string, array<string, mixed>>, availableScopes: array<int, string>, defaultScope: string, viewsTrackingEnabled: bool, generatedAt: string}
      */
     public function getScopedMetricsForUser(User $user): array
     {
         $viewsTrackingEnabled = $this->isViewsTrackingEnabled();
 
-        $metricsByScope = [
+        $scopes = [
             'personal' => $this->getCachedRequestedMetrics($user, $viewsTrackingEnabled),
         ];
 
-        $availableScopes = ['personal'];
-
         if ($user->isMasterAdmin()) {
-            $metricsByScope['global'] = $this->getCachedRequestedMetrics(null, $viewsTrackingEnabled);
-            $availableScopes[] = 'global';
+            $scopes['global'] = $this->getCachedRequestedMetrics(null, $viewsTrackingEnabled);
         }
 
         return [
-            'metricsByScope' => $metricsByScope,
-            'availableScopes' => $availableScopes,
+            'metricsByScope' => array_map(fn (array $scope) => $scope['metrics'], $scopes),
+            'availableScopes' => array_keys($scopes),
             'defaultScope' => 'personal',
             'viewsTrackingEnabled' => $viewsTrackingEnabled,
+            // ISO 8601 in UTC, so the oldest sorts first as text.
+            'generatedAt' => min(array_column($scopes, 'generated_at')),
         ];
     }
 
@@ -142,16 +144,26 @@ class DashboardMetricsService
         ];
     }
 
+    /**
+     * The metrics for one scope, with the time they were computed.
+     *
+     * @return array{metrics: array<string, mixed>, generated_at: string}
+     */
     private function getCachedRequestedMetrics(?User $user, bool $viewsTrackingEnabled): array
     {
+        $compute = fn (): array => [
+            'metrics' => $this->getRequestedMetrics($user, $viewsTrackingEnabled),
+            'generated_at' => now()->toISOString(),
+        ];
+
         if (! config('dashboard.cache.enabled', true)) {
-            return $this->getRequestedMetrics($user, $viewsTrackingEnabled);
+            return $compute();
         }
 
         $ttlSeconds = $this->dashboardCacheTtlSeconds();
 
         if ($ttlSeconds <= 0) {
-            return $this->getRequestedMetrics($user, $viewsTrackingEnabled);
+            return $compute();
         }
 
         $cacheKey = $this->dashboardCacheKey($user, $viewsTrackingEnabled);
@@ -162,7 +174,7 @@ class DashboardMetricsService
         return $cacheStore->remember(
             $cacheKey,
             now()->addSeconds($ttlSeconds),
-            fn () => $this->getRequestedMetrics($user, $viewsTrackingEnabled)
+            $compute
         );
     }
 
@@ -360,12 +372,12 @@ class DashboardMetricsService
             $invitationFunnel = [
                 'pending' => User::whereNotNull('invitation_token')
                     ->whereNull('invitation_accepted_at')
-                    ->where('invitation_sent_at', '>=', now()->subHours(User::INVITATION_EXPIRY_HOURS))
+                    ->where('invitation_sent_at', '>', now()->subHours(User::INVITATION_EXPIRY_HOURS))
                     ->count(),
                 'accepted' => User::whereNotNull('invitation_accepted_at')->count(),
                 'expired' => User::whereNotNull('invitation_token')
                     ->whereNull('invitation_accepted_at')
-                    ->where('invitation_sent_at', '<', now()->subHours(User::INVITATION_EXPIRY_HOURS))
+                    ->where('invitation_sent_at', '<=', now()->subHours(User::INVITATION_EXPIRY_HOURS))
                     ->count(),
             ];
 

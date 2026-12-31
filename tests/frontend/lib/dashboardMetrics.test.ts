@@ -189,4 +189,22 @@ describe('formatting', () => {
         expect(shortenLabel('a'.repeat(23))).toBe(`${'a'.repeat(21)}…`);
         expect(shortenLabel('')).toBe('');
     });
+
+    it('never cuts a character in half', () => {
+        // 20 letters, then an emoji as the 21st character: the last one kept.
+        expect(shortenLabel('Twenty characters ab😀 tail')).toBe(
+            'Twenty characters ab😀…',
+        );
+        // A family emoji is seven code points joined into one character.
+        expect(shortenLabel(`${'a'.repeat(20)}👨‍👩‍👧‍👦 and more`)).toBe(
+            `${'a'.repeat(20)}👨‍👩‍👧‍👦…`,
+        );
+    });
+
+    it('counts characters, not code units, towards the limit', () => {
+        const emoji = '😀'.repeat(22);
+
+        expect(shortenLabel(emoji)).toBe(emoji);
+        expect(shortenLabel(`${emoji}😀`)).toBe(`${'😀'.repeat(21)}…`);
+    });
 });
