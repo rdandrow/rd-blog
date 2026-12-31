@@ -135,7 +135,7 @@ describe('Admin BlogPosts Create', () => {
             await nextTick();
             expect(save.attributes('disabled')).toBeDefined();
             expect(wrapper.text()).toContain(
-                'An image is still uploading. You can save once it has finished.',
+                'An image is still uploading. You can save once it has finished, or after you delete its “Uploading” text.',
             );
             // Enter in the title field submits the form without the button.
             await wrapper.find('form').trigger('submit');

@@ -325,7 +325,7 @@ const submit = () => {
                     class="text-right text-sm text-muted-foreground"
                 >
                     An image is still uploading. You can save once it has
-                    finished.
+                    finished, or after you delete its “Uploading” text.
                 </p>
 
                 <div class="flex items-center justify-between">

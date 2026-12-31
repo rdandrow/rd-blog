@@ -234,4 +234,76 @@ describe('ExpandableMarkdownEditor: an image still uploading when the view chang
         expect(lastEmitted(w)).toBe('ab');
         expect(w.text()).toContain('Error: Too big.');
     });
+
+    it('lets the form save again once the author deletes the mark', async () => {
+        const w = mountEditor('ab');
+        const upload = await pasteImage(w);
+
+        // The upload is still on its way, and may never be answered.
+        await w.find('textarea').setValue('ab');
+        await flushPromises();
+        expect(w.emitted('update:uploading')).toEqual([[true], [false]]);
+
+        // An undo brings the mark back, and the hold with it.
+        await w.find('textarea').setValue('a![Uploading late.png…]()b');
+        await flushPromises();
+        expect(w.emitted('update:uploading')).toEqual([
+            [true],
+            [false],
+            [true],
+        ]);
+
+        await upload.succeed();
+        expect(lastEmitted(w)).toBe('a![late](/storage/late.png)b');
+        expect(w.emitted('update:uploading')!.at(-1)).toEqual([false]);
+    });
+
+    it('keeps the form from saving while a damaged mark may still be put right', async () => {
+        const w = mountEditor('ab');
+        await pasteImage(w);
+
+        await w.find('textarea').setValue('a![Uploading late.png…](b');
+        await flushPromises();
+
+        expect(w.emitted('update:uploading')).toEqual([[true]]);
+    });
+
+    it('puts both images in place when two uploads are answered together', async () => {
+        const w = mountEditor('ab');
+        const first = await pasteImage(w);
+        await flushPromises();
+        const second = await pasteImage(w);
+        await flushPromises();
+
+        await Promise.all([first.succeed(), second.succeed()]);
+
+        const image = '![late](/storage/late.png)';
+        expect(lastEmitted(w)).toBe(`a${image}${image}b`);
+        expect(w.emitted('update:uploading')!.at(-1)).toEqual([false]);
+    });
+
+    it('puts the image in every place the author copied its mark to', async () => {
+        const w = mountEditor('ab');
+        const upload = await pasteImage(w);
+        const mark = '![Uploading late.png…]()';
+        await w.find('textarea').setValue(`a${mark}b\n${mark}`);
+
+        await upload.succeed();
+
+        expect(lastEmitted(w)).toBe(
+            'a![late](/storage/late.png)b\n![late](/storage/late.png)',
+        );
+    });
+
+    it('leaves no copy of the mark behind when the upload is refused', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const w = mountEditor('ab');
+        const upload = await pasteImage(w);
+        const mark = '![Uploading late.png…]()';
+        await w.find('textarea').setValue(`a${mark}b\n${mark}c`);
+
+        await upload.fail();
+
+        expect(lastEmitted(w)).toBe('ab\nc');
+    });
 });

@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
     (e: 'update:modelValue', value: string): void;
-    /** An image pasted into the text is uploading, and its mark is in the text. */
+    /** Whether the mark of an image still uploading is in the text. */
     (e: 'update:uploading', value: boolean): void;
 }>();
 
@@ -32,17 +32,27 @@ const emit = defineEmits<{
 const isExpanded = ref(false);
 const viewMode = ref<'tab' | 'split'>('tab');
 
-// Local value for v-model
+// Local value for v-model. The prop only follows an emit at the next render, and a
+// second upload answered before then would write over the first one's image.
+const latest = ref(props.modelValue);
+watch(
+    () => props.modelValue,
+    (value) => (latest.value = value),
+    { flush: 'sync' },
+);
 const localValue = computed({
-    get: () => props.modelValue,
-    set: (value) => emit('update:modelValue', value),
+    get: () => latest.value,
+    set: (value) => {
+        latest.value = value;
+        emit('update:modelValue', value);
+    },
 });
 
 // An image still uploading when the view changes arrives all the same: the views
 // replace the editor it was pasted into, and this component outlives them.
 const uploads = useEditorImageUploads(localValue);
 provide(editorImageUploadsKey, uploads);
-watch(uploads.uploading, (uploading) => emit('update:uploading', uploading));
+watch(uploads.holdsSave, (holds) => emit('update:uploading', holds));
 
 // Icons for the view-mode button: columns for split view, lines for tab view
 const SPLIT_ICON =

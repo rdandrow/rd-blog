@@ -28,6 +28,11 @@ export interface EditorImageUploads {
     status: Ref<string>;
     uploading: ComputedRef<boolean>;
     /**
+     * The mark of an image on its way is in the text, so a save now would keep it. An
+     * upload whose mark the author deleted doesn't count: it may never be answered.
+     */
+    holdsSave: ComputedRef<boolean>;
+    /**
      * Uploads the file. `insert` puts the mark at the caret and returns the text it
      * replaced, which a failed upload puts back.
      */
@@ -56,10 +61,18 @@ export const useEditorImageUploads = (
     };
     onScopeDispose(() => clearTimeout(statusTimer));
 
-    /** False when the mark is no longer in the text as it was written. */
-    const replaceMarker = (marker: string, replacement: string) => {
-        if (!text.value.includes(marker)) return false;
-        text.value = text.value.replace(marker, () => replacement);
+    /**
+     * False when the mark is no longer in the text as it was written. The author may
+     * have copied it: `copies` takes the place of every mark after the first.
+     */
+    const replaceMarker = (
+        marker: string,
+        replacement: string,
+        copies: string,
+    ) => {
+        const [before, ...after] = text.value.split(marker);
+        if (after.length === 0) return false;
+        text.value = before + replacement + after.join(copies);
 
         return true;
     };
@@ -81,7 +94,8 @@ export const useEditorImageUploads = (
         try {
             const url = await uploadEditorImage(file);
             await inserting;
-            if (replaceMarker(marker, imageMarkdown(file.name, url))) {
+            const image = imageMarkdown(file.name, url);
+            if (replaceMarker(marker, image, image)) {
                 showStatus('Image uploaded successfully!', 2000);
             } else if (text.value.includes(uploadMarkerLabel(marker))) {
                 showStatus(
@@ -97,7 +111,7 @@ export const useEditorImageUploads = (
             console.error('Image upload error:', error);
             // The text may hold the mark of an upload that has been answered since.
             const replaced = await inserting.catch(() => '');
-            replaceMarker(marker, withoutDeadMarkers(replaced, pending));
+            replaceMarker(marker, withoutDeadMarkers(replaced, pending), '');
             showStatus(
                 `Error: ${error instanceof Error ? error.message : 'Upload failed'}`,
                 3000,
@@ -107,5 +121,14 @@ export const useEditorImageUploads = (
         }
     };
 
-    return { status, uploading: computed(() => pending.size > 0), upload };
+    return {
+        status,
+        uploading: computed(() => pending.size > 0),
+        holdsSave: computed(() =>
+            [...pending].some((marker) =>
+                text.value.includes(uploadMarkerLabel(marker)),
+            ),
+        ),
+        upload,
+    };
 };

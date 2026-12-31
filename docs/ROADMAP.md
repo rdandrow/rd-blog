@@ -315,7 +315,8 @@ Each finding lists the phase that fixes it.
       while an image uploads, or take marks out of what is saved. Found by
       `/code-review` of the upload mark. → done: decided to block. While an image
       uploads, Create and Edit disable their save button with a note, refuse a submit
-      by Enter, and the auto-save waits.
+      by Enter, and the auto-save waits. Deleting the mark ends the wait, since an upload may
+      never be answered.
 - [ ] **An image that arrives during IME composition leaves its mark behind.** Vue's
       `v-model` doesn't update a textarea while the author is composing (CJK input,
       macOS accent keys), and writes the old text back when composition ends, so the
