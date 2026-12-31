@@ -115,6 +115,30 @@ describe('useBlogPostForm', () => {
                 expect(imageError.value).toBe(null);
             });
 
+            it('shows the chosen image, and hands the same preview to the form', async () => {
+                const { handleFileUpload, imagePreview } = useImageValidation();
+                const file = new File(['content'], 'test.jpg', {
+                    type: 'image/jpeg',
+                });
+                const mockOnSuccess = vi.fn();
+
+                handleFileUpload(
+                    { target: { files: [file], value: '' } } as any,
+                    mockOnSuccess,
+                );
+
+                await vi.waitFor(() =>
+                    expect(mockOnSuccess).toHaveBeenCalled(),
+                );
+                // "content", base64-encoded, as a data URL the <img> can show.
+                const preview = 'data:image/jpeg;base64,Y29udGVudA==';
+                expect(imagePreview.value).toBe(preview);
+                expect(mockOnSuccess).toHaveBeenCalledExactlyOnceWith(
+                    file,
+                    preview,
+                );
+            });
+
             it('should handle FileReader error', async () => {
                 const { handleFileUpload, imageError } = useImageValidation();
 

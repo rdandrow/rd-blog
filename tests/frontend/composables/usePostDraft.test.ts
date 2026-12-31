@@ -29,11 +29,12 @@ const mountDraft = (restore?: (draft: any) => void) => {
                     form,
                     restore,
                 );
-                return () => null;
+                // As the form header shows it: read while rendering.
+                return () => draft.savedText() ?? '';
             },
         }),
     );
-    return { form, draft, wrapper };
+    return { form, draft, wrapper, shown: () => wrapper.text() };
 };
 
 const saveDraft = (data: Record<string, unknown>) =>
@@ -127,5 +128,27 @@ describe('usePostDraft', () => {
         vi.setSystemTime(new Date('2026-12-14T10:07:30Z'));
 
         expect(draft.savedText()).not.toBe(justSaved);
+    });
+
+    it('leaves no timer running once the page is left', () => {
+        const { wrapper } = mountDraft();
+        expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+        wrapper.unmount();
+
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('redraws the "saved" time while the author is idle', async () => {
+        vi.setSystemTime(new Date('2026-12-14T10:00:00Z'));
+        const { form, shown } = mountDraft();
+        form.title = 'Typed';
+        await vi.advanceTimersByTimeAsync(30000);
+        expect(shown()).toBe('just now');
+
+        // Nothing is typed and nothing new is saved: only the clock moves.
+        await vi.advanceTimersByTimeAsync(5 * 60000);
+
+        expect(shown()).toBe('5 minutes ago');
     });
 });

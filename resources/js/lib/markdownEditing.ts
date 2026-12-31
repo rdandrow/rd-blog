@@ -75,7 +75,7 @@ export const insertTable = (
 /**
  * Applies a line prefix (a heading, list marker, or quote) to every line the
  * selection touches, replacing a heading or list marker that's already there.
- * Blank lines are left alone. `ordered` numbers the lines 1, 2, 3...
+ * Blank lines are left alone. `ordered` numbers the lines that aren't blank 1, 2, 3...
  */
 export const prefixLines = (
     text: string,
@@ -90,11 +90,12 @@ export const prefixLines = (
 
     const isHeader = prefix.startsWith('#');
     const isList = prefix.startsWith('-') || /^\d+\.\s/.test(prefix);
+    let number = 0;
 
     const transformed = text
         .slice(lineStart, blockEnd)
         .split('\n')
-        .map((line, index) => {
+        .map((line) => {
             if (!line.trim()) return line;
 
             let clean = line;
@@ -105,7 +106,7 @@ export const prefixLines = (
             }
 
             const indent = line.match(/^\s*/)?.[0] || '';
-            if (ordered) return `${indent}${index + 1}. ${clean.trim()}`;
+            if (ordered) return `${indent}${++number}. ${clean.trim()}`;
             if (isList) return `${indent}${prefix}${clean.trim()}`;
             return `${prefix}${clean.trim()}`;
         })
@@ -119,10 +120,19 @@ export const prefixLines = (
 
 /**
  * What Enter does at `cursor`: continue a bullet or numbered list, end the list on
- * an empty item, or add a blank line after a heading. Returns null when Enter should
- * just insert a newline.
+ * an empty item, or add a blank line after a heading. A selection within the line
+ * (up to `selectionEnd`) is replaced, as Enter replaces one anywhere else. Returns
+ * null when Enter should just insert a newline.
  */
-export const continueList = (text: string, cursor: number): TextEdit | null => {
+export const continueList = (
+    original: string,
+    cursor: number,
+    selectionEnd = cursor,
+): TextEdit | null => {
+    // One that runs past the line is the browser's to replace.
+    if (original.slice(cursor, selectionEnd).includes('\n')) return null;
+
+    const text = original.slice(0, cursor) + original.slice(selectionEnd);
     const lineStart = text.lastIndexOf('\n', cursor - 1) + 1;
     const lineEnd = text.indexOf('\n', cursor);
     const line = text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd);

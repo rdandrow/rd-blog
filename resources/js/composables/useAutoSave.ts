@@ -151,8 +151,14 @@ export const useAutoSave = <T extends Record<string, unknown>>(
         }
     };
 
+    // The relative time goes stale while nothing else redraws the page, so a clock
+    // that whoever renders the text depends on ticks while the page is open.
+    const clock = ref(0);
+    const clockInterval = setInterval(() => clock.value++, 15000);
+
     // Format last saved time
     const getLastSavedText = (): string => {
+        void clock.value;
         if (!lastSaved.value) return '';
 
         const now = new Date();
@@ -173,6 +179,7 @@ export const useAutoSave = <T extends Record<string, unknown>>(
     // Cleanup on unmount
     onUnmounted(() => {
         stopAutoSave();
+        clearInterval(clockInterval);
     });
 
     return {

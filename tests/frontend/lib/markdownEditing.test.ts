@@ -69,6 +69,12 @@ describe('prefixLines', () => {
             '1. a\n2. b\n3. c',
         );
     });
+
+    it('skips no number for the blank lines between items', () => {
+        expect(prefixLines('a\n\nb\n\n\nc', 0, 8, '1. ', true).text).toBe(
+            '1. a\n\n2. b\n\n\n3. c',
+        );
+    });
 });
 
 describe('insertText', () => {
@@ -107,6 +113,21 @@ describe('continueList', () => {
     it('continues a numbered list with the next number', () => {
         const text = '9. item';
         expect(continueList(text, text.length)?.text).toBe('9. item\n10. ');
+    });
+
+    it('replaces a selection inside the item, as Enter does anywhere else', () => {
+        //            0123456789
+        const text = '- one two three';
+        expect(continueList(text, 6, 9)).toEqual({
+            text: '- one \n-  three',
+            selectionStart: 9,
+            selectionEnd: 9,
+        });
+        expect(continueList('3. abcdef', 4, 6)?.text).toBe('3. a\n4. def');
+    });
+
+    it('leaves Enter alone when the selection runs past the item', () => {
+        expect(continueList('- one\n- two', 3, 9)).toBeNull();
     });
 
     it('splits the item at the caret', () => {

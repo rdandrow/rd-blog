@@ -35,7 +35,7 @@ const SHORTCUT_GROUPS: { title: string; keys: [string, string][] }[] = [
     {
         title: 'Navigation',
         keys: [
-            ['Ctrl/Cmd+Tab', 'Focus Toolbar'],
+            ['Alt+F10', 'Focus Toolbar'],
             ['Arrow Keys', 'Navigate Toolbar'],
         ],
     },
