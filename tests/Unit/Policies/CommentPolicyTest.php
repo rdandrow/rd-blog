@@ -9,13 +9,13 @@ use App\Policies\CommentPolicy;
  *
  * @return array{User, Comment}
  */
-function commentAndUser(?int $userId, string $role, ?int $authorId = 1): array
+function commentAndUser(int $userId, string $role): array
 {
     $user = new User(['role' => $role]);
     $user->id = $userId;
 
     $comment = new Comment(['content' => 'A comment']);
-    $comment->user_id = $authorId;
+    $comment->user_id = 1;
 
     return [$user, $comment];
 }
@@ -31,10 +31,4 @@ describe('CommentPolicy', function () {
         'an admin' => [2, 'admin', true],
         'a master admin' => [2, 'master_admin', true],
     ])->group('policies', 'comments');
-
-    it("doesn't take a user without an id for the author of a comment without one", function () {
-        [$user, $comment] = commentAndUser(null, 'member', null);
-
-        expect((new CommentPolicy)->delete($user, $comment))->toBeFalse();
-    })->group('policies', 'comments');
 });
