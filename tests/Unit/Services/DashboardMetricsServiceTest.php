@@ -814,4 +814,22 @@ describe('DashboardMetricsService', function () {
                     ->all()
             );
     });
+
+    test('an invitation is pending until the moment it expires, as the model and the cleanup have it', function (int $secondsSinceSent, array $expected) {
+        $this->freezeTime();
+        $invited = User::factory()->create([
+            'invitation_token' => hash('sha256', 'token'),
+            'invitation_sent_at' => now()->subSeconds($secondsSinceSent),
+            'invitation_accepted_at' => null,
+        ]);
+
+        $funnel = $this->service->getRequestedMetrics()['high_value_metrics']['invitation_funnel'];
+
+        expect([$funnel['pending'], $funnel['expired']])->toBe($expected)
+            ->and($invited->hasInvitationExpired())->toBe($expected === [0, 1]);
+    })->with([
+        'a second before 48 hours' => [48 * 3600 - 1, [1, 0]],
+        'exactly 48 hours' => [48 * 3600, [0, 1]],
+        'a second after' => [48 * 3600 + 1, [0, 1]],
+    ]);
 });

@@ -290,7 +290,7 @@ Each finding lists the phase that fixes it.
       full-screen or split view is toggled is stored but never inserted, with no
       message (that toggle replaces the editor). "Draft saved ..." only updates when
       the page redraws, so it can say "just now" while the author is idle. → Phase 4
-- [ ] **Dashboard details found in review** (`/code-review` of the dashboard split;
+- [x] **Dashboard details found in review** (`/code-review` of the dashboard split;
       all older than it). "Updated:" shows when the page was requested, not when the
       numbers were computed: `DashboardController` sends `now()` while the metrics
       come from a 10-minute cache. The peak-day count is the one number printed
@@ -305,7 +305,10 @@ Each finding lists the phase that fixes it.
       Top Posts chart ("Twenty characters ab😀 tail" becomes
       "Twenty characters ab�…"): `shortenLabel` cuts UTF-16 code units, not
       characters. Found by the audit of #131.
-      → Phase 4
+      → done: "Updated" is when the numbers were computed (the oldest, when both scopes are
+      sent); the peak-day count has separators; an invitation expires at exactly 48
+      hours everywhere; Global without global numbers shows as Personal; chart labels
+      are cut between characters.
 - [x] **A post card whose image fails to load shows a blank box.** In `PostCard.vue`
       (on `/blog` and the home page), the `<img>`'s `@error` handler hides the image, but the
       placeholder is `v-if="!post.featured_image"`, so it only shows when the post
@@ -320,14 +323,14 @@ Each finding lists the phase that fixes it.
       the home page's "Featured" badge has no dark-mode colors. Pick one of each and
       delete the props. → done: an Inertia link and a dark-mode badge on both; the
       props are gone.
-- [ ] **Deleting a comment is authorized in the controller, not a policy.**
+- [x] **Deleting a comment is authorized in the controller, not a policy.**
       `CommentController::destroy` compares the user to the comment's author and
       checks `isAdmin()` inline, against the rule that authorization belongs in
       policies; there is no `CommentPolicy`. The post page repeats the rule to decide
       where to show Delete (`resources/js/lib/comments.ts`). Add the policy, and send
       a `can.delete` flag per comment instead of deciding in the browser. Found while
-      splitting `BlogPost.vue`. → Phase 4
-- [ ] **Post page details found in review** (`/code-review` of the public-page split;
+      splitting `BlogPost.vue`. → done: `CommentPolicy`, and a `can.delete` flag on each comment and reply.
+- [x] **Post page details found in review** (`/code-review` of the public-page split;
       all older than it). A comment or reply the server rejects fails silently:
       nothing renders the form's errors, so a reply to a comment deleted meanwhile
       just doesn't appear. A double-click on the like button likes and then unlikes
@@ -335,7 +338,11 @@ Each finding lists the phase that fixes it.
       top-level comments only, while the dashboard counts replies too: decide which
       the heading should show. A comment avatar shows `user.name.charAt(0)`, so a
       name that starts with an emoji ("😀 Emoji Fan") shows half of it, as the
-      dashboard's chart labels do (found by the audit of #132). → Phase 4
+      dashboard's chart labels do (found by the audit of #132). → done: the
+      server's reason shows under the comment or reply box, or above the list when the
+      comment replied to is gone; the like button takes no second click until its request
+      is answered (and keeps keyboard focus); the heading counts replies too (decided); initials are whole
+      characters everywhere an avatar shows one.
 - [ ] **Bare links in posts take in closing punctuation** (`/code-review` of the
       `markdown-it` 15 upgrade; the same on version 14). A URL with a path that ends at a
       curly quote, `…`, or `。` includes that character, so “https://example.com/a” links to
@@ -362,11 +369,12 @@ Each finding lists the phase that fixes it.
       page stays mounted (a partial reload, for example). Drop the `v-memo` (a page
       has a few dozen cards at most), or list every field the card shows. Found by
       `/code-review` of the public-page split. → done: the `v-memo` is dropped.
-- [ ] **The invitation cleanup reports negative hours.** `CleanupExpiredInvitations` calls
+- [x] **The invitation cleanup reports negative hours.** `CleanupExpiredInvitations` calls
       `$now->diffInHours($sentAt)`, which is signed in Carbon 3, so its dry run prints a
       time like "Expired -48.0h ago" and its log's `expired_hours_ago` is negative. Swap
       the two dates and round. No test reads either value. Found by the audit of
-      #142. → Phase 4
+      #142. → done: whole hours since the invitation expired (48 hours after it was sent), which
+      is what "Expired Nh ago" says.
 - [ ] **No test covers a chosen image's preview.** With `imagePreview.value = preview`
       removed from `useImageValidation`, every Vitest test still passes, though the post
       form would no longer show the picked image. Found by the same audit. → Phase 4

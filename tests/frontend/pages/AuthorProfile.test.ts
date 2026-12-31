@@ -814,6 +814,19 @@ describe('AuthorProfile Page', () => {
             expect(bioParagraph.text()).toContain('Line 3');
         });
 
+        it('should show a whole emoji when the name starts with one', () => {
+            const wrapper = mount(
+                AuthorProfile,
+                createMountOptions({
+                    author: { ...mockAuthor, name: '😀 Emoji Fan' },
+                    posts: [],
+                    is_following: false,
+                }),
+            );
+
+            expect(wrapper.find('.h-24.w-24.rounded-full').text()).toBe('😀');
+        });
+
         it('should uppercase first letter of avatar initial', () => {
             const author = { ...mockAuthor, name: 'jane doe' };
             const wrapper = mount(

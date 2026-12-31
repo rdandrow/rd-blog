@@ -8,6 +8,7 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 
 describe('Cleanup Command Execution', function () {
     it('cleans up expired invitations with --force flag without prompting', function () {
@@ -83,6 +84,29 @@ describe('Cleanup Command Execution', function () {
         expect($output)->toContain('DRY RUN')
             ->and($output)->toContain('expired@test.com');
     })->group('cleanup-command', 'dry-run');
+
+    it('says how long ago each invitation expired, in whole hours', function (float $hoursSinceSent, int $expiredHoursAgo) {
+        $this->freezeTime();
+        User::factory()->create([
+            'email' => 'expired@test.com',
+            'invitation_token' => hash('sha256', 'expired_token'),
+            'invitation_sent_at' => now()->subMinutes((int) ($hoursSinceSent * 60)),
+            'invitation_accepted_at' => null,
+        ]);
+
+        Artisan::call('invitations:cleanup', ['--dry-run' => true]);
+        expect(Artisan::output())->toContain("expired@test.com (member) - Expired {$expiredHoursAgo}h ago");
+
+        Log::spy();
+        Artisan::call('invitations:cleanup', ['--force' => true]);
+        Log::shouldHaveReceived('info')->once()->withArgs(
+            fn (string $message, array $context) => $context['expired_hours_ago'] === $expiredHoursAgo
+        );
+    })->with([
+        'two days after it expired' => [96, 48],
+        'part of an hour counts down' => [50.75, 2],
+        'the moment it expires' => [48, 0],
+    ])->group('cleanup-command', 'dry-run');
 
     it('handles no expired invitations gracefully', function () {
         // Create only recent invitations

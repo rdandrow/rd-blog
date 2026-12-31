@@ -245,14 +245,14 @@ $twoFactorRate = $totalUsers > 0 ? round(($twoFactorUsers / $totalUsers) * 100, 
 ```php
 $pendingInvites = User::whereNotNull('invitation_token')
     ->whereNull('invitation_accepted_at')
-    ->where('invitation_sent_at', '>=', now()->subHours(48))
+    ->where('invitation_sent_at', '>', now()->subHours(48))
     ->count();
 
 $acceptedInvites = User::whereNotNull('invitation_accepted_at')->count();
 
 $expiredInvites = User::whereNotNull('invitation_token')
     ->whereNull('invitation_accepted_at')
-    ->where('invitation_sent_at', '<', now()->subHours(48))
+    ->where('invitation_sent_at', '<=', now()->subHours(48))
     ->count();
 ```
 
@@ -446,7 +446,8 @@ scope.
   - authenticated access
   - admin receives personal scope only
   - master admin receives personal + global scopes
-  - end-to-end `meta.generated_at` validity assertions for both roles
+  - `meta.generated_at` is when the numbers were computed (the older scope's time when
+    two are sent), not when the page was requested
 - ✅ `tests/Feature/WarmDashboardMetricsCacheCommandTest.php`
   - reports disabled-cache mode
   - warms admin + master admin scope payloads

@@ -1,6 +1,8 @@
 // The dashboard's payload (DashboardMetricsService) and the sums, comparisons, and
 // formatting its widgets share.
 
+import { characters } from '@/lib/text';
+
 export interface TrendPoint {
     day: string;
     count: number;
@@ -208,7 +210,13 @@ export const formatGeneratedAt = (generatedAt: string) => {
 };
 
 /** A post title short enough for a bar chart's axis. */
-export const shortenLabel = (title: string) =>
-    title.length > CHART_LABEL_MAX_LENGTH
-        ? `${title.slice(0, CHART_LABEL_MAX_LENGTH - 1)}…`
+export const shortenLabel = (title: string) => {
+    // No title of this many code units can have more characters than the limit.
+    if (title.length <= CHART_LABEL_MAX_LENGTH) return title;
+
+    const all = characters(title);
+
+    return all.length > CHART_LABEL_MAX_LENGTH
+        ? `${all.slice(0, CHART_LABEL_MAX_LENGTH - 1).join('')}…`
         : title;
+};

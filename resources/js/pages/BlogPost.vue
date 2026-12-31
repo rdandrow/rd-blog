@@ -56,7 +56,7 @@
                             <span
                                 class="text-xs font-medium text-gray-700 dark:text-gray-300"
                             >
-                                {{ post.author?.name?.charAt(0) || 'A' }}
+                                {{ initial(post.author?.name ?? '') || 'A' }}
                             </span>
                         </div>
                         <span class="ml-2">{{
@@ -186,6 +186,7 @@ import PostLikes from '@/components/blog/PostLikes.vue';
 import MarkdownRender from '@/components/MarkdownRender.vue';
 import { formatDate } from '@/composables/useBlogUtils';
 import type { Comment } from '@/lib/comments';
+import { initial } from '@/lib/text';
 import { Head, Link, router } from '@inertiajs/vue3';
 
 interface Author {
