@@ -112,8 +112,31 @@ Each finding lists the phase that fixes it.
       neither. Password reset and invitation links are built from the request's Host
       header, so a server that accepts any host can be made to email links to another
       site. Behind a proxy or CDN, the per-IP limits (registration, invitations, login,
-      password reset) would count every visitor as one. Set `trustHosts()` and
-      `trustProxies()` once the hosting is known. → before deploying
+      two-factor codes at login, password reset) would count every visitor as one. Set `trustHosts()` and
+      `trustProxies()` once the hosting is known. If the host turns IPv4 visitors into
+      IPv6 addresses under a prefix of its own (NAT64 other than `64:ff9b::/96`), add
+      that prefix to `network()` in `FortifyServiceProvider`, or they all count as one
+      address for two-factor codes. → before deploying
+- [x] **Someone with an account's password could keep its owner from logging in**,
+      listed as a follow-up by the audit of #170. The limit on two-factor codes at login
+      counted per account alone, so wrong codes from any address used up the owner's
+      attempts too. → done: 5 a minute per account and IP address, and 10 a minute per
+      account from all addresses together (about a 4% chance a day that nonstop guessing
+      finds a code). An IPv6 /64 counts as one address. Several addresses or networks
+      together can still use up the account's 10.
+- [ ] **The other per-IP limits count each IPv6 address on its own**, found by the review
+      of the fix above. A connection has a whole /64 to choose from, so changing address
+      gets around the limits on login passwords (which have no per-account count),
+      registration, invitation links, and password resets. The two-factor limit's
+      `network()` in `FortifyServiceProvider` already groups a /64; share it with those
+      keys (the `Login` listener clears the login key, so change both together). Wider
+      allocations (a /56 or /48, or a dual-stack line's IPv4 address as well) still count
+      as several addresses everywhere. → before deploying
+- [x] **Changing the password didn't end a login that was waiting for its code.** Fortify
+      looks that login up by the session's `login.id` alone, so the old password kept
+      working there, and kept using up the account's attempts. → done: the session
+      remembers which password started the login, and `EndStaleTwoFactorChallenge` sends
+      it back to the login page, before the limit counts it, once the password differs.
 - [x] **Limits missing from the login flows**, found by the audit of #134. Asking for a
       password reset link, trying a reset token, and confirming two-factor had no request
       limit. And a successful login counted towards the login and two-factor code limits

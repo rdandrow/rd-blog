@@ -180,6 +180,173 @@ describe('Login Rate Limiting', function () {
         $code(['code' => '000000'])->assertTooManyRequests();
     })->group('rate-limiting', 'login', 'two-factor');
 
+    it("lets the owner's code in while another address guesses at it", function () {
+        $user = createTestMember(['password' => bcrypt('correct-password')]);
+        $password = fn () => $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.66']);
+        $password();
+        foreach (range(1, 5) as $attempt) {
+            $this->post(route('two-factor.login.store'), ['code' => '000000'])->assertSessionHasErrors('code');
+        }
+        $this->post(route('two-factor.login.store'), ['code' => '000000'])->assertTooManyRequests();
+
+        $this->flushSession();
+        Auth::forgetGuards();
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.7']);
+        $password()->assertRedirect(route('two-factor.login'));
+        $this->post(route('two-factor.login.store'), ['recovery_code' => $user->recoveryCodes()[0]])
+            ->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($user);
+    })->group('rate-limiting', 'login', 'two-factor');
+
+    it('counts two accounts at one address apart', function () {
+        $attacked = createTestMember(['password' => bcrypt('correct-password')]);
+        $neighbour = createTestMember(['password' => bcrypt('correct-password')]);
+        $password = fn (User $user) => $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);
+
+        $password($attacked);
+        foreach (range(1, 5) as $attempt) {
+            $this->post(route('two-factor.login.store'), ['code' => '000000'])->assertSessionHasErrors('code');
+        }
+        $this->post(route('two-factor.login.store'), ['code' => '000000'])->assertTooManyRequests();
+
+        // Same address: an office or a household behind one router.
+        $this->flushSession();
+        Auth::forgetGuards();
+        $password($neighbour);
+        $this->post(route('two-factor.login.store'), ['recovery_code' => $neighbour->recoveryCodes()[0]]);
+        $this->assertAuthenticatedAs($neighbour);
+    })->group('rate-limiting', 'login', 'two-factor', 'isolation');
+
+    it('counts two accounts apart when their ID and address run together the same', function () {
+        // 9001 at 13.0.0.1 and 90011 at 3.0.0.1 are both "900113.0.0.1" with nothing between.
+        $attacked = createTestMember(['id' => 9001, 'password' => bcrypt('correct-password')]);
+        $other = createTestMember(['id' => 90011, 'password' => bcrypt('correct-password')]);
+        $password = fn (User $user) => $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '13.0.0.1']);
+        $password($attacked);
+        foreach (range(1, 5) as $attempt) {
+            $this->post(route('two-factor.login.store'), ['code' => '000000'])->assertSessionHasErrors('code');
+        }
+
+        $this->flushSession();
+        Auth::forgetGuards();
+        $this->withServerVariables(['REMOTE_ADDR' => '3.0.0.1']);
+        $password($other);
+        $this->post(route('two-factor.login.store'), ['code' => '000000'])->assertSessionHasErrors('code');
+    })->group('rate-limiting', 'login', 'two-factor', 'isolation');
+
+    it('counts the IPv6 addresses of one network as one address', function () {
+        $user = createTestMember(['password' => bcrypt('correct-password')]);
+        $password = fn () => $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);
+        $guessFrom = function (string $address) {
+            $this->withServerVariables(['REMOTE_ADDR' => $address]);
+
+            return $this->post(route('two-factor.login.store'), ['code' => '000000']);
+        };
+
+        // One connection is usually given a whole /64, so it can change address at will.
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:1:2::1']);
+        $password();
+        foreach (range(1, 5) as $host) {
+            $guessFrom("2001:db8:1:2::{$host}")->assertSessionHasErrors('code');
+        }
+        $guessFrom('2001:db8:1:2:aaaa:bbbb:cccc:dddd')->assertTooManyRequests();
+
+        // Another network isn't refused, and neither is the owner there.
+        $guessFrom('2001:db8:1:3::1')->assertSessionHasErrors('code');
+        $this->flushSession();
+        Auth::forgetGuards();
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:1:3::2']);
+        $password();
+        $this->post(route('two-factor.login.store'), ['recovery_code' => $user->recoveryCodes()[0]]);
+        $this->assertAuthenticatedAs($user);
+    })->group('rate-limiting', 'login', 'two-factor');
+
+    it('counts IPv4 addresses written as IPv6 one by one', function (string $attacker, string $sameAddress, string $neighbour) {
+        $user = createTestMember(['password' => bcrypt('correct-password')]);
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);
+        $guessFrom = function (string $address) {
+            $this->withServerVariables(['REMOTE_ADDR' => $address]);
+
+            return $this->post(route('two-factor.login.store'), ['code' => '000000']);
+        };
+
+        foreach (range(1, 5) as $attempt) {
+            $guessFrom($attacker)->assertSessionHasErrors('code');
+        }
+        $guessFrom($sameAddress)->assertTooManyRequests();
+        $guessFrom($neighbour)->assertSessionHasErrors('code');
+    })->with([
+        'IPv4-mapped' => ['::ffff:10.0.0.66', '10.0.0.66', '::ffff:10.0.0.67'],
+        'IPv4-mapped, in hex' => ['::FFFF:a00:42', '::ffff:10.0.0.66', '::ffff:a00:43'],
+        'behind NAT64' => ['64:ff9b::10.0.0.66', '64:ff9b::a00:42', '64:ff9b::10.0.0.67'],
+    ])->group('rate-limiting', 'login', 'two-factor');
+
+    it("doesn't share one count between everyone with no login waiting", function () {
+        $submitFrom = function (string $address) {
+            $this->withServerVariables(['REMOTE_ADDR' => $address]);
+
+            return $this->post(route('two-factor.login.store'), ['code' => '000000']);
+        };
+
+        foreach (['10.0.0.66', '10.0.0.67'] as $address) {
+            foreach (range(1, 5) as $attempt) {
+                $submitFrom($address)->assertRedirect(route('two-factor.login'));
+            }
+            $submitFrom($address)->assertTooManyRequests();
+        }
+
+        $submitFrom('10.0.0.7')->assertRedirect(route('two-factor.login'));
+    })->group('rate-limiting', 'two-factor', 'isolation');
+
+    it('limits guesses at one account from all addresses together', function () {
+        $user = createTestMember(['password' => bcrypt('correct-password')]);
+        $other = createTestMember(['password' => bcrypt('correct-password')]);
+        $guessFrom = function (string $address, User $account) {
+            $this->flushSession();
+            Auth::forgetGuards();
+            $this->withServerVariables(['REMOTE_ADDR' => $address]);
+            $this->post(route('login.store'), ['email' => $account->email, 'password' => 'correct-password']);
+
+            return fn () => $this->post(route('two-factor.login.store'), ['code' => '000000']);
+        };
+
+        $guess = $guessFrom('10.0.0.66', $user);
+        foreach (range(1, 5) as $attempt) {
+            $guess()->assertSessionHasErrors('code');
+        }
+        // Refused for the address, so these don't count for the account.
+        foreach (range(1, 3) as $attempt) {
+            $guess()->assertTooManyRequests();
+        }
+
+        $guess = $guessFrom('10.0.0.67', $user);
+        foreach (range(1, 5) as $attempt) {
+            $guess()->assertSessionHasErrors('code');
+        }
+
+        $guessFrom('10.0.0.68', $user)()->assertTooManyRequests();
+        $guessFrom('10.0.0.68', $other)()->assertSessionHasErrors('code');
+    })->group('rate-limiting', 'login', 'two-factor', 'isolation');
+
+    it('takes an accepted code back from the count for the account too', function () {
+        $user = createTestMember(['password' => bcrypt('correct-password')]);
+
+        // More logins than either limit, moving between two addresses.
+        foreach (range(1, 11) as $attempt) {
+            $this->withServerVariables(['REMOTE_ADDR' => $attempt % 2 ? '10.0.0.7' : '10.0.0.8']);
+            $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password'])
+                ->assertRedirect(route('two-factor.login'));
+            $this->post(route('two-factor.login.store'), ['recovery_code' => $user->fresh()->recoveryCodes()[0]])
+                ->assertSessionHasNoErrors();
+            $this->assertAuthenticatedAs($user);
+            $this->post(route('logout'));
+        }
+    })->group('rate-limiting', 'login', 'two-factor');
+
     it('keeps counting wrong passwords after a remember-me visit', function () {
         $user = createTestMember([
             'password' => bcrypt('correct-password'),
