@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Middleware\EndStaleTwoFactorChallenge;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -16,6 +17,7 @@ use Inertia\Inertia;
 use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Contracts\RegisterResponse;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse;
+use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Events\ValidTwoFactorAuthenticationCodeProvided;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
@@ -87,12 +89,48 @@ class FortifyServiceProvider extends ServiceProvider
     }
 
     /**
+     * The keys the `two-factor` limiter counts a login's codes under.
+     *
+     * @return array{address: string, account: string}
+     */
+    private static function twoFactorKeys(Request $request, mixed $userId = null): array
+    {
+        $userId ??= $request->session()->get('login.id');
+
+        return ['address' => $userId.'|'.self::network($request->ip()), 'account' => (string) $userId];
+    }
+
+    /**
+     * What counts as one address: a connection is given at least a whole IPv6 /64, and can
+     * use any address in it. An IPv4 address stays itself, however it is written: mapped
+     * into IPv6 (::ffff:a.b.c.d), or translated by NAT64's well-known prefix (64:ff9b::/96).
+     */
+    private static function network(?string $ip): string
+    {
+        $packed = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) ? inet_pton($ip) : false;
+
+        return match (true) {
+            $packed === false => (string) $ip,
+            str_starts_with($packed, str_repeat("\0", 10)."\xff\xff") => inet_ntop(substr($packed, 12)),
+            str_starts_with($packed, "\x00\x64\xff\x9b".str_repeat("\0", 8)) => inet_ntop($packed),
+            default => inet_ntop(substr($packed, 0, 8).str_repeat("\0", 8)).'/64',
+        };
+    }
+
+    /**
      * Configure rate limiting.
      */
     private function configureRateLimiting(): void
     {
+        // Two counts, so that wrong codes from one address can't use up the owner's attempts
+        // from another, and guessing from many addresses still has a limit.
         RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
+            $keys = self::twoFactorKeys($request);
+
+            // With no login waiting there's no account, and Fortify sends the request back.
+            return $keys['account'] === ''
+                ? Limit::perMinute(5)->by($keys['address'])
+                : [Limit::perMinute(5)->by($keys['address']), Limit::perMinute(10)->by($keys['account'])];
         });
 
         RateLimiter::for('login', function (Request $request) {
@@ -112,10 +150,21 @@ class FortifyServiceProvider extends ServiceProvider
             }
         });
 
-        // An accepted code or recovery code doesn't count as a guess. Take back only that one:
-        // this count has no IP address, so the wrong ones may be someone else's.
+        // An accepted code or recovery code doesn't count as a guess. Take back only that one,
+        // from both counts: the wrong ones may be someone else's.
         Event::listen(function (ValidTwoFactorAuthenticationCodeProvided $event) {
-            RateLimiter::decrement(md5('two-factor'.$event->user->getAuthIdentifier()));
+            foreach (self::twoFactorKeys(request(), $event->user->getAuthIdentifier()) as $key) {
+                RateLimiter::decrement(md5('two-factor'.$key));
+            }
+        });
+
+        // Remember which password started a login that's waiting for its code, so that
+        // changing the password ends it (EndStaleTwoFactorChallenge).
+        Event::listen(function (TwoFactorAuthenticationChallenged $event) {
+            session()->put(
+                EndStaleTwoFactorChallenge::SESSION_KEY,
+                EndStaleTwoFactorChallenge::fingerprint($event->user),
+            );
         });
 
         // Per route, so resending the email can't block the link inside it.
@@ -128,20 +177,22 @@ class FortifyServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($request->ip());
         });
 
-        // Fortify has no setting for these routes' limits, so add them once the routes are
+        // Fortify has no setting for these routes' middleware, so add it once the routes are
         // loaded. A numeric limit counts per user, or per IP address for a guest.
         $this->app->booted(function () {
-            $limits = [
-                'register.store' => 'register',
-                'password.email' => '6,1,password-email',
-                'password.update' => '6,1,password-reset',
+            $middleware = [
+                'register.store' => 'throttle:register',
+                'password.email' => 'throttle:6,1,password-email',
+                'password.update' => 'throttle:6,1,password-reset',
                 // Shared with /two-factor-challenge/confirm, which checks the same secret.
-                'two-factor.confirm' => '6,1,two-factor-confirm',
+                'two-factor.confirm' => 'throttle:6,1,two-factor-confirm',
+                'two-factor.login' => EndStaleTwoFactorChallenge::class,
+                'two-factor.login.store' => EndStaleTwoFactorChallenge::class,
             ];
 
             foreach (Route::getRoutes()->getRoutes() as $route) {
-                if (isset($limits[$route->getName()])) {
-                    $route->middleware('throttle:'.$limits[$route->getName()]);
+                if (isset($middleware[$route->getName()])) {
+                    $route->middleware($middleware[$route->getName()]);
                 }
             }
         });

@@ -165,6 +165,18 @@ describe('Dashboard "Updated" time', function () {
         expect($generatedAt())->toBe('2026-04-14T16:10:00.000000Z');
     })->group('dashboard', 'authenticated');
 
+    it('is the time of each page when the cache is switched off', function () {
+        config(['dashboard.cache.enabled' => false]);
+        $admin = User::factory()->admin()->withTwoFactor()->create();
+        $generatedAt = fn () => $this->actingAs($admin)->get(route('dashboard'))->inertiaProps('meta.generated_at');
+
+        $this->travelTo('2026-04-14 16:05:00');
+        expect($generatedAt())->toBe('2026-04-14T16:05:00.000000Z');
+
+        $this->travel(5)->minutes();
+        expect($generatedAt())->toBe('2026-04-14T16:10:00.000000Z');
+    })->group('dashboard', 'authenticated');
+
     it("is the older of a master admin's two sets of numbers", function () {
         $first = User::factory()->masterAdmin()->withTwoFactor()->create();
         $second = User::factory()->masterAdmin()->withTwoFactor()->create();
