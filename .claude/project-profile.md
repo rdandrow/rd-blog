@@ -150,8 +150,8 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     page test's mocked `useForm` must return a `reactive` object, as the real one
     does, and a test that sets a form field and then fires the next event must
     `await flushPromises()` between them, as a browser renders between events.
-  - `pest --filter "<text>"` matches test names, not groups: `--filter "two-factor"` ran 3
-    of that group's 12 tests. Use `--group=<name>` for a group, and read the count.
+  - `pest --filter "<text>"` matches test names, not groups: in `RateLimitingTest.php`,
+    `--filter "two-factor"` ran 3 of the 12 tests that file had in that group. Use `--group=<name>` for a group, and read the count.
   - `pest --parallel` (paratest) accepts one path only. To run several files in
     parallel, run `composer test`; repeat a few files without `--parallel`.
   - **`composer test` exits 1 but every test passed:** a PHPUnit warning, which the
@@ -433,6 +433,10 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
   - **A flow behind two limits.** Clearing one leaves the other: run the whole flow more times
     than the lowest limit, as a user with two-factor. Found: logins stopped being refused at the
     password step and were refused at the code step instead (#170).
+  - **A surviving mutant called harmless.** When a PR explains one away ("only drops the
+    separator"), build two inputs the mutant would confuse and run them. Found: without the
+    `|` in the two-factor limit's key, user 9001 at 13.0.0.1 and user 90011 at 3.0.0.1 shared
+    a count (#171).
 - **Probes:**
   - **A function in `resources/js/lib`, in plain Node:** a scratch `.mts` outside the repo that
     imports the file by its absolute path runs with `node <file>`. A file that imports through
