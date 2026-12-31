@@ -350,6 +350,12 @@ Each finding lists the phase that fixes it.
       that its cards are Inertia links. Decide what an error should look like (an
       Inertia error page, or a full page load), then build it. Found by `/code-review`
       of the post card changes. → Phase 4
+- [ ] **A post opened from a list scrolls up into place.** `app.css` sets
+      `scroll-behavior: smooth` on `html`, and Inertia's scroll to the top of a new page
+      follows it: a post opened from far down the list shows its middle first, then
+      scrolls up for up to a second (seen in Chromium). The home page did this before; `/blog` does since
+      its cards are Inertia links. Decide whether to drop smooth scrolling or keep it for
+      links within a page. Found by the audit of #175. → Phase 4
 - [x] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
       have `v-memo="[post.id, post.title, post.featured_image]"`, so a card doesn't
       re-render when only its excerpt, tags, date, or reading time change while the
@@ -456,7 +462,9 @@ Each finding lists the phase that fixes it.
       the laravel/vue-starter-kit repo and its docs (`AppSidebar.vue`
       `footerNavItems`). `Welcome.vue` hardcodes "© 2025". → done: the logo shows `APP_NAME`
       (still "Laravel" in `.env.example`: set it), the two footer links and `NavFooter`
-      are removed, and the year is the current one.
+      are removed, and the year is the current one. The kit's other layout, which nothing
+      used and which had the same links, is deleted (`AppHeaderLayout`, `AppHeader`, and
+      `ui/navigation-menu`).
 - [x] **The guest header is cramped at phone width** (390 px): "All Posts" and
       "Log in" wrap onto two lines (`browser-check` phone screenshots of `/`). → done:
       smaller gaps and padding below `sm`, no label wraps, and an admin's buttons take a
