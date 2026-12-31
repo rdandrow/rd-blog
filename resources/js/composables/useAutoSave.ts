@@ -1,4 +1,4 @@
-import { ComputedRef, onUnmounted, ref, Ref } from 'vue';
+import { ComputedRef, onMounted, onUnmounted, ref, Ref } from 'vue';
 
 interface AutoSaveData<T = Record<string, unknown>> {
     timestamp: number;
@@ -153,8 +153,12 @@ export const useAutoSave = <T extends Record<string, unknown>>(
 
     // The relative time goes stale while nothing else redraws the page, so a clock
     // that whoever renders the text depends on ticks while the page is open.
+    // It starts once mounted: a server-side render never unmounts to stop it.
     const clock = ref(0);
-    const clockInterval = setInterval(() => clock.value++, 15000);
+    let clockInterval: ReturnType<typeof setInterval> | undefined;
+    onMounted(() => {
+        clockInterval = setInterval(() => clock.value++, 15000);
+    });
 
     // Format last saved time
     const getLastSavedText = (): string => {

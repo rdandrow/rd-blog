@@ -120,19 +120,18 @@ export const prefixLines = (
 
 /**
  * What Enter does at `cursor`: continue a bullet or numbered list, end the list on
- * an empty item, or add a blank line after a heading. A selection within the line
- * (up to `selectionEnd`) is replaced, as Enter replaces one anywhere else. Returns
- * null when Enter should just insert a newline.
+ * an empty item, or add a blank line after a heading. Returns null when Enter should
+ * just insert a newline, which is also what it does over a selection (one that ends
+ * at `selectionEnd`): the browser replaces the selection and can undo that, and an
+ * edit made here can't be undone.
  */
 export const continueList = (
-    original: string,
+    text: string,
     cursor: number,
     selectionEnd = cursor,
 ): TextEdit | null => {
-    // One that runs past the line is the browser's to replace.
-    if (original.slice(cursor, selectionEnd).includes('\n')) return null;
+    if (selectionEnd !== cursor) return null;
 
-    const text = original.slice(0, cursor) + original.slice(selectionEnd);
     const lineStart = text.lastIndexOf('\n', cursor - 1) + 1;
     const lineEnd = text.indexOf('\n', cursor);
     const line = text.slice(lineStart, lineEnd === -1 ? text.length : lineEnd);

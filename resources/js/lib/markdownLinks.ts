@@ -5,12 +5,52 @@ import LinkifyIt, { type Match } from 'linkify-it';
  * markdown-it 15 brings. Version 6 makes `vue@3.5.1` an email link, cuts a URL at an en
  * dash or a curly apostrophe, and skips `example.com:8080`. No option changes that.
  */
-// Closing quotes and brackets and sentence punctuation that linkify-it takes as the end
-// of a path: “https://example.com/a” would link to an address ending in the quote.
-const CLOSING = /[”’…。」』】》〉）、，！？；：]+$/u;
+// What linkify-it takes as the end of a path and a reader takes as the sentence's:
+// “https://example.com/a” would link to an address ending in the quote.
+
+/** Sentence marks. linkify-it drops the ASCII ones itself, but not before a quote. */
+const MARKS = new Set('…。、，！？；：.,;!?');
+
+/** Closing quotes and brackets, each with the opener that makes it part of the address. */
+const CLOSERS = new Map([
+    ['”', '“'],
+    ['’', '‘'],
+    ['」', '「'],
+    ['』', '『'],
+    ['】', '【'],
+    ['》', '《'],
+    ['〉', '〈'],
+    ['）', '（'],
+]);
+
+/**
+ * How many characters at the end of a matched address belong to the text around it.
+ * An address that really ends in a sentence mark has to be written in angle brackets.
+ * It reads from the end, once: a pattern here would retry at every character of a run.
+ */
+const closingLength = (raw: string): number => {
+    const paired = new Map<string, boolean>();
+    let end = raw.length;
+
+    while (end > 0) {
+        const character = raw[end - 1];
+        const opener = CLOSERS.get(character);
+
+        if (opener !== undefined) {
+            // An opener can't be in the run being dropped, so one search each will do.
+            if (!paired.has(opener)) paired.set(opener, raw.includes(opener));
+            if (paired.get(opener)) break;
+        } else if (!MARKS.has(character)) {
+            break;
+        }
+        end--;
+    }
+
+    return raw.length - end;
+};
 
 const withoutClosing = (match: Match): Match => {
-    const extra = match.raw.match(CLOSING)?.[0].length ?? 0;
+    const extra = closingLength(match.raw);
     if (!extra || !match.url.endsWith(match.raw.slice(-extra))) return match;
 
     match.lastIndex -= extra;

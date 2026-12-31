@@ -83,6 +83,67 @@ describe('useMarkdown', () => {
             );
         });
 
+        // linkify-it drops these ASCII marks at the end itself, but not before a quote.
+        it.each([
+            ['He said “see https://example.com/a.”', '.”'],
+            ['“https://example.com/a,” he said', ',” he said'],
+            ['“Is it https://example.com/a?”', '?”'],
+            ['(见 https://example.com/a。)', '。)'],
+        ])(
+            'should leave the sentence mark inside a quote out of the link in %s',
+            (text, after) => {
+                expect(markdown.render(text)).toContain(
+                    `<a href="https://example.com/a">https://example.com/a</a>${after}</p>`,
+                );
+            },
+        );
+
+        // A closing quote or bracket whose opener is in the address belongs to it.
+        it.each([
+            [
+                'https://example.com/「a」',
+                'https://example.com/%E3%80%8Ca%E3%80%8D',
+            ],
+            [
+                'https://example.com/?q=“a”',
+                'https://example.com/?q=%E2%80%9Ca%E2%80%9D',
+            ],
+            [
+                '“https://example.com/?q=‘a’”',
+                'https://example.com/?q=%E2%80%98a%E2%80%99',
+            ],
+        ])('should keep a closed pair inside the address %s', (text, href) => {
+            expect(markdown.render(text)).toContain(`<a href="${href}">`);
+        });
+
+        // The cost of the rule above: an address that really ends in such a mark has
+        // to be written in angle brackets.
+        it('should link an address ending in a sentence mark when it is in angle brackets', () => {
+            expect(
+                markdown.render(
+                    '<https://ja.wikipedia.org/wiki/モーニング娘。>',
+                ),
+            ).toContain(
+                '<a href="https://ja.wikipedia.org/wiki/%E3%83%A2%E3%83%BC%E3%83%8B%E3%83%B3%E3%82%B0%E5%A8%98%E3%80%82">',
+            );
+        });
+
+        // About 1.5 s when a pattern tried each position of the run in turn, and 8 s
+        // when each closing quote searched the address for its opener.
+        it.each([
+            ['inside', `https://example.com/${'”'.repeat(49000)}a`],
+            ['at the end of', `https://example.com/${'”'.repeat(49000)}`],
+        ])(
+            'should not slow down on a long run of closing marks %s an address',
+            (_where, text) => {
+                const started = performance.now();
+
+                markdown.render(text);
+
+                expect(performance.now() - started).toBeLessThan(400);
+            },
+        );
+
         it('should keep such a character inside an address', () => {
             expect(markdown.render('https://example.com/a’s-b')).toContain(
                 '>https://example.com/a’s-b</a>',

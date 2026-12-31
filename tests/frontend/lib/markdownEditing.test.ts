@@ -115,19 +115,13 @@ describe('continueList', () => {
         expect(continueList(text, text.length)?.text).toBe('9. item\n10. ');
     });
 
-    it('replaces a selection inside the item, as Enter does anywhere else', () => {
-        //            0123456789
-        const text = '- one two three';
-        expect(continueList(text, 6, 9)).toEqual({
-            text: '- one \n-  three',
-            selectionStart: 9,
-            selectionEnd: 9,
-        });
-        expect(continueList('3. abcdef', 4, 6)?.text).toBe('3. a\n4. def');
-    });
-
-    it('leaves Enter alone when the selection runs past the item', () => {
+    // The browser replaces a selection with the new line, and can undo it. An edit
+    // made here can't be undone, so it must not delete what was selected.
+    it('leaves Enter over a selection to the browser', () => {
+        expect(continueList('- one two three', 6, 9)).toBeNull();
+        expect(continueList('3. abcdef', 4, 6)).toBeNull();
         expect(continueList('- one\n- two', 3, 9)).toBeNull();
+        expect(continueList('# Title', 2, 7)).toBeNull();
     });
 
     it('splits the item at the caret', () => {

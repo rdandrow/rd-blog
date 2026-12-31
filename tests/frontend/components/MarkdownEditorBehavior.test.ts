@@ -209,13 +209,22 @@ describe('MarkdownEditor keyboard', () => {
         expect(lastEmitted(w)).toBe('- one\n- ');
     });
 
-    it('replaces a selection in a list item on Enter', async () => {
+    it('leaves Enter over a selection in a list item to the browser', async () => {
         const w = mountEditor('- one two');
         select(w, 6, 9);
+        const event = new KeyboardEvent('keydown', {
+            key: 'Enter',
+            cancelable: true,
+            bubbles: true,
+        });
 
-        await w.find('textarea').trigger('keydown', { key: 'Enter' });
+        textarea(w).dispatchEvent(event);
+        await nextTick();
 
-        expect(lastEmitted(w)).toBe('- one \n- ');
+        // Not prevented, so the browser replaces "two" with a new line; no marker is
+        // added after the text that was selected.
+        expect(event.defaultPrevented).toBe(false);
+        expect(w.emitted('update:modelValue')).toBeUndefined();
     });
 
     it('removes its document listener once unmounted', () => {

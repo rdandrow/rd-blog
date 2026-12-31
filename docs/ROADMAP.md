@@ -267,9 +267,15 @@ Each finding lists the phase that fixes it.
       full-screen or split view is toggled is stored but never inserted, with no
       message (that toggle replaces the editor). "Draft saved ..." only updates when
       the page redraws, so it can say "just now" while the author is idle. → done, but
-      for the upload: Alt+F10 reaches the toolbar and the help says so, Enter replaces
-      a selection inside a list item, numbering skips blank lines, and the "saved" time
-      redraws on a clock.
+      for the upload: Alt+F10 reaches the toolbar and the help says so, Enter over a
+      selection is left to the browser (which replaces it, and can undo that),
+      numbering skips blank lines, and the "saved" time redraws on a clock.
+- [ ] **Undo doesn't work after an editor edit.** A toolbar button, a shortcut, or
+      Enter in a list writes the textarea's whole value, which empties the browser's
+      undo history: Ctrl/Cmd+Z after Bold leaves `**hello**` (checked in Chromium).
+      Older than the editor split. Making each edit with
+      `document.execCommand('insertText')` would keep the history. Found by
+      `/code-review` of the editor fixes. → Phase 4
 - [ ] **An image still uploading when the view is toggled is lost.** From the item
       above: the full-screen or split toggle replaces the editor, so the upload is
       stored but never inserted, with no message. Decided (2026-12-14): insert a
@@ -324,8 +330,10 @@ Each finding lists the phase that fixes it.
       curly quote, `…`, or `。` includes that character, so “https://example.com/a” links to
       a wrong address. Trim it in `lib/markdownLinks.ts`. Also there: thousands of URLs with
       an unclosed bracket and no spaces take about a second to render. Only someone who can
-      write posts could cause that. → done for the punctuation: closing quotes
-      and brackets, `…`, and CJK sentence marks are left out of the link.
+      write posts could cause that. → done for the punctuation: sentence marks
+      (`…`, the CJK ones, and an ASCII one before a closing quote) are left out of the
+      link, and so is a closing quote or bracket whose opener isn't in the address. An
+      address that really ends in such a mark has to be written in angle brackets.
 - [ ] **A post of bare links with an unclosed bracket renders slowly.** From the item
       above. About 2,000 copies of `https://example.com/[a,` (the 50,000-character limit)
       take 1.4 s in `markdown-it`, 0.4 s of it in `linkify-it` 5's own matching, and grow
