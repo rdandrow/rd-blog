@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useClickOutside } from '@/composables/useClickOutside';
+import { initial } from '@/lib/text';
 import { Link, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
@@ -40,7 +41,7 @@ useClickOutside(dropdownRef, closeDropdown);
             <div
                 class="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-xs font-semibold text-white"
             >
-                {{ userName.charAt(0).toUpperCase() }}
+                {{ initial(userName) }}
             </div>
             <span class="hidden sm:inline">{{ userName }}</span>
             <!-- Chevron Icon -->

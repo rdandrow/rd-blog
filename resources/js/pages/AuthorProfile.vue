@@ -46,7 +46,7 @@
                                 class="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600"
                             >
                                 <span class="text-3xl font-bold text-white">
-                                    {{ author.name.charAt(0).toUpperCase() }}
+                                    {{ initial(author.name) }}
                                 </span>
                             </div>
 
@@ -213,6 +213,7 @@
 </template>
 
 <script setup lang="ts">
+import { initial } from '@/lib/text';
 import { Head, Link, router } from '@inertiajs/vue3';
 
 interface Author {

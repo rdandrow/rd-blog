@@ -428,6 +428,20 @@ describe('BlogPost: the comment list', () => {
         expect(within(card, '.h-6.w-6', '👨‍👩‍👧')).toHaveLength(1);
     });
 
+    it("shows a whole emoji for the post's author too", () => {
+        const w = mountPage(member, {
+            author: { id: 3, name: '😀 Emoji Fan' },
+        });
+
+        expect(w.get('.h-8.w-8.bg-gray-300').text()).toBe('😀');
+    });
+
+    it('shows A, for Anonymous, when the post has no author', () => {
+        const w = mountPage(member, { author: null });
+
+        expect(w.get('.h-8.w-8.bg-gray-300').text()).toBe('A');
+    });
+
     it('nests replies under their comment', () => {
         const w = mountPage(member);
 
