@@ -136,7 +136,7 @@ describe('ExpandableMarkdownEditor', () => {
 
 // Each of these toggles replaces the editor the image was pasted into.
 describe('ExpandableMarkdownEditor: an image still uploading when the view changes', () => {
-    const pasteImage = async (w: VueWrapper) => {
+    const pasteImage = async (w: VueWrapper, selectionEnd = 1) => {
         let respond!: (value: unknown) => void;
         vi.stubGlobal(
             'fetch',
@@ -144,7 +144,7 @@ describe('ExpandableMarkdownEditor: an image still uploading when the view chang
         );
         const el = w.find('textarea').element as HTMLTextAreaElement;
         el.focus();
-        el.setSelectionRange(1, 1);
+        el.setSelectionRange(1, selectionEnd);
         const file = new File(['x'], 'late.png', { type: 'image/png' });
         const event = new Event('paste', { cancelable: true });
         Object.defineProperty(event, 'clipboardData', {
@@ -305,5 +305,26 @@ describe('ExpandableMarkdownEditor: an image still uploading when the view chang
         await upload.fail();
 
         expect(lastEmitted(w)).toBe('ab\nc');
+    });
+
+    it('puts the replaced text back once, not at each copy of the mark', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const w = mountEditor('a-selected-b');
+        const upload = await pasteImage(w, 11);
+        const mark = '![Uploading late.png…]()';
+        expect(lastEmitted(w)).toBe(`a${mark}b`);
+        await w.find('textarea').setValue(`a${mark}b\n${mark}c`);
+
+        await upload.fail();
+
+        expect(lastEmitted(w)).toBe('a-selected-b\nc');
+    });
+
+    it('shows text the form sets itself, such as a restored draft', async () => {
+        const w = mountEditor('ab');
+
+        await w.setProps({ modelValue: 'The restored draft' });
+
+        expect(w.find('textarea').element.value).toBe('The restored draft');
     });
 });
