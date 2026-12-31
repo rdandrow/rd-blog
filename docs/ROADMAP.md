@@ -332,7 +332,7 @@ Each finding lists the phase that fixes it.
       an unclosed bracket and no spaces take about a second to render. Only someone who can
       write posts could cause that. → done for the punctuation: sentence marks
       (`…`, the CJK ones, and an ASCII one before a closing quote) are left out of the
-      link, and so is a closing quote or bracket whose opener isn't in the address. An
+      link, and so is each closing quote or bracket the address has no opener for. An
       address that really ends in such a mark has to be written in angle brackets.
 - [ ] **A post of bare links with an unclosed bracket renders slowly.** From the item
       above. About 2,000 copies of `https://example.com/[a,` (the 50,000-character limit)

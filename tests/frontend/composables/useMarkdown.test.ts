@@ -116,6 +116,28 @@ describe('useMarkdown', () => {
             expect(markdown.render(text)).toContain(`<a href="${href}">`);
         });
 
+        // ...and one more closer than that is the sentence's.
+        it.each([
+            [
+                '（见 https://zh.wikipedia.org/wiki/北京（消歧义））',
+                'https://zh.wikipedia.org/wiki/%E5%8C%97%E4%BA%AC%EF%BC%88%E6%B6%88%E6%AD%A7%E4%B9%89%EF%BC%89',
+            ],
+            [
+                '「https://example.com/「a」」',
+                'https://example.com/%E3%80%8Ca%E3%80%8D',
+            ],
+            [
+                '“https://example.com/?q=“a””',
+                'https://example.com/?q=%E2%80%9Ca%E2%80%9D',
+            ],
+            [
+                '“https://example.com/?q=“a”。”',
+                'https://example.com/?q=%E2%80%9Ca%E2%80%9D',
+            ],
+        ])('should drop only the unmatched closer from %s', (text, href) => {
+            expect(markdown.render(text)).toContain(`<a href="${href}">`);
+        });
+
         // The cost of the rule above: an address that really ends in such a mark has
         // to be written in angle brackets.
         it('should link an address ending in a sentence mark when it is in angle brackets', () => {

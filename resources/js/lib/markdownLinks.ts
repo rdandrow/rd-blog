@@ -23,13 +23,18 @@ const CLOSERS = new Map([
     ['）', '（'],
 ]);
 
+const count = (text: string, character: string) =>
+    text.split(character).length - 1;
+
 /**
- * How many characters at the end of a matched address belong to the text around it.
+ * How many characters at the end of a matched address belong to the text around it:
+ * sentence marks, and each closing quote or bracket the address has no opener for.
  * An address that really ends in a sentence mark has to be written in angle brackets.
  * It reads from the end, once: a pattern here would retry at every character of a run.
  */
 const closingLength = (raw: string): number => {
-    const paired = new Map<string, boolean>();
+    // How many more of each closer the address may drop, counted when first met.
+    const unmatched = new Map<string, number>();
     let end = raw.length;
 
     while (end > 0) {
@@ -37,9 +42,11 @@ const closingLength = (raw: string): number => {
         const opener = CLOSERS.get(character);
 
         if (opener !== undefined) {
-            // An opener can't be in the run being dropped, so one search each will do.
-            if (!paired.has(opener)) paired.set(opener, raw.includes(opener));
-            if (paired.get(opener)) break;
+            const spare =
+                unmatched.get(character) ??
+                count(raw, character) - count(raw, opener);
+            if (spare <= 0) break;
+            unmatched.set(character, spare - 1);
         } else if (!MARKS.has(character)) {
             break;
         }
