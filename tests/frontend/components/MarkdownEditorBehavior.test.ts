@@ -980,12 +980,17 @@ describe('MarkdownEditor image upload, edge cases', () => {
         });
 
         it('reports a damaged mark right before a whole one', async () => {
-            const { w, a } = await pasteTwo();
+            const first = slowUpload();
+            const w = mountEditor('');
+            select(w, 0);
+            await paste(w, png('a.png'));
+            slowUpload();
+            await paste(w, png('banner.png'));
             await w
                 .find('textarea')
-                .setValue('![Uploading aa.png]()![Uploading b.png…]()');
+                .setValue('![Uploading aa.png]()![Uploading banner.png…]()');
 
-            await a.succeed('/storage/a.png');
+            await first.succeed('/storage/a.png');
 
             expect(w.text()).toContain('a.png was uploaded, but its mark');
         });
