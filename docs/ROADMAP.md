@@ -299,11 +299,43 @@ Each finding lists the phase that fixes it.
       Older than the editor split. Making each edit with
       `document.execCommand('insertText')` would keep the history. Found by
       `/code-review` of the editor fixes. → Phase 4
-- [ ] **An image still uploading when the view is toggled is lost.** From the item
+- [x] **An image still uploading when the view is toggled is lost.** From the item
       above: the full-screen or split toggle replaces the editor, so the upload is
       stored but never inserted, with no message. Decided (2026-12-14): insert a
       `![Uploading <name>…]()` marker at paste or drop time, replace it when the upload
-      finishes, and remove it on an error shown above the editor. → Phase 4
+      finishes, and remove it on an error shown above the editor. → done as decided. The
+      wrapper that outlives the views owns the uploads, a second file of the same name
+      gets a numbered mark, the caret stays where the author is typing when the image
+      arrives, selected text stays until the image takes its place, an image whose
+      mark was changed is reported, and deleting the mark calls the image off. Answers are
+      remembered, so a mark cut and pasted, or brought back by an undo, still gets its
+      image; an upload gives up after two minutes.
+- [x] **A post can be saved with an upload's mark still in it.** The mark is in the
+      post's own text, and neither Create or Edit's submit nor the 30-second auto-save
+      knows an upload is pending: a post saved mid-upload keeps
+      `![Uploading name…]()`, and so does a draft restored later. Decide: block saving
+      while an image uploads, or take marks out of what is saved. Found by
+      `/code-review` of the upload mark. → done: decided to block. While an image
+      uploads, Create and Edit disable their save button with a note, refuse a submit
+      by Enter, and the auto-save waits. Deleting the mark ends the wait.
+- [x] **An image that arrives during IME composition leaves its mark behind.** Vue's
+      `v-model` doesn't update a textarea while the author is composing (CJK input,
+      macOS accent keys), and writes the old text back when composition ends, so the
+      mark returns and the status still says the image was uploaded. Found by
+      `/code-review` of the upload mark. → done: a mark that comes back after its answer is
+      replaced again. Checked in Chromium with a composition too.
+- [x] **Editor edits land in the wrong place in a post stored with `\r\n`.** A post saved
+      with an image file goes as multipart, which stores `\r\n`, but a textarea counts a
+      line end as one character: before any typing, Bold on a word in the third line made
+      `b**\r\nwo**rd`. Older than the upload mark; found while fixing its caret. → done:
+      the editor works on `\n` only.
+- [ ] **The caret can move when an image arrives in a copied mark's place.**
+      `shiftSelection` works out one changed region from the two texts, so with a mark
+      copied to two places a caret between them goes to the end of the last one. So does a
+      caret between a refused mark and an image right after it, by two characters. And an
+      image pasted over part of a selection that another upload's mark already follows can
+      leave that selection's text or image beside it: too much is kept, never lost. Found by
+      `/code-review` of the upload mark. → Phase 4
 - [x] **Dashboard details found in review** (`/code-review` of the dashboard split;
       all older than it). "Updated:" shows when the page was requested, not when the
       numbers were computed: `DashboardController` sends `now()` while the metrics

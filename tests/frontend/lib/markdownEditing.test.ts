@@ -5,6 +5,7 @@ import {
     insertTable,
     insertText,
     prefixLines,
+    shiftSelection,
     wrapSelection,
 } from '@/lib/markdownEditing';
 import { describe, expect, it } from 'vitest';
@@ -189,5 +190,50 @@ describe('editFor', () => {
 
     it('inserts a table', () => {
         expect(editFor('table', '', 0, 0).text).toContain('| Header 1 |');
+    });
+});
+
+describe('shiftSelection', () => {
+    // 'ab<MARK>cd' becomes 'ab[IMAGE!]cd': the text between 2 and 8 changes.
+    const before = 'ab<MARK>cd';
+    const after = 'ab[IMAGE!]cd';
+
+    it('leaves a caret before the change alone', () => {
+        expect(shiftSelection(before, after, 1, 2)).toEqual({
+            start: 1,
+            end: 2,
+        });
+    });
+
+    it('moves a caret after the change by the difference in length', () => {
+        expect(shiftSelection(before, after, 8, 10)).toEqual({
+            start: 10,
+            end: 12,
+        });
+    });
+
+    it('puts a caret inside the change at its end', () => {
+        expect(shiftSelection(before, after, 5, 5)).toEqual({
+            start: 10,
+            end: 10,
+        });
+    });
+
+    it('follows text taken away', () => {
+        expect(shiftSelection('ab<MARK>cd', 'abcd', 9, 9)).toEqual({
+            start: 3,
+            end: 3,
+        });
+        expect(shiftSelection('ab<MARK>cd', 'abcd', 4, 4)).toEqual({
+            start: 2,
+            end: 2,
+        });
+    });
+
+    it('changes nothing when the text is the same', () => {
+        expect(shiftSelection('same', 'same', 2, 3)).toEqual({
+            start: 2,
+            end: 3,
+        });
     });
 });

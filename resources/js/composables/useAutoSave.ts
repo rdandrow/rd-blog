@@ -14,6 +14,7 @@ export const useAutoSave = <T extends Record<string, unknown>>(
     formData: FormDataSource<T>,
     intervalMs: number = 30000,
     expirationMs: number = SEVEN_DAYS_MS,
+    paused?: Ref<boolean>,
 ) => {
     const lastSaved = ref<Date | null>(null);
     const hasDraft = ref(false);
@@ -123,6 +124,8 @@ export const useAutoSave = <T extends Record<string, unknown>>(
         }
 
         autoSaveInterval = setInterval(() => {
+            if (paused?.value) return;
+
             const currentData = getFormData();
             // Only save if there's content
             const hasContent = Object.values(currentData).some((value) => {

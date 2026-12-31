@@ -1,5 +1,5 @@
 import { useAutoSave } from '@/composables/useAutoSave';
-import { computed, onMounted, ref, type ComputedRef } from 'vue';
+import { computed, onMounted, ref, type ComputedRef, type Ref } from 'vue';
 
 /** The fields of the post form that an auto-saved draft holds. */
 export type PostDraftFields = {
@@ -21,7 +21,8 @@ const AUTO_SAVE_INTERVAL = 30000;
  * be overwritten. The draft is kept until the server has accepted the post.
  *
  * `restore` copies a draft into the form; the edit page also restores the version the
- * draft was based on.
+ * draft was based on. Nothing is saved while `paused` either: the text then holds the
+ * mark of an image still uploading, which a draft would keep for good.
  */
 export const usePostDraft = <
     T extends PostDraftFields & Record<string, unknown>,
@@ -30,6 +31,7 @@ export const usePostDraft = <
     data: ComputedRef<T>,
     form: PostDraftFields,
     restore?: (draft: Partial<T>) => void,
+    paused?: Ref<boolean>,
 ) => {
     const {
         error,
@@ -39,7 +41,7 @@ export const usePostDraft = <
         startAutoSave,
         stopAutoSave,
         getLastSavedText,
-    } = useAutoSave(key, data, AUTO_SAVE_INTERVAL);
+    } = useAutoSave(key, data, AUTO_SAVE_INTERVAL, undefined, paused);
 
     const draft = ref<Partial<T> | null>(null);
     const draftFound = computed(() => draft.value !== null);

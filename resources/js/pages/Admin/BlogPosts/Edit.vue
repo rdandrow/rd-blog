@@ -91,6 +91,10 @@ const {
 } = useFormValidation();
 const { validateImageFile } = useImageValidation();
 
+// An image pasted into the text is uploading, and its mark is in the text: a save
+// or an auto-save now would keep the mark for good.
+const uploadingImage = ref(false);
+
 const {
     autoSaveError,
     savedText,
@@ -117,6 +121,7 @@ const {
         // newer save is caught too.
         form.updated_at = draft.updated_at || form.updated_at;
     },
+    uploadingImage,
 );
 
 const imageField = ref<InstanceType<typeof FeaturedImageField> | null>(null);
@@ -146,6 +151,9 @@ const formDataWithImage = (file: File) => {
 };
 
 const submit = () => {
+    // Enter in a text field submits the form without the disabled button.
+    if (uploadingImage.value) return;
+
     if (saving.value) return;
 
     clearGeneralError();
@@ -245,6 +253,7 @@ const submit = () => {
                         v-model:title="form.title"
                         v-model:excerpt="form.excerpt"
                         v-model:content="form.content"
+                        v-model:uploading="uploadingImage"
                         :errors="form.errors"
                     />
 
@@ -310,6 +319,15 @@ const submit = () => {
                     </div>
                 </div>
 
+                <p
+                    v-if="uploadingImage"
+                    role="status"
+                    class="text-right text-sm text-muted-foreground"
+                >
+                    An image is still uploading. You can save once it has
+                    finished, or after you delete its “Uploading” text.
+                </p>
+
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-3">
                         <button
@@ -325,7 +343,7 @@ const submit = () => {
 
                     <button
                         type="submit"
-                        :disabled="saving"
+                        :disabled="saving || uploadingImage"
                         class="inline-flex items-center rounded-md bg-primary px-6 py-2 text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         <svg

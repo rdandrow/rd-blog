@@ -1,7 +1,7 @@
 import { usePostDraft, type PostDraftFields } from '@/composables/usePostDraft';
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { computed, defineComponent, reactive } from 'vue';
+import { computed, defineComponent, reactive, ref, type Ref } from 'vue';
 
 const KEY = 'post-draft-test';
 
@@ -17,7 +17,7 @@ const emptyForm = (): PostDraftFields & { updated_at: string } => ({
     updated_at: 'loaded-version',
 });
 
-const mountDraft = (restore?: (draft: any) => void) => {
+const mountDraft = (restore?: (draft: any) => void, paused?: Ref<boolean>) => {
     const form = reactive(emptyForm());
     let draft!: ReturnType<typeof usePostDraft>;
     const wrapper = mount(
@@ -28,6 +28,7 @@ const mountDraft = (restore?: (draft: any) => void) => {
                     computed(() => ({ ...form })),
                     form,
                     restore,
+                    paused,
                 );
                 // As the form header shows it: read while rendering.
                 return () => draft.savedText() ?? '';
@@ -128,6 +129,22 @@ describe('usePostDraft', () => {
         vi.setSystemTime(new Date('2026-12-14T10:07:30Z'));
 
         expect(draft.savedText()).not.toBe(justSaved);
+    });
+
+    it('saves nothing while it is paused, and catches up afterwards', () => {
+        const paused = ref(true);
+        const { form } = mountDraft(undefined, paused);
+        form.content = 'text ![Uploading shot.png…]()';
+
+        vi.advanceTimersByTime(60000);
+        expect(localStorage.getItem(KEY)).toBeNull();
+
+        form.content = 'text ![shot](/storage/shot.png)';
+        paused.value = false;
+        vi.advanceTimersByTime(30000);
+        expect(JSON.parse(localStorage.getItem(KEY)!).data.content).toBe(
+            'text ![shot](/storage/shot.png)',
+        );
     });
 
     it('stops every timer it started once the page is left', () => {

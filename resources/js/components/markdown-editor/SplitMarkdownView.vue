@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import UploadStatus from '@/components/markdown-editor/UploadStatus.vue';
+import { editorImageUploadsKey } from '@/composables/useEditorImageUploads';
+import { useKeptCaret } from '@/composables/useKeptCaret';
 import { useMarkdown } from '@/composables/useMarkdown';
 import { MAX_BLOG_POST_CHARACTERS } from '@/constants/editor';
 import { countWords } from '@/lib/markdownEditing';
-import { computed } from 'vue';
+import { computed, inject, ref } from 'vue';
 
 // The text beside its live preview. Inline, it sits in the form with a fixed height;
 // full screen, both panes fill the window.
@@ -13,6 +16,11 @@ const props = defineProps<{
 }>();
 
 const text = defineModel<string>({ required: true });
+
+// An image pasted in the tabbed editor may still be uploading, or have just failed.
+const uploads = inject(editorImageUploadsKey, null);
+const textareaRef = ref<HTMLTextAreaElement | null>(null);
+useKeptCaret(textareaRef, text);
 
 const { render } = useMarkdown();
 const previewHtml = computed(() => render(text.value));
@@ -28,6 +36,12 @@ const words = computed(() => countWords(text.value));
         "
     >
         <div :class="fullScreen ? 'flex min-h-0 flex-col' : 'space-y-2'">
+            <UploadStatus
+                v-if="uploads?.status.value"
+                :message="uploads.status.value"
+                :uploading="uploads.uploading.value"
+                class="flex-shrink-0"
+            />
             <div
                 :class="
                     fullScreen
@@ -38,6 +52,7 @@ const words = computed(() => countWords(text.value));
                 Editor
             </div>
             <textarea
+                ref="textareaRef"
                 v-model="text"
                 :rows="fullScreen ? undefined : props.rows"
                 :maxlength="MAX_BLOG_POST_CHARACTERS"

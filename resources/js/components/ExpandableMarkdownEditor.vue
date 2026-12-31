@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import SplitMarkdownView from '@/components/markdown-editor/SplitMarkdownView.vue';
 import { MAX_BLOG_POST_CHARACTERS } from '@/constants/editor';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import {
+    editorImageUploadsKey,
+    useEditorImageUploads,
+} from '@/composables/useEditorImageUploads';
+import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue';
 import MarkdownEditor from './MarkdownEditor.vue';
 
 interface Props {
@@ -20,17 +24,26 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
     (e: 'update:modelValue', value: string): void;
+    /** Whether the mark of an image still uploading is in the text. */
+    (e: 'update:uploading', value: boolean): void;
 }>();
 
 // Expanded state
 const isExpanded = ref(false);
 const viewMode = ref<'tab' | 'split'>('tab');
 
-// Local value for v-model
+// Local value for v-model. A textarea's own text has only \n, and a post saved with an
+// image file is stored with \r\n: every caret position would be off by a line's worth.
 const localValue = computed({
-    get: () => props.modelValue,
+    get: () => props.modelValue.replace(/\r\n/g, '\n'),
     set: (value) => emit('update:modelValue', value),
 });
+
+// An image still uploading when the view changes arrives all the same: the views
+// replace the editor it was pasted into, and this component outlives them.
+const uploads = useEditorImageUploads(localValue);
+provide(editorImageUploadsKey, uploads);
+watch(uploads.holdsSave, (holds) => emit('update:uploading', holds));
 
 // Icons for the view-mode button: columns for split view, lines for tab view
 const SPLIT_ICON =

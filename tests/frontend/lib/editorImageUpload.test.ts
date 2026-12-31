@@ -1,5 +1,7 @@
 import {
+    findStrayMarkers,
     imageMarkdown,
+    markerLikeness,
     uploadEditorImage,
     validateEditorImage,
 } from '@/lib/editorImageUpload';
@@ -63,6 +65,45 @@ describe('imageMarkdown', () => {
     });
 });
 
+describe('findStrayMarkers', () => {
+    it('finds each text that starts like a mark, and only that far', () => {
+        expect(
+            findStrayMarkers(
+                'a ![Uploading one.png…](b ![Uploading two](/x.png) c\n![Uploading three\nd ![other]()',
+            ),
+        ).toEqual([
+            '![Uploading one.png…',
+            '![Uploading two](/x.png',
+            '![Uploading three',
+        ]);
+        expect(findStrayMarkers('nothing')).toEqual([]);
+    });
+});
+
+describe('markerLikeness', () => {
+    const likest = (stray: string, ...names: string[]) =>
+        names
+            .map((name) => `![Uploading ${name}…]()`)
+            .sort(
+                (a, b) => markerLikeness(stray, b) - markerLikeness(stray, a),
+            )[0];
+
+    it('is highest for the mark a damaged one was', () => {
+        // Changed at its start, so only the end tells them apart.
+        expect(likest('![Uploading xbc.png…', 'x.gif', 'abc.png')).toBe(
+            '![Uploading abc.png…]()',
+        );
+        // The number is what is left out, and the plain name is closer.
+        expect(
+            likest('![Uploading imag.png…', 'image.png (2)', 'image.png'),
+        ).toBe('![Uploading image.png…]()');
+        // Everything it has is in both.
+        expect(likest('![Uploading a…', 'a long name', 'ab')).toBe(
+            '![Uploading ab…]()',
+        );
+    });
+});
+
 describe('uploadEditorImage', () => {
     const fetchMock = vi.fn();
 
@@ -84,6 +125,23 @@ describe('uploadEditorImage', () => {
         vi.unstubAllGlobals();
         savedMeta.content = savedToken;
         if (!csrfMeta()) document.head.appendChild(savedMeta);
+    });
+
+    it('gives up on an upload that is never answered', async () => {
+        const timeout = vi
+            .spyOn(AbortSignal, 'timeout')
+            .mockReturnValue(
+                AbortSignal.abort(new DOMException('', 'TimeoutError')),
+            );
+        fetchMock.mockImplementationOnce((_url, { signal }) =>
+            Promise.reject(signal.reason),
+        );
+
+        await expect(uploadEditorImage(image())).rejects.toThrow(
+            'The upload took too long. Please try again.',
+        );
+        expect(timeout).toHaveBeenCalledExactlyOnceWith(120000);
+        timeout.mockRestore();
     });
 
     it('posts the image with the CSRF token and returns its address', async () => {

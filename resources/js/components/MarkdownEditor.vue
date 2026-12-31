@@ -5,10 +5,10 @@ import MarkdownToolbar from '@/components/markdown-editor/MarkdownToolbar.vue';
 import UploadStatus from '@/components/markdown-editor/UploadStatus.vue';
 import { MAX_BLOG_POST_CHARACTERS } from '@/constants/editor';
 import {
-    imageMarkdown,
-    uploadEditorImage,
-    validateEditorImage,
-} from '@/lib/editorImageUpload';
+    editorImageUploadsKey,
+    useEditorImageUploads,
+} from '@/composables/useEditorImageUploads';
+import { useKeptCaret } from '@/composables/useKeptCaret';
 import {
     continueList,
     countWords,
@@ -18,7 +18,15 @@ import {
 } from '@/lib/markdownEditing';
 import { lintMarkdown } from '@/lib/markdownLint';
 import { shortcutAction, type EditorAction } from '@/lib/markdownShortcuts';
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import {
+    computed,
+    inject,
+    nextTick,
+    onMounted,
+    onUnmounted,
+    ref,
+    watch,
+} from 'vue';
 
 interface Props {
     modelValue: string;
@@ -59,18 +67,13 @@ const warnings = computed(() =>
 
 /** Applies an edit to the text, then focuses the textarea with its selection. */
 const apply = async (edit: TextEdit) => {
-    const el = textareaRef.value;
-    if (!el) return;
+    if (!textareaRef.value) return;
     value.value = edit.text;
     await nextTick();
-    el.focus();
-    el.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+    select(edit.selectionStart, edit.selectionEnd);
 };
 
-const selection = () => ({
-    start: textareaRef.value?.selectionStart ?? 0,
-    end: textareaRef.value?.selectionEnd ?? 0,
-});
+const { selection, select } = useKeptCaret(textareaRef, value);
 
 const runAction = (action: EditorAction) => {
     const { start, end } = selection();
@@ -107,53 +110,20 @@ const onTextareaKeydown = (event: KeyboardEvent) => {
     }
 };
 
-// Image upload, from a paste or a drop
-const isUploadingImage = ref(false);
-const uploadStatus = ref('');
-let statusTimer: ReturnType<typeof setTimeout> | undefined;
+// Image upload, from a paste or a drop. The uploads belong to the wrapper that
+// outlives this editor, when there is one.
+const uploads =
+    inject(editorImageUploadsKey, null) ?? useEditorImageUploads(value);
+const { status: uploadStatus, uploading: isUploadingImage } = uploads;
 
-const showStatus = (message: string, clearAfter: number) => {
-    uploadStatus.value = message;
-    clearTimeout(statusTimer);
-    statusTimer = setTimeout(() => (uploadStatus.value = ''), clearAfter);
-};
-
-const uploadImage = async (file: File) => {
-    try {
-        validateEditorImage(file);
-    } catch (error) {
-        showStatus(`Error: ${(error as Error).message}`, 3000);
-        return;
-    }
-
-    isUploadingImage.value = true;
-    uploadStatus.value = `Uploading ${file.name}...`;
-    clearTimeout(statusTimer);
-    try {
-        const url = await uploadEditorImage(file);
-        if (!textareaRef.value) {
-            // The preview is showing, so there's no caret to insert at.
-            showStatus(
-                'Error: The image was uploaded while the preview was showing; paste it again in Write to insert it',
-                5000,
-            );
-            return;
-        }
+const uploadImage = (file: File) =>
+    uploads.upload(file, async (marker) => {
         const { start, end } = selection();
-        await apply(
-            insertText(value.value, start, end, imageMarkdown(file.name, url)),
-        );
-        showStatus('Image uploaded successfully!', 2000);
-    } catch (error) {
-        console.error('Image upload error:', error);
-        showStatus(
-            `Error: ${error instanceof Error ? error.message : 'Upload failed'}`,
-            3000,
-        );
-    } finally {
-        isUploadingImage.value = false;
-    }
-};
+        const replaces = value.value.slice(start, end);
+        await apply(insertText(value.value, end, end, marker));
+
+        return replaces;
+    });
 
 const onPaste = (event: ClipboardEvent) => {
     const item = Array.from(event.clipboardData?.items ?? []).find((i) =>
@@ -177,10 +147,7 @@ const onDrop = (event: DragEvent) => {
 };
 
 onMounted(() => document.addEventListener('keydown', onDocumentKeydown));
-onUnmounted(() => {
-    document.removeEventListener('keydown', onDocumentKeydown);
-    clearTimeout(statusTimer);
-});
+onUnmounted(() => document.removeEventListener('keydown', onDocumentKeydown));
 </script>
 
 <template>

@@ -19,6 +19,60 @@ export const validateEditorImage = (file: File): void => {
 export const imageMarkdown = (fileName: string, url: string): string =>
     `![${fileName.replace(/\.[^/.]+$/, '')}](${url})`;
 
+/** How every mark starts, so that a damaged one can still be told from other text. */
+const UPLOAD_MARKER_START = '![Uploading ';
+
+/**
+ * The mark that holds an image's place in the text while it uploads. It is an image
+ * with no address, so a preview shows its text. Names repeat (screenshots are often all
+ * "image.png"), so a mark in `text`, whole or damaged, or `used` before gets a number: none is used
+ * twice.
+ */
+export const uploadMarker = (
+    fileName: string,
+    text: string,
+    used: ReadonlyMap<string, unknown>,
+): string => {
+    const marker = (count: number) =>
+        `${UPLOAD_MARKER_START}${fileName}${count > 1 ? ` (${count})` : ''}…]()`;
+
+    let count = 1;
+    while (
+        text.includes(uploadMarkerLabel(marker(count))) ||
+        used.has(marker(count))
+    ) {
+        count++;
+    }
+
+    return marker(count);
+};
+
+/** What a mark says, which is still in the text when the mark was only damaged. */
+export const uploadMarkerLabel = (marker: string): string =>
+    marker.slice('!['.length, -']()'.length);
+
+/** Every text that starts like a mark, up to where a mark's label would end. */
+export const findStrayMarkers = (text: string): string[] =>
+    text.match(/!\[Uploading (?:[^\n…]*…|[^\n)]*)/g) ?? [];
+
+/** How much of a mark's label a text still has, counted from both its ends. */
+export const markerLikeness = (stray: string, marker: string): number => {
+    const label = marker.slice(0, -']()'.length);
+    const shortest = Math.min(stray.length, label.length);
+    let start = 0;
+    while (start < shortest && stray[start] === label[start]) start++;
+    let end = 0;
+    while (
+        end < shortest - start &&
+        stray.at(-1 - end) === label.at(-1 - end)
+    ) {
+        end++;
+    }
+
+    // A label that is longer or shorter than the text is less like it.
+    return start + end - Math.max(stray.length, label.length);
+};
+
 /** The most useful message in a failed upload's response. */
 const errorMessage = async (response: Response): Promise<string> => {
     let message = 'Upload failed';
@@ -43,6 +97,9 @@ const errorMessage = async (response: Response): Promise<string> => {
     return message;
 };
 
+/** While an upload is on its way the post can't be saved, so it can't wait for good. */
+const UPLOAD_TIMEOUT_MS = 2 * 60 * 1000;
+
 /** Uploads the image and returns its address. */
 export const uploadEditorImage = async (file: File): Promise<string> => {
     const csrfToken = document
@@ -63,6 +120,11 @@ export const uploadEditorImage = async (file: File): Promise<string> => {
             'X-Requested-With': 'XMLHttpRequest',
         },
         credentials: 'same-origin',
+        signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+    }).catch((error) => {
+        throw error?.name === 'TimeoutError'
+            ? new Error('The upload took too long. Please try again.')
+            : error;
     });
 
     // An HTML page here is the login page after a redirect.
