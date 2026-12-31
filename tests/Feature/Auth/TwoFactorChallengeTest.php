@@ -45,6 +45,16 @@ describe('Two-Factor Challenge', function () {
             );
     })->group('auth', 'two-factor', 'challenge');
 
+    it("doesn't keep the password's hash in the session while it waits for a code", function () {
+        $user = createTestMember(['password' => bcrypt('correct-password')]);
+
+        $this->post(route('login.store'), ['email' => $user->email, 'password' => 'correct-password']);
+
+        // Sessions are stored unencrypted, and a password's hash can be guessed at offline.
+        $this->assertNotEmpty(session('login.password_hash'));
+        expect(json_encode(session()->all(), JSON_UNESCAPED_SLASHES))->not->toContain($user->fresh()->password);
+    })->group('auth', 'two-factor', 'challenge');
+
     it("ends a half-finished login when the account's password changes", function () {
         $user = createTestMember(['password' => bcrypt('old-password-123')]);
         $code = $user->recoveryCodes()[0];
