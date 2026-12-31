@@ -319,6 +319,14 @@ Each finding lists the phase that fixes it.
       a wrong address. Trim it in `lib/markdownLinks.ts`. Also there: thousands of URLs with
       an unclosed bracket and no spaces take about a second to render. Only someone who can
       write posts could cause that. → Phase 4
+- [ ] **A link to a page that fails opens Inertia's error dialog, not an error page.**
+      The app handles no Inertia error: `withExceptions` in `bootstrap/app.php` is empty
+      and nothing listens for `httpException`, so a 404, 500, or 503 answer to an
+      Inertia visit shows Laravel's HTML in a dialog over the page the reader was on.
+      A post card clicked after its post was unpublished does this, on `/blog` too now
+      that its cards are Inertia links. Decide what an error should look like (an
+      Inertia error page, or a full page load), then build it. Found by `/code-review`
+      of the post card changes. → Phase 4
 - [x] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
       have `v-memo="[post.id, post.title, post.featured_image]"`, so a card doesn't
       re-render when only its excerpt, tags, date, or reading time change while the
@@ -428,7 +436,8 @@ Each finding lists the phase that fixes it.
       are removed, and the year is the current one.
 - [x] **The guest header is cramped at phone width** (390 px): "All Posts" and
       "Log in" wrap onto two lines (`browser-check` phone screenshots of `/`). → done:
-      smaller gaps and padding below `sm`, and no label wraps.
+      smaller gaps and padding below `sm`, no label wraps, and an admin's buttons take a
+      second row when they don't fit (measured at 390, 375, 360, and 320 px).
 - [x] **The CSS build depends on local cache.** `resources/css/app.css` has
       `@source '../../storage/framework/views/*.php'`, so Tailwind scans whatever
       compiled Blade views happen to exist, including Laravel's exception pages

@@ -30,8 +30,12 @@ const signOut = () => {
 <template>
     <header class="border-b border-[#19140035] dark:border-[#3E3E3A]">
         <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6">
-            <!-- At phone width the gaps and padding shrink so that no label wraps. -->
-            <nav class="flex items-center justify-between gap-2">
+            <!-- At phone width the gaps and padding shrink so that no label wraps. When
+                 the row still doesn't fit (an admin's buttons below about 370 px), the
+                 buttons move to a second row; the page never scrolls sideways. -->
+            <nav
+                class="flex flex-wrap items-center justify-between gap-x-2 gap-y-2"
+            >
                 <div class="flex items-center gap-4 sm:gap-8">
                     <h1 class="text-2xl font-bold">Blog</h1>
                     <Link
@@ -41,7 +45,7 @@ const signOut = () => {
                         {{ linkLabel }}
                     </Link>
                 </div>
-                <div class="flex items-center gap-1 sm:gap-4">
+                <div class="ml-auto flex items-center gap-1 sm:gap-4">
                     <!-- Search Icon Button -->
                     <button
                         @click="emit('search')"
