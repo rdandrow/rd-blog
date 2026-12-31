@@ -4,7 +4,7 @@ import type { Comment } from '@/lib/comments';
 import { login, register } from '@/routes';
 import { verifyEmail } from '@/routes/blog';
 import { Link, router, useForm } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = defineProps<{
     slug: string;
@@ -25,9 +25,19 @@ const replyForm = useForm({
 
 const replyingTo = ref<number | null>(null);
 
+// Every comment a reader sees on the page: replies count too, as on the dashboard.
+const commentCount = computed(() =>
+    (props.comments ?? []).reduce(
+        (count, comment) => count + 1 + (comment.replies?.length ?? 0),
+        0,
+    ),
+);
+
 const submitMainComment = () => {
     // Ensure parent_id is null for main comments
     form.parent_id = null;
+    // An earlier reply's "wasn't posted" would read as this comment's answer.
+    replyForm.clearErrors('parent_id');
     form.post(`/blog/${props.slug}/comments`, {
         preserveScroll: true,
         onSuccess: () => {
@@ -50,11 +60,13 @@ const startReply = (commentId: number) => {
     replyingTo.value = commentId;
     replyForm.parent_id = commentId;
     replyForm.content = '';
+    replyForm.clearErrors();
 };
 
 const cancelReply = () => {
     replyingTo.value = null;
     replyForm.reset();
+    replyForm.clearErrors();
 };
 
 const deleteComment = (commentId: number) => {
@@ -70,7 +82,7 @@ const deleteComment = (commentId: number) => {
     <section class="mx-auto max-w-4xl px-4 pb-12 sm:px-6 lg:px-8">
         <div class="border-t border-gray-200 pt-8 dark:border-gray-700">
             <h2 class="mb-6 text-2xl font-bold text-gray-900 dark:text-white">
-                Comments ({{ comments?.length || 0 }})
+                Comments ({{ commentCount }})
             </h2>
 
             <!-- Comment Form (for users who may post) -->
@@ -91,7 +103,17 @@ const deleteComment = (commentId: number) => {
                             placeholder="Share your thoughts..."
                             maxlength="1000"
                             required
+                            :aria-invalid="
+                                form.errors.content ? 'true' : undefined
+                            "
                         ></textarea>
+                        <p
+                            v-if="form.errors.content"
+                            role="alert"
+                            class="mt-1 text-sm text-red-600 dark:text-red-400"
+                        >
+                            {{ form.errors.content }}
+                        </p>
                         <p
                             class="mt-1 text-sm text-gray-500 dark:text-gray-400"
                         >
@@ -147,6 +169,15 @@ const deleteComment = (commentId: number) => {
                 </p>
             </div>
 
+            <!-- The comment replied to may be gone, and its reply form with it -->
+            <p
+                v-if="replyForm.errors.parent_id"
+                role="alert"
+                class="mb-6 rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300"
+            >
+                Your reply wasn't posted: {{ replyForm.errors.parent_id }}
+            </p>
+
             <!-- Comments List -->
             <div v-if="comments && comments.length > 0" class="space-y-6">
                 <CommentThread
@@ -156,6 +187,7 @@ const deleteComment = (commentId: number) => {
                     :comment="comment"
                     :replying="replyingTo === comment.id"
                     :processing="replyForm.processing"
+                    :error="replyForm.errors.content"
                     @start-reply="startReply(comment.id)"
                     @submit-reply="submitReply"
                     @cancel-reply="cancelReply"

@@ -189,6 +189,17 @@ describe('Comment Replies', function () {
         expect($response)->toHaveValidationError('parent_id');
     })->group('comments', 'replies', 'validation');
 
+    it('tells a reader whose reply was to a deleted comment what happened', function () {
+        $parent = Comment::factory()->create(['blog_post_id' => $this->post->id]);
+        $parentId = $parent->id;
+        $parent->delete();
+
+        authenticatedPost($this->user, route('comments.store', $this->post->slug), [
+            'content' => 'This is a reply.',
+            'parent_id' => $parentId,
+        ])->assertSessionHasErrors(['parent_id' => 'The comment you replied to has been deleted.']);
+    })->group('comments', 'replies', 'validation');
+
     it('rejects reply when parent comment belongs to different blog post', function () {
         $post2 = createPublishedPost();
         $commentOnPost2 = Comment::factory()->create([

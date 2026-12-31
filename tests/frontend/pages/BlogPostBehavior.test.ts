@@ -3,6 +3,7 @@
 import BlogPost from '@/pages/BlogPost.vue';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 
 const inertia = vi.hoisted(() => ({
     forms: [] as any[],
@@ -27,6 +28,11 @@ vi.mock('@inertiajs/vue3', async () => {
             const form: any = reactive({
                 ...data,
                 processing: false,
+                errors: {},
+                clearErrors: vi.fn((...fields: string[]) => {
+                    if (fields.length === 0) form.errors = {};
+                    for (const field of fields) delete form.errors[field];
+                }),
                 post: vi.fn(),
                 reset: vi.fn(() => Object.assign(form, data)),
             });
@@ -156,8 +162,47 @@ describe('BlogPost: likes and follows', () => {
         expect(inertia.routerPost).toHaveBeenCalledExactlyOnceWith(
             '/blog/a-post/like',
             {},
-            { preserveScroll: true },
+            { preserveScroll: true, onFinish: expect.any(Function) },
         );
+    });
+
+    it('sends one like for a double click, and takes the next click once it is answered', async () => {
+        const w = mountPage(member);
+        const like = w.find('button.rounded-lg');
+
+        await like.trigger('click');
+        await like.trigger('click');
+
+        expect(inertia.routerPost).toHaveBeenCalledTimes(1);
+        // Not the disabled attribute: a keyboard user's focus would leave the button.
+        expect(like.attributes('aria-disabled')).toBe('true');
+        expect(like.attributes('disabled')).toBeUndefined();
+
+        inertia.routerPost.mock.calls[0][2].onFinish();
+        await nextTick();
+        expect(like.attributes('aria-disabled')).toBeUndefined();
+
+        await like.trigger('click');
+        expect(inertia.routerPost).toHaveBeenCalledTimes(2);
+    });
+
+    it('ignores Enter held down, which would like and unlike in turn', () => {
+        const like = mountPage(member).find('button.rounded-lg').element;
+        const press = (repeat: boolean) => {
+            const event = new KeyboardEvent('keydown', {
+                key: 'Enter',
+                repeat,
+                cancelable: true,
+                bubbles: true,
+            });
+            like.dispatchEvent(event);
+
+            return event.defaultPrevented;
+        };
+
+        // The first press goes on to click the button; the browser's repeats don't.
+        expect(press(false)).toBe(false);
+        expect(press(true)).toBe(true);
     });
 
     it('fills the heart once liked, and outlines it before', () => {
@@ -324,8 +369,9 @@ describe('BlogPost: writing a comment', () => {
 });
 
 describe('BlogPost: the comment list', () => {
-    it('counts top-level comments in the heading', () => {
-        expect(mountPage(member).find('h2').text()).toBe('Comments (2)');
+    it('counts comments and their replies in the heading', () => {
+        // Two comments, the first with two replies.
+        expect(mountPage(member).find('h2').text()).toBe('Comments (4)');
         wrapper!.unmount();
 
         expect(mountPage(member, { comments: [] }).find('h2').text()).toBe(
@@ -364,6 +410,41 @@ describe('BlogPost: the comment list', () => {
         ]);
     });
 
+    it('shows a whole emoji when a name starts with one', () => {
+        const w = mountPage(member, {
+            comments: [
+                {
+                    ...comment(10, 8),
+                    user: { id: 8, name: '😀 Emoji Fan' },
+                    replies: [
+                        {
+                            ...comment(11, 9),
+                            user: { id: 9, name: '👨‍👩‍👧 Family' },
+                        },
+                    ],
+                },
+            ],
+        });
+        const card = thread(w, 'Comment 10');
+
+        expect(within(card, '.h-8.w-8', '😀')).toHaveLength(1);
+        expect(within(card, '.h-6.w-6', '👨‍👩‍👧')).toHaveLength(1);
+    });
+
+    it("shows a whole emoji for the post's author too", () => {
+        const w = mountPage(member, {
+            author: { id: 3, name: '😀 Emoji Fan' },
+        });
+
+        expect(w.get('.h-8.w-8.bg-gray-300').text()).toBe('😀');
+    });
+
+    it('shows A, for Anonymous, when the post has no author', () => {
+        const w = mountPage(member, { author: null });
+
+        expect(w.get('.h-8.w-8.bg-gray-300').text()).toBe('A');
+    });
+
     it('nests replies under their comment', () => {
         const w = mountPage(member);
 
@@ -380,6 +461,100 @@ describe('BlogPost: the comment list', () => {
         expect(w.find('time').attributes('datetime')).toBe(
             '2024-01-15T15:30:00Z',
         );
+    });
+});
+
+describe('BlogPost: a comment the server turns down', () => {
+    const alerts = (w: Wrapper) =>
+        w.findAll('[role="alert"]').map((el) => el.text());
+
+    it('says why under the comment box', async () => {
+        const w = mountPage(member);
+        expect(alerts(w)).toEqual([]);
+
+        mainForm().errors.content = 'The content field is required.';
+        await nextTick();
+
+        expect(alerts(w)).toEqual(['The content field is required.']);
+        expect(w.get('#comment').attributes('aria-invalid')).toBe('true');
+    });
+
+    it('says why under the reply box', async () => {
+        const w = mountPage(member);
+        await within(thread(w, 'Comment 20'), 'button', 'Reply')[0].click();
+        await nextTick();
+
+        replyForm().errors.content = 'The content field is too long.';
+        await nextTick();
+
+        expect(
+            within(
+                thread(w, 'Comment 20'),
+                '[role="alert"]',
+                'The content field is too long.',
+            ),
+        ).toHaveLength(1);
+        expect(alerts(w)).toHaveLength(1);
+        expect(
+            thread(w, 'Comment 20')
+                .querySelector('textarea')!
+                .getAttribute('aria-invalid'),
+        ).toBe('true');
+    });
+
+    it.each(['Cancel', 'Reply'])(
+        'forgets why once the reader presses %s',
+        async (name) => {
+            const w = mountPage(member);
+            await within(thread(w, 'Comment 20'), 'button', 'Reply')[0].click();
+            await nextTick();
+            replyForm().errors.content = 'The content field is too long.';
+            await nextTick();
+            expect(alerts(w)).toHaveLength(1);
+
+            // Cancel this reply, or start one to the other comment instead.
+            const card = name === 'Cancel' ? 'Comment 20' : 'Comment 10';
+            within(thread(w, card), 'button', name)[0].click();
+            await nextTick();
+            if (name === 'Cancel') {
+                expect(replyForm().errors).toEqual({});
+            }
+
+            expect(alerts(w)).toEqual([]);
+        },
+    );
+
+    it('says so above the list when the comment replied to is gone, form and all', async () => {
+        const w = mountPage(member);
+        await within(thread(w, 'Comment 20'), 'button', 'Reply')[0].click();
+        await nextTick();
+
+        // The page comes back without comment 20, so its reply form is gone too.
+        replyForm().errors.parent_id = 'That comment is no longer there.';
+        await w.setProps({ post: post({ comments: [comment(10, 7)] }) });
+
+        expect(alerts(w)).toEqual([
+            "Your reply wasn't posted: That comment is no longer there.",
+        ]);
+    });
+
+    it('stops saying a reply was not posted once the reader sends a comment', async () => {
+        const w = mountPage(member);
+        replyForm().errors.parent_id = 'That comment is no longer there.';
+        replyForm().errors.content = 'The content field is too long.';
+        await nextTick();
+        expect(alerts(w)).toHaveLength(1);
+
+        await w.get('#comment').setValue('Another comment');
+        await w.get('#comment').element.closest('form')!.requestSubmit();
+        await nextTick();
+
+        expect(mainForm().post).toHaveBeenCalledTimes(1);
+        expect(alerts(w)).toEqual([]);
+        // A reply still being written keeps its own error.
+        expect(replyForm().errors).toEqual({
+            content: 'The content field is too long.',
+        });
     });
 });
 
