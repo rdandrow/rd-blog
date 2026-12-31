@@ -106,7 +106,7 @@ Route::middleware(['auth'])->group(function () {
         ->name('register.setup-two-factor.start');
 
     // Not Fortify's 'two-factor' limiter: it keys on login.id, which is unset for
-    // authenticated users, so every user would share one bucket.
+    // authenticated users, so everyone at one address would share one count.
     Route::post('/two-factor-challenge/confirm', [RegisterController::class, 'confirmTwoFactorAuthentication'])
         ->middleware('throttle:6,1,two-factor-confirm');
 });
