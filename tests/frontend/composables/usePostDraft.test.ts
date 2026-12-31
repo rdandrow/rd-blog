@@ -130,13 +130,21 @@ describe('usePostDraft', () => {
         expect(draft.savedText()).not.toBe(justSaved);
     });
 
-    it('leaves no timer running once the page is left', () => {
+    it('stops every timer it started once the page is left', () => {
+        // Not vi.getTimerCount(): Vue's dev build starts a timer of its own at the
+        // first mount in a file, which would make this depend on test order.
+        const started = vi.spyOn(globalThis, 'setInterval');
+        const stopped = vi.spyOn(globalThis, 'clearInterval');
         const { wrapper } = mountDraft();
-        expect(vi.getTimerCount()).toBeGreaterThan(0);
+        const timers = started.mock.results.map((result) => result.value);
+        // The auto-save and the "saved" clock.
+        expect(timers).toHaveLength(2);
 
         wrapper.unmount();
 
-        expect(vi.getTimerCount()).toBe(0);
+        expect(stopped.mock.calls.map(([timer]) => timer)).toEqual(
+            expect.arrayContaining(timers),
+        );
     });
 
     it('redraws the "saved" time while the author is idle', async () => {
