@@ -316,6 +316,35 @@ describe('Comment Deletion', function () {
         ]);
     })->with('admin_roles')->group('comments', 'deletion', 'admin');
 
+    it('tells the post page which comments and replies the visitor may delete', function (string $who, array $expected) {
+        $other = createTestMember();
+        $comment = Comment::factory()->create(['blog_post_id' => $this->post->id, 'user_id' => $this->user->id]);
+        Comment::factory()->create(['blog_post_id' => $this->post->id, 'user_id' => $other->id, 'parent_id' => $comment->id]);
+        Comment::factory()->create(['blog_post_id' => $this->post->id, 'user_id' => $other->id]);
+
+        $visitor = match ($who) {
+            'a guest' => null,
+            'the first author' => $this->user,
+            'an admin' => createTestAdmin(),
+        };
+        if ($visitor) {
+            $this->actingAs($visitor);
+        }
+
+        $comments = collect($this->get(route('blog.show', $this->post->slug))->assertOk()->inertiaProps('post.comments'))
+            ->keyBy('user.id');
+
+        expect([
+            $comments[$this->user->id]['can']['delete'],
+            $comments[$this->user->id]['replies'][0]['can']['delete'],
+            $comments[$other->id]['can']['delete'],
+        ])->toBe($expected);
+    })->with([
+        ['a guest', [false, false, false]],
+        ['the first author', [true, false, false]],
+        ['an admin', [true, true, true]],
+    ])->group('comments', 'deletion');
+
     it('redirects unauthenticated users when attempting to delete comments', function () {
         $comment = Comment::factory()->create([
             'blog_post_id' => $this->post->id,

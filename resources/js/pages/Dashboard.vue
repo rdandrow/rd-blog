@@ -36,15 +36,21 @@ const props = defineProps<Props>();
 const selectedScope = ref<DashboardScope>(props.meta.default_scope);
 const chartThemeVersion = useChartTheme();
 
-const activeMetrics = computed(() =>
+// The scope on show: global only when its numbers were sent, so personal numbers never
+// appear under platform labels.
+const scope = computed<DashboardScope>(() =>
     selectedScope.value === 'global' && props.metricsByScope.global
-        ? props.metricsByScope.global
-        : props.metricsByScope.personal,
+        ? 'global'
+        : 'personal',
+);
+
+const activeMetrics = computed(
+    () => props.metricsByScope[scope.value] ?? props.metricsByScope.personal,
 );
 
 const userTrends = computed(() =>
-    selectedScope.value === 'global'
-        ? (props.metricsByScope.global?.high_value_metrics.user_trends ?? null)
+    scope.value === 'global'
+        ? activeMetrics.value.high_value_metrics.user_trends
         : null,
 );
 
@@ -59,7 +65,7 @@ const showInvitationFunnel = computed(() => {
 });
 
 const personalGlobalBenchmarks = computed(() =>
-    selectedScope.value === 'personal' && props.metricsByScope.global
+    scope.value === 'personal' && props.metricsByScope.global
         ? benchmarks(props.metricsByScope.personal, props.metricsByScope.global)
         : [],
 );
@@ -94,18 +100,18 @@ const breadcrumbs: BreadcrumbItem[] = [
                 >
                     <span class="text-sm text-muted-foreground">View:</span>
                     <button
-                        v-for="scope in scopes"
-                        :key="scope.value"
+                        v-for="option in scopes"
+                        :key="option.value"
                         type="button"
                         class="rounded-md border border-border px-3 py-1.5 text-sm transition-colors"
                         :class="
-                            selectedScope === scope.value
+                            scope === option.value
                                 ? 'bg-primary text-primary-foreground'
                                 : 'text-muted-foreground hover:bg-muted'
                         "
-                        @click="selectedScope = scope.value"
+                        @click="selectedScope = option.value"
                     >
-                        {{ scope.label }}
+                        {{ option.label }}
                     </button>
                 </div>
                 <p class="text-xs text-muted-foreground">
@@ -115,7 +121,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 
             <DashboardSummary
                 :metrics="activeMetrics"
-                :scope="selectedScope"
+                :scope="scope"
                 :benchmarks="personalGlobalBenchmarks"
             />
 
@@ -135,7 +141,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 
             <DashboardTrendCharts
                 :metrics="activeMetrics.high_value_metrics"
-                :scope="selectedScope"
+                :scope="scope"
                 :theme-version="chartThemeVersion"
             />
 
@@ -145,7 +151,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                     activeMetrics.high_value_metrics
                         .top_authors_by_published_posts_30d
                 "
-                :scope="selectedScope"
+                :scope="scope"
                 :theme-version="chartThemeVersion"
             />
 

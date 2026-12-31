@@ -64,11 +64,13 @@ const member = {
     email_verified_at: '2024-01-01T00:00:00Z',
 };
 
+// The server says which comments this visitor may delete: here, user 7's own.
 const comment = (id: number, userId: number, extra: object = {}) => ({
     id,
     content: `Comment ${id}`,
     created_at: '2024-01-15T15:30:00Z',
     user: { id: userId, name: `User ${userId}` },
+    can: { delete: userId === 7 },
     ...extra,
 });
 
@@ -387,31 +389,33 @@ describe('BlogPost: deleting comments', () => {
             (content) => {
                 const p = w
                     .findAll('p.whitespace-pre-wrap')
-                    .find((el) => el.text() === content)!;
+                    .find((el) => el.text() === content);
+                if (!p) return false;
                 const header = p.element.previousElementSibling!;
 
                 return within(header, 'button', 'Delete').length === 1;
             },
         );
 
-    it('lets a member delete only their own comments and replies', () => {
+    it('offers Delete on the comments and replies the server allows', () => {
         expect(deletable(mountPage(member))).toEqual([
             'Comment 10',
             'Comment 12',
         ]);
     });
 
-    it.each(['admin', 'master_admin'])('lets a %s delete any', (role) => {
-        expect(deletable(mountPage({ ...member, id: 99, role }))).toEqual([
-            'Comment 10',
-            'Comment 11',
-            'Comment 12',
-            'Comment 20',
-        ]);
-    });
+    it("follows the server's answer, not the visitor's role or whose comment it is", () => {
+        const comments = [
+            comment(10, 7, {
+                can: { delete: false },
+                replies: [comment(11, 8, { can: { delete: true } })],
+            }),
+            comment(20, 8),
+        ];
 
-    it('lets a guest delete none', () => {
-        expect(deletable(mountPage(null))).toEqual([]);
+        expect(
+            deletable(mountPage({ ...member, role: 'admin' }, { comments })),
+        ).toEqual(['Comment 11']);
     });
 
     it('deletes after the reader confirms, keeping the scroll position', async () => {

@@ -5,7 +5,6 @@ use App\Models\User;
 use App\Services\DashboardMetricsService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
@@ -28,6 +27,7 @@ describe('DashboardController', function () {
             'availableScopes' => ['personal'],
             'defaultScope' => 'personal',
             'viewsTrackingEnabled' => false,
+            'generatedAt' => '2026-04-14T16:05:00.000000Z',
         ];
 
         $service = Mockery::mock(DashboardMetricsService::class);
@@ -47,7 +47,7 @@ describe('DashboardController', function () {
 
         expect($payload['props']['meta']['views_tracking_enabled'])->toBeFalse();
 
-        expect(Carbon::parse($payload['props']['meta']['generated_at'])->isValid())->toBeTrue();
+        expect($payload['props']['meta']['generated_at'])->toBe('2026-04-14T16:05:00.000000Z');
     })->group('dashboard', 'dashboard-contract', 'unit', 'controller');
 
     test('returns inertia payload from dashboard metrics service contract', function () {
@@ -67,6 +67,7 @@ describe('DashboardController', function () {
             'availableScopes' => ['personal'],
             'defaultScope' => 'personal',
             'viewsTrackingEnabled' => true,
+            'generatedAt' => '2026-04-14T16:05:00.000000Z',
         ];
 
         $service = Mockery::mock(DashboardMetricsService::class);
@@ -90,7 +91,7 @@ describe('DashboardController', function () {
             ->and($payload['props']['meta']['default_scope'])->toBe('personal')
             ->and($payload['props']['meta']['views_tracking_enabled'])->toBeTrue();
 
-        expect(Carbon::parse($payload['props']['meta']['generated_at'])->isValid())->toBeTrue();
+        expect($payload['props']['meta']['generated_at'])->toBe('2026-04-14T16:05:00.000000Z');
     })->group('dashboard', 'dashboard-contract', 'unit', 'controller');
 
     test('returns inertia payload with personal and global scopes for master admin contract', function () {
@@ -117,6 +118,7 @@ describe('DashboardController', function () {
             'availableScopes' => ['personal', 'global'],
             'defaultScope' => 'personal',
             'viewsTrackingEnabled' => true,
+            'generatedAt' => '2026-04-14T16:05:00.000000Z',
         ];
 
         $service = Mockery::mock(DashboardMetricsService::class);
@@ -140,6 +142,6 @@ describe('DashboardController', function () {
             ->and($payload['props']['meta']['default_scope'])->toBe('personal')
             ->and($payload['props']['meta']['views_tracking_enabled'])->toBeTrue();
 
-        expect(Carbon::parse($payload['props']['meta']['generated_at'])->isValid())->toBeTrue();
+        expect($payload['props']['meta']['generated_at'])->toBe('2026-04-14T16:05:00.000000Z');
     })->group('dashboard', 'dashboard-contract', 'unit', 'controller');
 });

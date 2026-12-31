@@ -51,10 +51,7 @@ class CommentController extends Controller
      */
     public function destroy(Comment $comment): RedirectResponse
     {
-        // Only allow user to delete their own comments or admins can delete any
-        if ($comment->user_id !== auth()->id() && ! auth()->user()->isAdmin()) {
-            abort(403);
-        }
+        $this->authorize('delete', $comment);
 
         $comment->delete();
 
