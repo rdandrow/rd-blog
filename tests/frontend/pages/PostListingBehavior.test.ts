@@ -6,6 +6,7 @@ import type { BlogPost } from '@/types';
 import { router, usePage } from '@inertiajs/vue3';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick, reactive } from 'vue';
 
 vi.mock('@inertiajs/vue3', () => ({
     Head: { name: 'Head', template: '<div />' },
@@ -114,14 +115,12 @@ const pages = [
         mountPage: mountWelcome,
         route: '/',
         navLink: { text: 'All Posts', href: '/blog' },
-        cardLinksAreInertia: true,
     },
     {
         name: 'Blog',
         mountPage: mountBlog,
         route: '/blog',
         navLink: { text: 'Home', href: '/' },
-        cardLinksAreInertia: false,
     },
 ];
 
@@ -231,168 +230,211 @@ describe.each(pages)('$name: header', ({ mountPage, route, navLink }) => {
     });
 });
 
-describe.each(pages)(
-    '$name: post cards',
-    ({ mountPage, cardLinksAreInertia }) => {
-        it('links each card to its post', () => {
-            wrapper = mountPage({
-                posts: [post(1)],
-                featured: [post(2, { is_featured: true })],
-            });
-
-            for (const [title, href] of [
-                ['Post 1', '/blog/post-1'],
-                ['Post 2', '/blog/post-2'],
-            ]) {
-                const link = card(wrapper, title).get('a');
-
-                expect(link.attributes('href')).toBe(href);
-                expect(link.attributes('data-inertia') !== undefined).toBe(
-                    cardLinksAreInertia,
-                );
-            }
+describe.each(pages)('$name: post cards', ({ mountPage }) => {
+    it('links each card to its post, without a full page load', () => {
+        wrapper = mountPage({
+            posts: [post(1)],
+            featured: [post(2, { is_featured: true })],
         });
 
-        it('shows a featured post with its badge, author, time, and date', () => {
-            wrapper = mountPage({
-                posts: [],
-                featured: [post(2, { is_featured: true, tags: ['Vue'] })],
-            });
-            const featured = card(wrapper, 'Post 2');
-            const text = featured.text().replace(/\s+/g, ' ');
+        for (const [title, href] of [
+            ['Post 1', '/blog/post-1'],
+            ['Post 2', '/blog/post-2'],
+        ]) {
+            const link = card(wrapper, title).get('a');
 
-            expect(sectionTitled(wrapper, 'Featured Posts')).toBeTruthy();
-            expect(text).toContain('Featured');
-            expect(text).toContain('Excerpt 2');
-            expect(text).toContain('By Jane');
-            expect(text).toContain('4 min read');
-            expect(text).toContain('January 15, 2026');
-            // Featured cards show no tags.
-            expect(text).not.toContain('Vue');
+            expect(link.attributes('href')).toBe(href);
+            expect(link.attributes('data-inertia')).toBeDefined();
+        }
+    });
+
+    it('shows a featured post with its badge, author, time, and date', () => {
+        wrapper = mountPage({
+            posts: [],
+            featured: [post(2, { is_featured: true, tags: ['Vue'] })],
+        });
+        const featured = card(wrapper, 'Post 2');
+        const text = featured.text().replace(/\s+/g, ' ');
+
+        expect(sectionTitled(wrapper, 'Featured Posts')).toBeTruthy();
+        expect(text).toContain('Featured');
+        expect(text).toContain('Excerpt 2');
+        expect(text).toContain('By Jane');
+        expect(text).toContain('4 min read');
+        expect(text).toContain('January 15, 2026');
+        // Featured cards show no tags.
+        expect(text).not.toContain('Vue');
+    });
+
+    it('colors the Featured badge for light and dark mode', () => {
+        wrapper = mountPage({ posts: [], featured: [post(2)] });
+        const badge = card(wrapper, 'Post 2')
+            .findAll('span')
+            .find((span) => span.text() === 'Featured')!;
+
+        expect(badge.classes()).toContain('bg-blue-100');
+        expect(badge.classes()).toContain('dark:bg-blue-900');
+        expect(badge.classes()).toContain('dark:text-blue-200');
+    });
+
+    it('shows a recent post with its author, time, date, and no badge', () => {
+        wrapper = mountPage({ posts: [post(1)] });
+        const recent = card(wrapper, 'Post 1');
+        const text = recent.text().replace(/\s+/g, ' ');
+
+        expect(sectionTitled(wrapper, 'Recent Posts')).toBeTruthy();
+        expect(text).toContain('Excerpt 1');
+        expect(text).toContain('Jane');
+        expect(text).not.toContain('By Jane');
+        expect(text).toContain('4 min');
+        expect(text).not.toContain('min read');
+        expect(text).toContain('January 15, 2026');
+        expect(text).not.toContain('Featured');
+    });
+
+    it('shows at most three tags on a recent post', () => {
+        wrapper = mountPage({
+            posts: [
+                post(1, { tags: ['One', 'Two', 'Three', 'Four'] }),
+                post(2),
+            ],
+        });
+        const tags = (title: string) =>
+            card(wrapper!, title)
+                .findAll('span.rounded')
+                .map((s) => s.text());
+
+        expect(tags('Post 1')).toEqual(['One', 'Two', 'Three']);
+        expect(tags('Post 2')).toEqual([]);
+        expect(card(wrapper, 'Post 2').find('.flex-wrap').exists()).toBe(false);
+    });
+
+    it('shows the image when a post has one, and a placeholder when not', () => {
+        wrapper = mountPage({
+            posts: [
+                post(1, { featured_image: 'https://example.com/a.jpg' }),
+                post(2),
+            ],
+            featured: [
+                post(3, { featured_image: 'https://example.com/c.jpg' }),
+                post(4),
+            ],
         });
 
-        it('colors the Featured badge for dark mode on /blog only', () => {
-            wrapper = mountPage({ posts: [], featured: [post(2)] });
-            const badge = card(wrapper, 'Post 2')
-                .findAll('span')
-                .find((span) => span.text() === 'Featured')!;
+        for (const title of ['Post 1', 'Post 3']) {
+            const img = card(wrapper, title).get('img');
 
-            expect(badge.classes()).toContain('bg-blue-100');
-            expect(badge.classes().includes('dark:bg-blue-900')).toBe(
-                !cardLinksAreInertia,
-            );
-            expect(badge.classes().includes('dark:text-blue-200')).toBe(
-                !cardLinksAreInertia,
-            );
+            expect(img.attributes('src')).toMatch(/example\.com/);
+            expect(img.attributes('alt')).toBe(title);
+            expect(img.attributes('loading')).toBe('lazy');
+            expect(card(wrapper, title).find('svg').exists()).toBe(false);
+        }
+
+        expect(card(wrapper, 'Post 2').find('img').exists()).toBe(false);
+        expect(card(wrapper, 'Post 2').get('svg').classes()).toContain('h-8');
+        expect(card(wrapper, 'Post 4').find('img').exists()).toBe(false);
+        expect(card(wrapper, 'Post 4').get('svg').classes()).toContain('h-12');
+    });
+
+    it('shows the placeholder in place of an image that fails to load', async () => {
+        wrapper = mountPage({
+            posts: [post(1, { featured_image: 'https://example.com/a.jpg' })],
+            featured: [
+                post(3, { featured_image: 'https://example.com/c.jpg' }),
+            ],
         });
 
-        it('shows a recent post with its author, time, date, and no badge', () => {
-            wrapper = mountPage({ posts: [post(1)] });
-            const recent = card(wrapper, 'Post 1');
-            const text = recent.text().replace(/\s+/g, ' ');
+        for (const [title, size] of [
+            ['Post 1', 'h-8'],
+            ['Post 3', 'h-12'],
+        ]) {
+            expect(card(wrapper, title).find('svg').exists()).toBe(false);
 
-            expect(sectionTitled(wrapper, 'Recent Posts')).toBeTruthy();
-            expect(text).toContain('Excerpt 1');
-            expect(text).toContain('Jane');
-            expect(text).not.toContain('By Jane');
-            expect(text).toContain('4 min');
-            expect(text).not.toContain('min read');
-            expect(text).toContain('January 15, 2026');
-            expect(text).not.toContain('Featured');
+            await card(wrapper, title).get('img').trigger('error');
+
+            expect(card(wrapper, title).find('img').exists()).toBe(false);
+            expect(card(wrapper, title).get('svg').classes()).toContain(size);
+        }
+    });
+
+    it('has no featured section without featured posts', () => {
+        wrapper = mountPage({ posts: [post(1)] });
+
+        expect(sectionTitled(wrapper, 'Featured Posts')).toBeUndefined();
+    });
+
+    it('lists featured posts and recent posts in the order sent', () => {
+        wrapper = mountPage({
+            posts: [post(1), post(2), post(3)],
+            featured: [post(8), post(9)],
         });
 
-        it('shows at most three tags on a recent post', () => {
-            wrapper = mountPage({
-                posts: [
-                    post(1, { tags: ['One', 'Two', 'Three', 'Four'] }),
-                    post(2),
-                ],
-            });
-            const tags = (title: string) =>
-                card(wrapper!, title)
-                    .findAll('span.rounded')
-                    .map((s) => s.text());
+        expect(wrapper.findAll('article h4').map((h) => h.text())).toEqual([
+            'Post 8',
+            'Post 9',
+            'Post 1',
+            'Post 2',
+            'Post 3',
+        ]);
+    });
+});
 
-            expect(tags('Post 1')).toEqual(['One', 'Two', 'Three']);
-            expect(tags('Post 2')).toEqual([]);
-            expect(card(wrapper, 'Post 2').find('.flex-wrap').exists()).toBe(
-                false,
-            );
+describe('post cards after the page gets new data', () => {
+    const changed = post(1, {
+        excerpt: 'A new excerpt',
+        tags: ['New tag'],
+        reading_time: 9,
+        published_at: '2026-02-20T15:30:00.000000Z',
+    });
+    const expectChanged = (w: Wrapper) => {
+        const text = card(w, 'Post 1').text().replace(/\s+/g, ' ');
+
+        expect(text).toContain('A new excerpt');
+        expect(text).toContain('New tag');
+        expect(text).toContain('9 min');
+        expect(text).toContain('February 20, 2026');
+    };
+
+    it('shows the new excerpt, tags, time, and date on the home page', async () => {
+        wrapper = mountWelcome({ posts: [post(1)] });
+
+        await wrapper.setProps({ posts: [changed] });
+
+        expectChanged(wrapper);
+    });
+
+    it('shows them on /blog', async () => {
+        wrapper = mountBlog({ posts: [post(1)] });
+        // The page reads its posts from Inertia's page props, as a partial reload updates them.
+        const props = reactive(vi.mocked(usePage).mock.results[0].value.props);
+        vi.mocked(usePage).mockReturnValue({ props } as any);
+        wrapper.unmount();
+        wrapper = mount(Blog, {
+            global: { mocks: { $page: { props } } },
+            attachTo: document.body,
         });
 
-        it('shows the image when a post has one, and a placeholder when not', () => {
-            wrapper = mountPage({
-                posts: [
-                    post(1, { featured_image: 'https://example.com/a.jpg' }),
-                    post(2),
-                ],
-                featured: [
-                    post(3, { featured_image: 'https://example.com/c.jpg' }),
-                    post(4),
-                ],
-            });
+        props.posts = { ...props.posts, data: [changed] };
+        await nextTick();
 
-            for (const title of ['Post 1', 'Post 3']) {
-                const img = card(wrapper, title).get('img');
+        expectChanged(wrapper);
+    });
 
-                expect(img.attributes('src')).toMatch(/example\.com/);
-                expect(img.attributes('alt')).toBe(title);
-                expect(img.attributes('loading')).toBe('lazy');
-                expect(card(wrapper, title).find('svg').exists()).toBe(false);
-            }
+    it('tries a new image after the old one failed', async () => {
+        wrapper = mountWelcome({
+            posts: [post(1, { featured_image: 'https://example.com/a.jpg' })],
+        });
+        await card(wrapper, 'Post 1').get('img').trigger('error');
 
-            expect(card(wrapper, 'Post 2').find('img').exists()).toBe(false);
-            expect(card(wrapper, 'Post 2').get('svg').classes()).toContain(
-                'h-8',
-            );
-            expect(card(wrapper, 'Post 4').find('img').exists()).toBe(false);
-            expect(card(wrapper, 'Post 4').get('svg').classes()).toContain(
-                'h-12',
-            );
+        await wrapper.setProps({
+            posts: [post(1, { featured_image: 'https://example.com/b.jpg' })],
         });
 
-        it('hides an image that fails to load', async () => {
-            wrapper = mountPage({
-                posts: [
-                    post(1, { featured_image: 'https://example.com/a.jpg' }),
-                ],
-                featured: [
-                    post(3, { featured_image: 'https://example.com/c.jpg' }),
-                ],
-            });
-
-            for (const title of ['Post 1', 'Post 3']) {
-                const img = card(wrapper, title).get('img');
-                expect((img.element as HTMLElement).style.display).toBe('');
-
-                await img.trigger('error');
-
-                expect((img.element as HTMLElement).style.display).toBe('none');
-            }
-        });
-
-        it('has no featured section without featured posts', () => {
-            wrapper = mountPage({ posts: [post(1)] });
-
-            expect(sectionTitled(wrapper, 'Featured Posts')).toBeUndefined();
-        });
-
-        it('lists featured posts and recent posts in the order sent', () => {
-            wrapper = mountPage({
-                posts: [post(1), post(2), post(3)],
-                featured: [post(8), post(9)],
-            });
-
-            expect(wrapper.findAll('article h4').map((h) => h.text())).toEqual([
-                'Post 8',
-                'Post 9',
-                'Post 1',
-                'Post 2',
-                'Post 3',
-            ]);
-        });
-    },
-);
+        expect(card(wrapper, 'Post 1').get('img').attributes('src')).toBe(
+            'https://example.com/b.jpg',
+        );
+    });
+});
 
 describe('Welcome: sections', () => {
     it('has no recent section without recent posts', () => {
@@ -424,6 +466,18 @@ describe('Welcome: sections', () => {
 
         expect(link.attributes('href')).toBe('/blog');
         expect(wrapper.get('footer').text()).toContain('Blog. Built with');
+    });
+
+    it("dates the footer with the reader's current year", () => {
+        vi.useFakeTimers({ now: new Date('2031-06-01T12:00:00Z') });
+
+        try {
+            wrapper = mountWelcome({ posts: [], featured: [] });
+
+            expect(wrapper.get('footer').text()).toContain('© 2031 Blog.');
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('defaults to open registration and no posts', () => {
