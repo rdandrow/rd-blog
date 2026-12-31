@@ -171,11 +171,13 @@ describe('BlogPost: likes and follows', () => {
         await like.trigger('click');
 
         expect(inertia.routerPost).toHaveBeenCalledTimes(1);
-        expect(like.attributes('disabled')).toBeDefined();
+        // Not the disabled attribute: a keyboard user's focus would leave the button.
+        expect(like.attributes('aria-disabled')).toBe('true');
+        expect(like.attributes('disabled')).toBeUndefined();
 
         inertia.routerPost.mock.calls[0][2].onFinish();
         await nextTick();
-        expect(like.attributes('disabled')).toBeUndefined();
+        expect(like.attributes('aria-disabled')).toBeUndefined();
 
         await like.trigger('click');
         expect(inertia.routerPost).toHaveBeenCalledTimes(2);

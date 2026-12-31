@@ -315,8 +315,8 @@ Each finding lists the phase that fixes it.
       name that starts with an emoji ("😀 Emoji Fan") shows half of it, as the
       dashboard's chart labels do (found by the audit of #132). → done: the
       server's reason shows under the comment or reply box, or above the list when the
-      comment replied to is gone; the like button is disabled until its request is
-      answered; the heading counts replies too (decided); initials are whole
+      comment replied to is gone; the like button takes no second click until its request
+      is answered (and keeps keyboard focus); the heading counts replies too (decided); initials are whole
       characters, in the sidebar's too.
 - [ ] **Bare links in posts take in closing punctuation** (`/code-review` of the
       `markdown-it` 15 upgrade; the same on version 14). A URL with a path that ends at a

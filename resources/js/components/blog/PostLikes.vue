@@ -8,11 +8,14 @@ const props = defineProps<{
     liked: boolean;
 }>();
 
-// A like is a toggle, so a second click before the first is answered would undo it:
-// the button is disabled until then.
+// A like is a toggle, so a second click before the first is answered would undo it.
+// The button stays focusable meanwhile (aria-disabled, not disabled), or a keyboard
+// user's focus would leave it.
 const sending = ref(false);
 
 const toggleLike = () => {
+    if (sending.value) return;
+
     sending.value = true;
     router.post(
         `/blog/${props.slug}/like`,
@@ -32,9 +35,9 @@ const HEART =
     <!-- Like Section -->
     <div v-if="$page.props.auth.user" class="mt-8 flex items-center gap-4">
         <button
-            :disabled="sending"
+            :aria-disabled="sending ? 'true' : undefined"
             @click="toggleLike"
-            class="flex items-center gap-2 rounded-lg px-4 py-2 transition-colors"
+            class="flex items-center gap-2 rounded-lg px-4 py-2 transition-colors aria-disabled:cursor-progress"
             :class="
                 liked
                     ? 'bg-red-50 text-red-600 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/30'
