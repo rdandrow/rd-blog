@@ -245,14 +245,14 @@ $twoFactorRate = $totalUsers > 0 ? round(($twoFactorUsers / $totalUsers) * 100, 
 ```php
 $pendingInvites = User::whereNotNull('invitation_token')
     ->whereNull('invitation_accepted_at')
-    ->where('invitation_sent_at', '>=', now()->subHours(48))
+    ->where('invitation_sent_at', '>', now()->subHours(48))
     ->count();
 
 $acceptedInvites = User::whereNotNull('invitation_accepted_at')->count();
 
 $expiredInvites = User::whereNotNull('invitation_token')
     ->whereNull('invitation_accepted_at')
-    ->where('invitation_sent_at', '<', now()->subHours(48))
+    ->where('invitation_sent_at', '<=', now()->subHours(48))
     ->count();
 ```
 
