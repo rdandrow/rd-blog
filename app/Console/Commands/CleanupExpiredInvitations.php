@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -37,7 +38,7 @@ class CleanupExpiredInvitations extends Command
         $expiredUsersQuery = User::whereNotNull('invitation_token')
             ->whereNull('invitation_accepted_at')
             ->whereNotNull('invitation_sent_at')
-            ->where('invitation_sent_at', '<=', $now->copy()->subHours(48));
+            ->where('invitation_sent_at', '<=', $now->copy()->subHours(User::INVITATION_EXPIRY_HOURS));
 
         $count = $expiredUsersQuery->count();
 
@@ -51,7 +52,7 @@ class CleanupExpiredInvitations extends Command
             $this->warn("DRY RUN: Would clean up {$count} expired invitations:");
             $expiredUsersQuery->chunkById(500, function ($users) use ($now) {
                 foreach ($users as $user) {
-                    $expiredHours = $now->diffInHours($user->invitation_sent_at);
+                    $expiredHours = $this->hoursSinceExpiry($user->invitation_sent_at, $now);
                     $this->line("  - {$user->email} ({$user->role}) - Expired {$expiredHours}h ago");
                 }
             });
@@ -84,7 +85,7 @@ class CleanupExpiredInvitations extends Command
                     'user_email' => $user->email,
                     'user_role' => $user->role,
                     'invitation_sent_at' => $originalSentAt?->toISOString(),
-                    'expired_hours_ago' => $originalSentAt ? $now->diffInHours($originalSentAt) : null,
+                    'expired_hours_ago' => $originalSentAt ? $this->hoursSinceExpiry($originalSentAt, $now) : null,
                 ]);
             }
         });
@@ -92,5 +93,13 @@ class CleanupExpiredInvitations extends Command
         $this->info("Successfully cleaned up {$cleaned} expired invitations.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Whole hours since an invitation sent at the given time stopped working.
+     */
+    private function hoursSinceExpiry(CarbonInterface $sentAt, CarbonInterface $now): int
+    {
+        return (int) floor($sentAt->copy()->addHours(User::INVITATION_EXPIRY_HOURS)->diffInHours($now));
     }
 }
