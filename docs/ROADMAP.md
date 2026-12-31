@@ -283,18 +283,20 @@ Each finding lists the phase that fixes it.
       "Twenty characters ab�…"): `shortenLabel` cuts UTF-16 code units, not
       characters. Found by the audit of #131.
       → Phase 4
-- [ ] **A post card whose image fails to load shows a blank box.** In `PostCard.vue`
+- [x] **A post card whose image fails to load shows a blank box.** In `PostCard.vue`
       (on `/blog` and the home page), the `<img>`'s `@error` handler hides the image, but the
       placeholder is `v-if="!post.featured_image"`, so it only shows when the post
       has no image at all. The seeded Unsplash image that no longer loads shows
       this on `/blog` today. Show the placeholder when the image errors too. Found
-      by the code review of the prune-leftovers PR. → Phase 4
-- [ ] **The home page and `/blog` show the same post card two ways.** Found when the
+      by the code review of the prune-leftovers PR. → done: the placeholder shows, and
+      a post given a new image tries again.
+- [x] **The home page and `/blog` show the same post card two ways.** Found when the
       two copies became one `PostCard`, which keeps both as props (`plainLink`,
       `darkBadge`) so the split changed nothing. `/blog` links each card with a
       plain `<a>`, a full page load, where the home page uses an Inertia link. And
       the home page's "Featured" badge has no dark-mode colors. Pick one of each and
-      delete the props. → Phase 4
+      delete the props. → done: an Inertia link and a dark-mode badge on both; the
+      props are gone.
 - [ ] **Deleting a comment is authorized in the controller, not a policy.**
       `CommentController::destroy` compares the user to the comment's author and
       checks `isAdmin()` inline, against the rule that authorization belongs in
@@ -317,12 +319,12 @@ Each finding lists the phase that fixes it.
       a wrong address. Trim it in `lib/markdownLinks.ts`. Also there: thousands of URLs with
       an unclosed bracket and no spaces take about a second to render. Only someone who can
       write posts could cause that. → Phase 4
-- [ ] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
+- [x] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
       have `v-memo="[post.id, post.title, post.featured_image]"`, so a card doesn't
       re-render when only its excerpt, tags, date, or reading time change while the
       page stays mounted (a partial reload, for example). Drop the `v-memo` (a page
       has a few dozen cards at most), or list every field the card shows. Found by
-      `/code-review` of the public-page split. → Phase 4
+      `/code-review` of the public-page split. → done: the `v-memo` is dropped.
 - [ ] **The invitation cleanup reports negative hours.** `CleanupExpiredInvitations` calls
       `$now->diffInHours($sentAt)`, which is signed in Carbon 3, so its dry run prints a
       time like "Expired -48.0h ago" and its log's `expired_hours_ago` is negative. Swap
@@ -418,12 +420,15 @@ Each finding lists the phase that fixes it.
       whether `BlogSimple` should take the name. → done: deleted, with the four
       components only they used (`BlogHero`, `BlogFeatured`, `BlogGrid`,
       `BlogCard`), and `BlogSimple` is now `Blog`.
-- [ ] **Starter-kit leftovers in the admin UI** (found with `browser-check`):
+- [x] **Starter-kit leftovers in the admin UI** (found with `browser-check`):
       `AppLogo.vue` says "Laravel Starter Kit", and the sidebar footer links go to
       the laravel/vue-starter-kit repo and its docs (`AppSidebar.vue`
-      `footerNavItems`). `Welcome.vue` hardcodes "© 2025". → Phase 4
-- [ ] **The guest header is cramped at phone width** (390 px): "All Posts" and
-      "Log in" wrap onto two lines (`browser-check` phone screenshots of `/`). → Phase 4
+      `footerNavItems`). `Welcome.vue` hardcodes "© 2025". → done: the logo shows `APP_NAME`
+      (still "Laravel" in `.env.example`: set it), the two footer links and `NavFooter`
+      are removed, and the year is the current one.
+- [x] **The guest header is cramped at phone width** (390 px): "All Posts" and
+      "Log in" wrap onto two lines (`browser-check` phone screenshots of `/`). → done:
+      smaller gaps and padding below `sm`, and no label wraps.
 - [x] **The CSS build depends on local cache.** `resources/css/app.css` has
       `@source '../../storage/framework/views/*.php'`, so Tailwind scans whatever
       compiled Blade views happen to exist, including Laravel's exception pages
