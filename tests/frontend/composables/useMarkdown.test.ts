@@ -112,6 +112,19 @@ describe('useMarkdown', () => {
                 '“https://example.com/?q=‘a’”',
                 'https://example.com/?q=%E2%80%98a%E2%80%99',
             ],
+            // An apostrophe earlier in the address pairs with nothing.
+            [
+                'https://example.com/rock’n’roll-‘live’',
+                'https://example.com/rock%E2%80%99n%E2%80%99roll-%E2%80%98live%E2%80%99',
+            ],
+            [
+                'https://example.com/a）b（c）',
+                'https://example.com/a%EF%BC%89b%EF%BC%88c%EF%BC%89',
+            ],
+            [
+                'See https://example.com/?q=don’t+‘stop’ now',
+                'https://example.com/?q=don%E2%80%99t+%E2%80%98stop%E2%80%99',
+            ],
         ])('should keep a closed pair inside the address %s', (text, href) => {
             expect(markdown.render(text)).toContain(`<a href="${href}">`);
         });
@@ -134,6 +147,8 @@ describe('useMarkdown', () => {
                 '“https://example.com/?q=“a”。”',
                 'https://example.com/?q=%E2%80%9Ca%E2%80%9D',
             ],
+            // A closer closes its own kind only: the bracket here is still open.
+            ['“https://example.com/「a”', 'https://example.com/%E3%80%8Ca'],
         ])('should drop only the unmatched closer from %s', (text, href) => {
             expect(markdown.render(text)).toContain(`<a href="${href}">`);
         });

@@ -23,33 +23,40 @@ const CLOSERS = new Map([
     ['）', '（'],
 ]);
 
-const count = (text: string, character: string) =>
-    text.split(character).length - 1;
+const OPENERS = new Set(CLOSERS.values());
 
 /**
  * How many characters at the end of a matched address belong to the text around it:
- * sentence marks, and each closing quote or bracket the address has no opener for.
+ * sentence marks, and closing quotes or brackets that close nothing in the address.
  * An address that really ends in a sentence mark has to be written in angle brackets.
- * It reads from the end, once: a pattern here would retry at every character of a run.
+ * It reads the address twice and no more: a pattern here would retry at every
+ * character of a long run.
  */
 const closingLength = (raw: string): number => {
-    // How many more of each closer the address may drop, counted when first met.
-    const unmatched = new Map<string, number>();
-    let end = raw.length;
+    const last = raw[raw.length - 1];
+    if (!MARKS.has(last) && !CLOSERS.has(last)) return 0;
 
-    while (end > 0) {
-        const character = raw[end - 1];
-        const opener = CLOSERS.get(character);
-
-        if (opener !== undefined) {
-            const spare =
-                unmatched.get(character) ??
-                count(raw, character) - count(raw, opener);
-            if (spare <= 0) break;
-            unmatched.set(character, spare - 1);
-        } else if (!MARKS.has(character)) {
-            break;
+    // Pair them in order, as a reader does: a closer with nothing open before it (an
+    // apostrophe, or the quote around the whole address) closes nothing.
+    const open = new Map<string, number>();
+    const closesNothing = new Set<number>();
+    for (let index = 0; index < raw.length; index++) {
+        const character = raw[index];
+        if (OPENERS.has(character)) {
+            open.set(character, (open.get(character) ?? 0) + 1);
+            continue;
         }
+
+        const opener = CLOSERS.get(character);
+        if (opener === undefined) continue;
+
+        const depth = open.get(opener) ?? 0;
+        if (depth > 0) open.set(opener, depth - 1);
+        else closesNothing.add(index);
+    }
+
+    let end = raw.length;
+    while (end > 0 && (MARKS.has(raw[end - 1]) || closesNothing.has(end - 1))) {
         end--;
     }
 
