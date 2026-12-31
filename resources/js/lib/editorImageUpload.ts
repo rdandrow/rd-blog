@@ -20,7 +20,7 @@ export const imageMarkdown = (fileName: string, url: string): string =>
     `![${fileName.replace(/\.[^/.]+$/, '')}](${url})`;
 
 /** How every mark starts, so that a damaged one can still be told from other text. */
-export const UPLOAD_MARKER_START = '![Uploading ';
+const UPLOAD_MARKER_START = '![Uploading ';
 
 /**
  * The mark that holds an image's place in the text while it uploads. It is an image
@@ -50,6 +50,28 @@ export const uploadMarker = (
 /** What a mark says, which is still in the text when the mark was only damaged. */
 export const uploadMarkerLabel = (marker: string): string =>
     marker.slice('!['.length, -']()'.length);
+
+/** Every text that starts like a mark, up to where a mark's label would end. */
+export const findStrayMarkers = (text: string): string[] =>
+    text.match(/!\[Uploading (?:[^\n…]*…|[^\n)]*)/g) ?? [];
+
+/** How much of a mark's label a text still has, counted from both its ends. */
+export const markerLikeness = (stray: string, marker: string): number => {
+    const label = marker.slice(0, -']()'.length);
+    const shortest = Math.min(stray.length, label.length);
+    let start = 0;
+    while (start < shortest && stray[start] === label[start]) start++;
+    let end = 0;
+    while (
+        end < shortest - start &&
+        stray.at(-1 - end) === label.at(-1 - end)
+    ) {
+        end++;
+    }
+
+    // A label that is longer or shorter than the text is less like it.
+    return start + end - Math.max(stray.length, label.length);
+};
 
 /** The most useful message in a failed upload's response. */
 const errorMessage = async (response: Response): Promise<string> => {

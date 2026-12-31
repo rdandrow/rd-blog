@@ -945,6 +945,63 @@ describe('MarkdownEditor image upload, edge cases', () => {
             expect(w.text()).not.toContain('its mark was changed');
         });
 
+        /** Pastes a.png and b.png into an empty text; each is answered on its own. */
+        const pasteTwo = async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const w = mountEditor('');
+            select(w, 0);
+            const a = slowUpload();
+            await paste(w, png('a.png'));
+            const b = slowUpload();
+            await paste(w, png('b.png'));
+
+            return { w, a, b };
+        };
+
+        it('blames the mark that was damaged, not the one that was deleted', async () => {
+            const { w, a, b } = await pasteTwo();
+            await w.find('textarea').setValue('![Uploading aa.png…]()');
+
+            await b.succeed('/storage/b.png');
+            expect(w.text()).not.toContain('b.png was uploaded, but');
+
+            await a.succeed('/storage/a.png');
+            expect(w.text()).toContain('a.png was uploaded, but its mark');
+        });
+
+        it('leaves an error up when a called-off image arrives after it', async () => {
+            const { w, a, b } = await pasteTwo();
+            await w.find('textarea').setValue('![Uploading aa.png…]()');
+
+            await a.succeed('/storage/a.png');
+            await b.succeed('/storage/b.png');
+
+            expect(w.text()).toContain('a.png was uploaded, but its mark');
+        });
+
+        it('reports a damaged mark right before a whole one', async () => {
+            const { w, a } = await pasteTwo();
+            await w
+                .find('textarea')
+                .setValue('![Uploading aa.png]()![Uploading b.png…]()');
+
+            await a.succeed('/storage/a.png');
+
+            expect(w.text()).toContain('a.png was uploaded, but its mark');
+        });
+
+        it('reports each of two damaged marks', async () => {
+            const { w, a, b } = await pasteTwo();
+            await w
+                .find('textarea')
+                .setValue('[Uploading a.png…]()![Uploading bb.png…]()');
+
+            await a.succeed('/storage/a.png');
+            expect(w.text()).toContain('a.png was uploaded, but its mark');
+            await b.succeed('/storage/b.png');
+            expect(w.text()).toContain('b.png was uploaded, but its mark');
+        });
+
         it('says nothing for one pasted and deleted after it', async () => {
             const w = mountEditor('![Uploading old.png…]()');
             await pasteAndDelete(w);

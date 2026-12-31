@@ -1,5 +1,7 @@
 import {
+    findStrayMarkers,
     imageMarkdown,
+    markerLikeness,
     uploadEditorImage,
     validateEditorImage,
 } from '@/lib/editorImageUpload';
@@ -59,6 +61,45 @@ describe('imageMarkdown', () => {
     it('uses the file name without its extension as alt text', () => {
         expect(imageMarkdown('my.photo.jpg', '/storage/a.jpg')).toBe(
             '![my.photo](/storage/a.jpg)',
+        );
+    });
+});
+
+describe('findStrayMarkers', () => {
+    it('finds each text that starts like a mark, and only that far', () => {
+        expect(
+            findStrayMarkers(
+                'a ![Uploading one.png…](b ![Uploading two](/x.png) c\n![Uploading three\nd ![other]()',
+            ),
+        ).toEqual([
+            '![Uploading one.png…',
+            '![Uploading two](/x.png',
+            '![Uploading three',
+        ]);
+        expect(findStrayMarkers('nothing')).toEqual([]);
+    });
+});
+
+describe('markerLikeness', () => {
+    const likest = (stray: string, ...names: string[]) =>
+        names
+            .map((name) => `![Uploading ${name}…]()`)
+            .sort(
+                (a, b) => markerLikeness(stray, b) - markerLikeness(stray, a),
+            )[0];
+
+    it('is highest for the mark a damaged one was', () => {
+        // Changed at its start, so only the end tells them apart.
+        expect(likest('![Uploading xbc.png…', 'x.gif', 'abc.png')).toBe(
+            '![Uploading abc.png…]()',
+        );
+        // The number is what is left out, and the plain name is closer.
+        expect(
+            likest('![Uploading imag.png…', 'image.png (2)', 'image.png'),
+        ).toBe('![Uploading image.png…]()');
+        // Everything it has is in both.
+        expect(likest('![Uploading a…', 'a long name', 'ab')).toBe(
+            '![Uploading ab…]()',
         );
     });
 });

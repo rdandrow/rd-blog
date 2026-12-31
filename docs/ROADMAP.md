@@ -332,7 +332,9 @@ Each finding lists the phase that fixes it.
 - [ ] **The caret can move when an image arrives in a copied mark's place.**
       `shiftSelection` works out one changed region from the two texts, so with a mark
       copied to two places a caret between them goes to the end of the last one. So does a
-      caret between a refused mark and an image right after it, by two characters. Found by
+      caret between a refused mark and an image right after it, by two characters. And an
+      image pasted over part of a selection that another upload's mark already follows can
+      leave that selection's text or image beside it: too much is kept, never lost. Found by
       `/code-review` of the upload mark. → Phase 4
 - [x] **Dashboard details found in review** (`/code-review` of the dashboard split;
       all older than it). "Updated:" shows when the page was requested, not when the

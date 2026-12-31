@@ -1,6 +1,7 @@
 import {
+    findStrayMarkers,
     imageMarkdown,
-    UPLOAD_MARKER_START,
+    markerLikeness,
     uploadEditorImage,
     uploadMarker,
     uploadMarkerLabel,
@@ -76,8 +77,14 @@ export const useEditorImageUploads = (
 
     /** The text with each answered mark, and every copy of it, replaced. */
     const withAnswers = (value: string) => {
-        for (const [marker, { answer }] of marks) {
-            if (answer !== null) value = value.split(marker).join(answer);
+        for (const [marker, { answer, replaces }] of marks) {
+            if (answer === null) continue;
+            // With a copy of the mark in the text, which one follows the selected text
+            // can't be told, so then that stays.
+            if (answer && value.split(marker).length === 2) {
+                value = value.replace(replaces + marker, () => answer);
+            }
+            value = value.split(marker).join(answer);
         }
 
         return value;
@@ -95,44 +102,51 @@ export const useEditorImageUploads = (
         { flush: 'post' },
     );
 
-    /** How many damaged marks, or texts that look like one, are in the text. */
+    /** Damaged marks in the text, and other text that looks like one. */
     const strayMarks = () => {
         let rest = text.value;
         for (const [marker, { answer }] of marks) {
-            rest = rest.split(marker).join('');
-            if (answer) rest = rest.split(answer).join('');
+            rest = rest.split(marker).join('\n');
+            if (answer) rest = rest.split(answer).join('\n');
         }
 
-        return rest.split(UPLOAD_MARKER_START).length - 1;
+        return findStrayMarkers(rest);
     };
-    // Those that no upload on its way left there, such as one saved in the post before.
-    const knownStrays = ref(0);
+    // Those in the text before the uploads now on their way, such as one saved in the
+    // post earlier.
+    let knownStrays: string[] = [];
 
-    /** Whether part of an unanswered mark is left, when the mark itself is not. */
-    const isDamaged = (marker: string) =>
-        !text.value.includes(marker) &&
-        (text.value.includes(uploadMarkerLabel(marker)) ||
-            strayMarks() > knownStrays.value);
+    /**
+     * Whether part of a mark is left in the text, when the mark itself is not. Changed
+     * wording is taken for the mark it is most like, as another may have been deleted.
+     */
+    const isDamaged = (marker: string) => {
+        if (text.value.includes(marker)) return false;
+        if (text.value.includes(uploadMarkerLabel(marker))) return true;
+
+        return strayMarks().some(
+            (stray) =>
+                !knownStrays.includes(stray) &&
+                [...marks.keys()].every(
+                    (other) =>
+                        markerLikeness(stray, other) <=
+                        markerLikeness(stray, marker),
+                ),
+        );
+    };
 
     /** Puts the answer in the mark's place. False when the mark isn't in the text. */
     const answerMark = (marker: string, answer: string) => {
         const mark = marks.get(marker)!;
-        // The selected text goes only from where it was selected. With a copy of the
-        // mark in the text that can't be told, so then it stays.
-        const settle = (value: string) => {
-            if (answer && value.split(marker).length === 2) {
-                value = value.replace(mark.replaces + marker, () => answer);
-            }
-
-            return withAnswers(value);
-        };
         const found = text.value.includes(marker);
         mark.answer = answer;
-        if (found) text.value = settle(text.value);
+        // A mark that was cut may be pasted after the same words somewhere else.
+        if (!found) mark.replaces = '';
+        if (found) text.value = withAnswers(text.value);
         // A later image may have been pasted over this one's mark.
         for (const other of pending.value) {
             const later = marks.get(other)!;
-            later.replaces = settle(later.replaces);
+            later.replaces = withAnswers(later.replaces);
         }
 
         return found;
@@ -147,7 +161,7 @@ export const useEditorImageUploads = (
         }
 
         const marker = uploadMarker(file.name, text.value, marks);
-        if (pending.value.length === 0) knownStrays.value = strayMarks();
+        if (pending.value.length === 0) knownStrays = strayMarks();
         marks.set(marker, { answer: null, replaces: '' });
         status.value = `Uploading ${file.name}...`;
         clearTimeout(statusTimer);
@@ -162,14 +176,16 @@ export const useEditorImageUploads = (
             if (answerMark(marker, imageMarkdown(file.name, url))) {
                 showStatus('Image uploaded successfully!', 2000);
             } else if (damaged) {
-                knownStrays.value++;
                 showStatus(
                     `Error: ${file.name} was uploaded, but its mark was changed. Paste it again.`,
                     5000,
                 );
-            } else if (pending.value.length === 0) {
+            } else if (
+                pending.value.length === 0 &&
+                !status.value.startsWith('Error')
+            ) {
                 // The author deleted the mark, which calls the image off. Another
-                // upload's line stays up.
+                // upload's line, or its error, stays up.
                 showStatus('', 0);
             }
         } catch (error) {
@@ -177,7 +193,6 @@ export const useEditorImageUploads = (
             await inserting.catch(() => {});
             const left = isDamaged(marker);
             answerMark(marker, '');
-            if (left) knownStrays.value++;
             const reason =
                 error instanceof Error ? error.message : 'Upload failed';
             showStatus(

@@ -377,6 +377,44 @@ describe('ExpandableMarkdownEditor: an image still uploading when the view chang
         expect(lastEmitted(w)).toBe('a\nb\n**word**');
     });
 
+    it('replaces the selection when the image arrives during an IME composition', async () => {
+        const w = mountEditor('a-selected-b');
+        const upload = await pasteImage(w, 11);
+        const el = w.find('textarea').element as HTMLTextAreaElement;
+
+        el.dispatchEvent(new Event('compositionstart'));
+        await upload.succeed();
+        el.dispatchEvent(new Event('compositionend'));
+        await flushPromises();
+
+        expect(lastEmitted(w)).toBe('a![late](/storage/late.png)b');
+    });
+
+    it('replaces the selection when another upload is answered with it', async () => {
+        const w = mountEditor('a-selected-b');
+        const first = await pasteImage(w, 11);
+        await flushPromises();
+        const second = await pasteImage(w);
+        await flushPromises();
+        const marks = '-selected-![Uploading late.png…]()';
+        expect(lastEmitted(w)).toBe(`a![Uploading late.png (2)…]()${marks}b`);
+
+        await Promise.all([first.succeed(), second.succeed()]);
+
+        const image = '![late](/storage/late.png)';
+        expect(lastEmitted(w)).toBe(`a${image}${image}b`);
+    });
+
+    it('holds the save for a damaged mark after an older leftover one is deleted', async () => {
+        const w = mountEditor('ab ![Uploading old.png…]()');
+        await pasteImage(w);
+
+        await w.find('textarea').setValue('a![Uploading lat.png…]()b ');
+        await flushPromises();
+
+        expect(w.emitted('update:uploading')).toEqual([[true]]);
+    });
+
     it('does not hold the save for text like a mark when nothing is uploading', async () => {
         const w = mountEditor('ab ![Uploading old.png…]()');
         const upload = await pasteImage(w);
