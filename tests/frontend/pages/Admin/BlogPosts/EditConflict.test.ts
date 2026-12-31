@@ -1,3 +1,4 @@
+import ExpandableMarkdownEditor from '@/components/ExpandableMarkdownEditor.vue';
 import Edit from '@/pages/Admin/BlogPosts/Edit.vue';
 import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
@@ -220,6 +221,36 @@ describe('Edit page: the post changed since the form was loaded', () => {
                 localStorage.getItem('blog-post-edit-draft-7')!,
             );
             expect(saved.data.updated_at).toBe(post.updated_at);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});
+
+describe('Edit page auto-save while an image uploads', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        forms.length = 0;
+    });
+
+    it('waits for the upload, so that no draft keeps its mark', async () => {
+        vi.useFakeTimers();
+        try {
+            const { wrapper, form } = mountEdit();
+            const editor = wrapper.findComponent(ExpandableMarkdownEditor);
+            form.content = 'text ![Uploading shot.png…]()';
+            editor.vm.$emit('update:uploading', true);
+
+            vi.advanceTimersByTime(60000);
+            expect(localStorage.length).toBe(0);
+
+            form.content = 'text ![shot](/storage/shot.png)';
+            editor.vm.$emit('update:uploading', false);
+            vi.advanceTimersByTime(30000);
+            expect(localStorage.getItem(localStorage.key(0)!)).toContain(
+                '/storage/shot.png',
+            );
+            wrapper.unmount();
         } finally {
             vi.useRealTimers();
         }

@@ -9,6 +9,8 @@ defineProps<{
 const title = defineModel<string>('title', { required: true });
 const excerpt = defineModel<string>('excerpt', { required: true });
 const content = defineModel<string>('content', { required: true });
+/** An image is uploading in the editor: a save now would keep its mark. */
+const uploading = defineModel<boolean>('uploading', { default: false });
 
 const inputClass =
     'w-full rounded-md border border-border bg-background px-3 py-2 text-foreground placeholder:text-muted-foreground focus:border-transparent focus:ring-2 focus:ring-ring focus:outline-none';
@@ -68,6 +70,7 @@ const inputClass =
     <div>
         <ExpandableMarkdownEditor
             v-model="content"
+            v-model:uploading="uploading"
             label="Content"
             placeholder="Write your post content in Markdown..."
             :rows="12"

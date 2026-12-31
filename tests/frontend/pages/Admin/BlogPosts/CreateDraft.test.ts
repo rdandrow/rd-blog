@@ -1,3 +1,4 @@
+import ExpandableMarkdownEditor from '@/components/ExpandableMarkdownEditor.vue';
 import Create from '@/pages/Admin/BlogPosts/Create.vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -101,6 +102,36 @@ describe('Create page auto-save', () => {
             expect(localStorage).toHaveLength(0);
             vi.advanceTimersByTime(60000);
             expect(localStorage).toHaveLength(0);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});
+
+describe('Create page auto-save while an image uploads', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        forms.length = 0;
+    });
+
+    it('waits for the upload, so that no draft keeps its mark', async () => {
+        vi.useFakeTimers();
+        try {
+            const wrapper = mount(Create);
+            const editor = wrapper.findComponent(ExpandableMarkdownEditor);
+            forms[0].content = 'text ![Uploading shot.png…]()';
+            editor.vm.$emit('update:uploading', true);
+
+            vi.advanceTimersByTime(60000);
+            expect(localStorage.length).toBe(0);
+
+            forms[0].content = 'text ![shot](/storage/shot.png)';
+            editor.vm.$emit('update:uploading', false);
+            vi.advanceTimersByTime(30000);
+            expect(localStorage.getItem(localStorage.key(0)!)).toContain(
+                '/storage/shot.png',
+            );
+            wrapper.unmount();
         } finally {
             vi.useRealTimers();
         }

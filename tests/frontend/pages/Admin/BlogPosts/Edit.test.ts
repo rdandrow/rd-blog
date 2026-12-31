@@ -145,6 +145,35 @@ describe('Admin BlogPosts Edit', () => {
         vi.restoreAllMocks();
     });
 
+    // The editor holds an uploading image's place with a mark in the text, which a
+    // save would keep for good.
+    describe('while an image uploads in the editor', () => {
+        it('holds the save until the upload has finished', async () => {
+            const wrapper = mount(Edit, { props: { post: mockPost } });
+            const editor = wrapper.findComponent({
+                name: 'ExpandableMarkdownEditor',
+            });
+            const save = wrapper.find('button[type="submit"]');
+
+            editor.vm.$emit('update:uploading', true);
+            await nextTick();
+            expect(save.attributes('disabled')).toBeDefined();
+            expect(wrapper.text()).toContain(
+                'An image is still uploading. You can save once it has finished.',
+            );
+            // Enter in the title field submits the form without the button.
+            await wrapper.find('form').trigger('submit');
+            expect(mockForm.put).not.toHaveBeenCalled();
+
+            editor.vm.$emit('update:uploading', false);
+            await nextTick();
+            expect(save.attributes('disabled')).toBeUndefined();
+            expect(wrapper.text()).not.toContain('An image is still uploading');
+            await wrapper.find('form').trigger('submit');
+            expect(mockForm.put).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe('rendering', () => {
         it('should render page title and description', () => {
             const wrapper = mount(Edit, { props: { post: mockPost } });

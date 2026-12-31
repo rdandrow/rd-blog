@@ -5,7 +5,7 @@ import {
     editorImageUploadsKey,
     useEditorImageUploads,
 } from '@/composables/useEditorImageUploads';
-import { computed, onMounted, onUnmounted, provide, ref } from 'vue';
+import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue';
 import MarkdownEditor from './MarkdownEditor.vue';
 
 interface Props {
@@ -24,6 +24,8 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
     (e: 'update:modelValue', value: string): void;
+    /** An image pasted into the text is uploading, and its mark is in the text. */
+    (e: 'update:uploading', value: boolean): void;
 }>();
 
 // Expanded state
@@ -38,7 +40,9 @@ const localValue = computed({
 
 // An image still uploading when the view changes arrives all the same: the views
 // replace the editor it was pasted into, and this component outlives them.
-provide(editorImageUploadsKey, useEditorImageUploads(localValue));
+const uploads = useEditorImageUploads(localValue);
+provide(editorImageUploadsKey, uploads);
+watch(uploads.uploading, (uploading) => emit('update:uploading', uploading));
 
 // Icons for the view-mode button: columns for split view, lines for tab view
 const SPLIT_ICON =

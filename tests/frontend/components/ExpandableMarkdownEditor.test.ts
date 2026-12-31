@@ -197,6 +197,17 @@ describe('ExpandableMarkdownEditor: an image still uploading when the view chang
         },
     );
 
+    it('tells the form while an image is uploading, so that it can hold a save', async () => {
+        const w = mountEditor('ab');
+        expect(w.emitted('update:uploading')).toBeUndefined();
+
+        const upload = await pasteImage(w);
+        expect(w.emitted('update:uploading')).toEqual([[true]]);
+
+        await upload.succeed();
+        expect(w.emitted('update:uploading')).toEqual([[true], [false]]);
+    });
+
     it('keeps the caret where the author is typing in split view', async () => {
         const w = mountEditor('ab');
         const upload = await pasteImage(w);

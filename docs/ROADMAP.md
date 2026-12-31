@@ -283,14 +283,16 @@ Each finding lists the phase that fixes it.
       finishes, and remove it on an error shown above the editor. → done as decided. The
       wrapper that outlives the views owns the uploads, a second file of the same name
       gets a numbered mark, the caret stays where the author is typing when the image
-      arrives, a refused upload puts back the text its mark replaced, and an image
-      whose mark was deleted or changed is reported, not inserted.
-- [ ] **A post can be saved with an upload's mark still in it.** The mark is in the
+      arrives, a refused upload puts back the text its mark replaced, an image whose
+      mark was changed is reported, and deleting the mark calls the image off.
+- [x] **A post can be saved with an upload's mark still in it.** The mark is in the
       post's own text, and neither Create or Edit's submit nor the 30-second auto-save
       knows an upload is pending: a post saved mid-upload keeps
       `![Uploading name…]()`, and so does a draft restored later. Decide: block saving
       while an image uploads, or take marks out of what is saved. Found by
-      `/code-review` of the upload mark. → Phase 4
+      `/code-review` of the upload mark. → done: decided to block. While an image
+      uploads, Create and Edit disable their save button with a note, refuse a submit
+      by Enter, and the auto-save waits.
 - [ ] **An image that arrives during IME composition leaves its mark behind.** Vue's
       `v-model` doesn't update a textarea while the author is composing (CJK input,
       macOS accent keys), and writes the old text back when composition ends, so the
