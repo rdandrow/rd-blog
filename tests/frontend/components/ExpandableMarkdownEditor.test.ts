@@ -197,6 +197,21 @@ describe('ExpandableMarkdownEditor: an image still uploading when the view chang
         },
     );
 
+    it('keeps the caret where the author is typing in split view', async () => {
+        const w = mountEditor('ab');
+        const upload = await pasteImage(w);
+        await button(w, 'Split View').trigger('click');
+        const split = w.find('textarea').element as HTMLTextAreaElement;
+        expect(split.value).toBe('a![Uploading late.png…]()b');
+        split.focus();
+        split.setSelectionRange(0, 1);
+
+        await upload.succeed();
+
+        expect(split.value).toBe('a![late](/storage/late.png)b');
+        expect([split.selectionStart, split.selectionEnd]).toEqual([0, 1]);
+    });
+
     it('takes the mark away and says why, in the view the author is now in', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const w = mountEditor('ab');

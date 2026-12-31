@@ -22,14 +22,19 @@ export const imageMarkdown = (fileName: string, url: string): string =>
 /**
  * The mark that holds an image's place in the text while it uploads. It is an image
  * with no address, so a preview shows its text. A second upload of the same name
- * gets a number, so each is told apart from the others in `text`.
+ * gets a number, so each is told apart from the marks in `text` and from those of
+ * uploads still `pending` (whose mark the author may have deleted).
  */
-export const uploadMarker = (fileName: string, text: string): string => {
+export const uploadMarker = (
+    fileName: string,
+    text: string,
+    pending: ReadonlySet<string>,
+): string => {
     const marker = (count: number) =>
         `![Uploading ${fileName}${count > 1 ? ` (${count})` : ''}…]()`;
 
     let count = 1;
-    while (text.includes(marker(count))) count++;
+    while (text.includes(marker(count)) || pending.has(marker(count))) count++;
 
     return marker(count);
 };

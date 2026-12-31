@@ -8,12 +8,12 @@ import {
     editorImageUploadsKey,
     useEditorImageUploads,
 } from '@/composables/useEditorImageUploads';
+import { useKeptCaret } from '@/composables/useKeptCaret';
 import {
     continueList,
     countWords,
     editFor,
     insertText,
-    shiftSelection,
     type TextEdit,
 } from '@/lib/markdownEditing';
 import { lintMarkdown } from '@/lib/markdownLint';
@@ -122,32 +122,15 @@ const uploads =
 const { status: uploadStatus, uploading: isUploadingImage } = uploads;
 
 const uploadImage = (file: File) =>
-    uploads.upload(file, (marker) => {
+    uploads.upload(file, async (marker) => {
         const { start, end } = selection();
-        return apply(insertText(value.value, start, end, marker));
+        const replaced = value.value.slice(start, end);
+        await apply(insertText(value.value, start, end, marker));
+
+        return replaced;
     });
 
-// Text changed from outside (the image taking its mark's place) would leave the caret
-// at the end of the textarea. Typing isn't that: the textarea has the text already.
-watch(
-    value,
-    (next, previous) => {
-        const el = textareaRef.value;
-        if (!el || el.value === next) return;
-        const kept = shiftSelection(
-            previous,
-            next,
-            el.selectionStart,
-            el.selectionEnd,
-        );
-        nextTick(() => {
-            if (textareaRef.value === el) {
-                el.setSelectionRange(kept.start, kept.end);
-            }
-        });
-    },
-    { flush: 'sync' },
-);
+useKeptCaret(textareaRef, value);
 
 const onPaste = (event: ClipboardEvent) => {
     const item = Array.from(event.clipboardData?.items ?? []).find((i) =>

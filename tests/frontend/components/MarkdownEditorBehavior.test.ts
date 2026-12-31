@@ -494,18 +494,69 @@ describe('MarkdownEditor image upload, edge cases', () => {
         expect(w.text()).toContain('Error: Too big.');
     });
 
-    it('adds nothing when the author deleted the mark meanwhile', async () => {
+    it.each([
+        ['deleted', 'changed my mind'],
+        // One Backspace right after pasting.
+        ['damaged', 'a![Uploading late.png…](b'],
+    ])(
+        'says the image has nowhere to go when its mark was %s',
+        async (_how, text) => {
+            const upload = slowUpload();
+            const w = mountEditor('ab');
+            select(w, 1);
+            await paste(w, png('late.png'));
+
+            await w.find('textarea').setValue(text);
+            await upload.succeed('/storage/late.png');
+
+            expect(lastEmitted(w)).toBe(text);
+            expect(w.text()).not.toContain('Image uploaded successfully!');
+            expect(w.text()).toContain(
+                'Error: late.png was uploaded, but its mark is gone from the text. Paste it again.',
+            );
+        },
+    );
+
+    it('puts back the text the mark replaced when the upload is refused', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
         const upload = slowUpload();
-        const w = mountEditor('ab');
-        select(w, 1);
-        await paste(w, png('late.png'));
+        const w = mountEditor('keep this text');
+        select(w, 5, 9);
+        await paste(w, png('big.png'));
+        expect(lastEmitted(w)).toBe('keep ![Uploading big.png…]() text');
 
-        await w.find('textarea').setValue('changed my mind');
-        await upload.succeed('/storage/late.png');
+        await upload.fail('Too big.');
 
-        expect(lastEmitted(w)).toBe('changed my mind');
-        expect(w.text()).not.toContain('Image uploaded successfully!');
-        expect(w.text()).not.toContain('Uploading');
+        expect(lastEmitted(w)).toBe('keep this text');
+    });
+
+    it('gives a later paste its own mark when an earlier one was deleted', async () => {
+        const responders: ((value: unknown) => void)[] = [];
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => new Promise((resolve) => responders.push(resolve))),
+        );
+        const answer = async (index: number, url: string) => {
+            responders[index]({
+                ok: true,
+                headers: { get: () => 'application/json' },
+                json: async () => ({ url }),
+            });
+            await flushPromises();
+        };
+        const w = mountEditor('');
+        select(w, 0);
+        await paste(w, png('image.png'));
+        // The wrong screenshot: the author deletes its mark and pastes another.
+        await w.find('textarea').setValue('');
+        select(w, 0);
+        await paste(w, png('image.png'));
+
+        await answer(0, '/storage/wrong.png');
+        expect(lastEmitted(w)).not.toContain('/storage/wrong.png');
+
+        await answer(1, '/storage/right.png');
+        expect(lastEmitted(w)).toBe('![image](/storage/right.png)');
     });
 
     it('tells two uploads of the same file name apart', async () => {

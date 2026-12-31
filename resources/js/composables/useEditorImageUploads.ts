@@ -7,6 +7,7 @@ import {
 import {
     computed,
     onScopeDispose,
+    reactive,
     ref,
     type ComputedRef,
     type InjectionKey,
@@ -24,10 +25,13 @@ export interface EditorImageUploads {
     /** What to tell the author; a message that starts with "Error" is one. */
     status: Ref<string>;
     uploading: ComputedRef<boolean>;
-    /** Uploads the file. `insert` puts the mark at the caret. */
+    /**
+     * Uploads the file. `insert` puts the mark at the caret and returns the text it
+     * replaced, which a failed upload puts back.
+     */
     upload: (
         file: File,
-        insert: (marker: string) => void | Promise<void>,
+        insert: (marker: string) => Promise<string>,
     ) => Promise<void>;
 }
 
@@ -39,7 +43,8 @@ export const useEditorImageUploads = (
     text: Ref<string>,
 ): EditorImageUploads => {
     const status = ref('');
-    const pending = ref(0);
+    // The mark of each upload not yet answered.
+    const pending = reactive(new Set<string>());
     let statusTimer: ReturnType<typeof setTimeout> | undefined;
 
     const showStatus = (message: string, clearAfter: number) => {
@@ -49,7 +54,7 @@ export const useEditorImageUploads = (
     };
     onScopeDispose(() => clearTimeout(statusTimer));
 
-    /** False when the author has deleted the mark, which calls the image off. */
+    /** False when the mark is no longer in the text as it was written. */
     const replaceMarker = (marker: string, replacement: string) => {
         if (!text.value.includes(marker)) return false;
         text.value = text.value.replace(marker, () => replacement);
@@ -65,29 +70,34 @@ export const useEditorImageUploads = (
             return;
         }
 
-        const marker = uploadMarker(file.name, text.value);
-        pending.value++;
+        const marker = uploadMarker(file.name, text.value, pending);
+        pending.add(marker);
         status.value = `Uploading ${file.name}...`;
         clearTimeout(statusTimer);
+        // Not awaited before the upload starts: the mark goes in while the file is sent.
+        const inserting = insert(marker);
         try {
-            await insert(marker);
             const url = await uploadEditorImage(file);
+            await inserting;
             if (replaceMarker(marker, imageMarkdown(file.name, url))) {
                 showStatus('Image uploaded successfully!', 2000);
             } else {
-                showStatus('', 0);
+                showStatus(
+                    `Error: ${file.name} was uploaded, but its mark is gone from the text. Paste it again.`,
+                    5000,
+                );
             }
         } catch (error) {
             console.error('Image upload error:', error);
-            replaceMarker(marker, '');
+            replaceMarker(marker, await inserting.catch(() => ''));
             showStatus(
                 `Error: ${error instanceof Error ? error.message : 'Upload failed'}`,
                 3000,
             );
         } finally {
-            pending.value--;
+            pending.delete(marker);
         }
     };
 
-    return { status, uploading: computed(() => pending.value > 0), upload };
+    return { status, uploading: computed(() => pending.size > 0), upload };
 };
