@@ -1,10 +1,6 @@
 <script setup lang="ts">
-import {
-    canDeleteComment,
-    formatCommentDate,
-    type Comment,
-} from '@/lib/comments';
-import { usePage } from '@inertiajs/vue3';
+import { formatCommentDate, type Comment } from '@/lib/comments';
+import { initial } from '@/lib/text';
 
 // One top-level comment with its replies. The post has a single reply form, which
 // PostComments owns and shows under whichever comment is being replied to.
@@ -12,6 +8,8 @@ defineProps<{
     comment: Comment;
     replying: boolean;
     processing: boolean;
+    /** Why the server turned the reply down, if it did. Shown with the reply form. */
+    error?: string;
 }>();
 
 /** The reply being typed. */
@@ -23,11 +21,6 @@ const emit = defineEmits<{
     cancelReply: [];
     delete: [commentId: number];
 }>();
-
-const page = usePage();
-
-const canDelete = (comment: Comment) =>
-    canDeleteComment(page.props.auth.user, comment);
 </script>
 
 <template>
@@ -38,7 +31,7 @@ const canDelete = (comment: Comment) =>
                 <div
                     class="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-purple-600 text-xs font-semibold text-white"
                 >
-                    {{ comment.user.name.charAt(0).toUpperCase() }}
+                    {{ initial(comment.user.name) }}
                 </div>
                 <div>
                     <p class="font-medium text-gray-900 dark:text-white">
@@ -50,7 +43,7 @@ const canDelete = (comment: Comment) =>
                 </div>
             </div>
             <button
-                v-if="canDelete(comment)"
+                v-if="comment.can.delete"
                 @click="emit('delete', comment.id)"
                 class="text-sm text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
             >
@@ -83,7 +76,15 @@ const canDelete = (comment: Comment) =>
                         placeholder="Write your reply..."
                         maxlength="1000"
                         required
+                        :aria-invalid="error ? 'true' : undefined"
                     ></textarea>
+                    <p
+                        v-if="error"
+                        role="alert"
+                        class="mt-1 text-sm text-red-600 dark:text-red-400"
+                    >
+                        {{ error }}
+                    </p>
                     <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
                         {{ content.length }}/1000 characters
                     </p>
@@ -122,7 +123,7 @@ const canDelete = (comment: Comment) =>
                         <div
                             class="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-green-500 to-teal-600 text-xs font-semibold text-white"
                         >
-                            {{ reply.user.name.charAt(0).toUpperCase() }}
+                            {{ initial(reply.user.name) }}
                         </div>
                         <div>
                             <p
@@ -136,7 +137,7 @@ const canDelete = (comment: Comment) =>
                         </div>
                     </div>
                     <button
-                        v-if="canDelete(reply)"
+                        v-if="reply.can.delete"
                         @click="emit('delete', reply.id)"
                         class="text-xs text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
                     >

@@ -47,6 +47,11 @@ describe('useInitials', () => {
             expect(getInitials('John    Doe')).toBe('JD');
         });
 
+        it('keeps an emoji whole when a name starts with one', () => {
+            expect(getInitials('😀 Emoji Fan')).toBe('😀F');
+            expect(getInitials('😀')).toBe('😀');
+        });
+
         it('should handle names with special characters', () => {
             expect(getInitials("O'Brien Smith")).toBe('OS');
         });

@@ -143,15 +143,23 @@ describe('Dashboard: scope switch', () => {
         expect(wrapper.text()).toContain('30-Day Follower Growth (Platform)');
     });
 
-    it('shows personal numbers when global is selected but was not sent', () => {
+    it('shows personal numbers under personal labels when global is selected but was not sent', () => {
         wrapper = mountDashboard(
             { personal: personalMetrics() },
-            { default_scope: 'global' },
+            {
+                default_scope: 'global',
+                available_scopes: ['personal', 'global'],
+            },
         );
 
-        expect(stat(wrapper, 'Total Follow Relationships')).toBe('3');
+        expect(stat(wrapper, 'Total Followers')).toBe('3');
+        expect(hasStat(wrapper, 'Total Follow Relationships')).toBe(false);
+        expect(hasStat(wrapper, 'Active Authors (30d)')).toBe(false);
         expect(wrapper.text()).not.toContain('User Trends');
-        expect(stat(wrapper, 'Active Authors (30d)')).toBe('0');
+        expect(wrapper.text()).toContain('30-Day Follower Growth (You)');
+        expect(scopeButton(wrapper, 'Personal').classes()).toContain(
+            'bg-primary',
+        );
     });
 });
 
@@ -605,7 +613,7 @@ describe('Dashboard: view metrics', () => {
             `Anonymous 30d views: ${(1003).toLocaleString()}`,
         );
         expect(text(wrapper)).toContain(
-            `Peak day: ${shortDate('2026-04-13')} (1200)`,
+            `Peak day: ${shortDate('2026-04-13')} (${(1200).toLocaleString()})`,
         );
         expect(text(wrapper)).toContain('3 day(s) with activity');
         expect(text(wrapper)).not.toContain('No view counts recorded');

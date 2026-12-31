@@ -113,7 +113,7 @@ const anonymousTotal = computed(() =>
                         <span class="font-medium text-foreground">
                             {{
                                 summary.peakDay
-                                    ? `${formatDashboardDate(summary.peakDay)} (${summary.peakCount})`
+                                    ? `${formatDashboardDate(summary.peakDay)} (${formatNumber(summary.peakCount)})`
                                     : '—'
                             }}
                         </span>
