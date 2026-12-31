@@ -36,6 +36,8 @@ const commentCount = computed(() =>
 const submitMainComment = () => {
     // Ensure parent_id is null for main comments
     form.parent_id = null;
+    // An earlier reply's "wasn't posted" would read as this comment's answer.
+    replyForm.clearErrors('parent_id');
     form.post(`/blog/${props.slug}/comments`, {
         preserveScroll: true,
         onSuccess: () => {

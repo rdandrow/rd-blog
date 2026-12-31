@@ -29,7 +29,10 @@ vi.mock('@inertiajs/vue3', async () => {
                 ...data,
                 processing: false,
                 errors: {},
-                clearErrors: vi.fn(() => (form.errors = {})),
+                clearErrors: vi.fn((...fields: string[]) => {
+                    if (fields.length === 0) form.errors = {};
+                    for (const field of fields) delete form.errors[field];
+                }),
                 post: vi.fn(),
                 reset: vi.fn(() => Object.assign(form, data)),
             });
@@ -492,7 +495,34 @@ describe('BlogPost: a comment the server turns down', () => {
             ),
         ).toHaveLength(1);
         expect(alerts(w)).toHaveLength(1);
+        expect(
+            thread(w, 'Comment 20')
+                .querySelector('textarea')!
+                .getAttribute('aria-invalid'),
+        ).toBe('true');
     });
+
+    it.each(['Cancel', 'Reply'])(
+        'forgets why once the reader presses %s',
+        async (name) => {
+            const w = mountPage(member);
+            await within(thread(w, 'Comment 20'), 'button', 'Reply')[0].click();
+            await nextTick();
+            replyForm().errors.content = 'The content field is too long.';
+            await nextTick();
+            expect(alerts(w)).toHaveLength(1);
+
+            // Cancel this reply, or start one to the other comment instead.
+            const card = name === 'Cancel' ? 'Comment 20' : 'Comment 10';
+            within(thread(w, card), 'button', name)[0].click();
+            await nextTick();
+            if (name === 'Cancel') {
+                expect(replyForm().errors).toEqual({});
+            }
+
+            expect(alerts(w)).toEqual([]);
+        },
+    );
 
     it('says so above the list when the comment replied to is gone, form and all', async () => {
         const w = mountPage(member);
@@ -506,6 +536,25 @@ describe('BlogPost: a comment the server turns down', () => {
         expect(alerts(w)).toEqual([
             "Your reply wasn't posted: That comment is no longer there.",
         ]);
+    });
+
+    it('stops saying a reply was not posted once the reader sends a comment', async () => {
+        const w = mountPage(member);
+        replyForm().errors.parent_id = 'That comment is no longer there.';
+        replyForm().errors.content = 'The content field is too long.';
+        await nextTick();
+        expect(alerts(w)).toHaveLength(1);
+
+        await w.get('#comment').setValue('Another comment');
+        await w.get('#comment').element.closest('form')!.requestSubmit();
+        await nextTick();
+
+        expect(mainForm().post).toHaveBeenCalledTimes(1);
+        expect(alerts(w)).toEqual([]);
+        // A reply still being written keeps its own error.
+        expect(replyForm().errors).toEqual({
+            content: 'The content field is too long.',
+        });
     });
 });
 
