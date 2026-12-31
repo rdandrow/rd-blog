@@ -39,6 +39,19 @@ export const uploadMarker = (
     return marker(count);
 };
 
+/** What a mark says, which is still in the text when the mark was only damaged. */
+export const uploadMarkerLabel = (marker: string): string =>
+    marker.slice('!['.length, -']()'.length);
+
+/** The text without the marks of uploads that are over: nothing will replace them. */
+export const withoutDeadMarkers = (
+    text: string,
+    pending: ReadonlySet<string>,
+): string =>
+    text.replace(/!\[Uploading [^\]\n]*…\]\(\)/g, (marker) =>
+        pending.has(marker) ? marker : '',
+    );
+
 /** The most useful message in a failed upload's response. */
 const errorMessage = async (response: Response): Promise<string> => {
     let message = 'Upload failed';

@@ -22,7 +22,9 @@ export const useKeptCaret = (
                 el.selectionEnd,
             );
             nextTick(() => {
-                if (textarea.value === el) {
+                // Only where the author is: some browsers move focus to a field
+                // whose selection is set.
+                if (textarea.value === el && document.activeElement === el) {
                     el.setSelectionRange(kept.start, kept.end);
                 }
             });

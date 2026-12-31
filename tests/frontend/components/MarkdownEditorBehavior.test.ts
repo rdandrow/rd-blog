@@ -448,6 +448,25 @@ describe('MarkdownEditor image upload, edge cases', () => {
         expect(textarea(w).selectionEnd).toBe(33);
     });
 
+    it('leaves the textarea alone when the author is in another field', async () => {
+        const upload = slowUpload();
+        const w = mountEditor('ab');
+        select(w, 1);
+        await paste(w, png('late.png'));
+        const elsewhere = document.createElement('input');
+        document.body.append(elsewhere);
+        elsewhere.focus();
+        const setSelection = vi.spyOn(textarea(w), 'setSelectionRange');
+
+        await upload.succeed('/storage/late.png');
+
+        // Some browsers move focus to a field whose selection is set.
+        expect(lastEmitted(w)).toBe('a![late](/storage/late.png)b');
+        expect(setSelection).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(elsewhere);
+        elsewhere.remove();
+    });
+
     it('leaves the caret alone while the author types', async () => {
         const w = mountEditor('abcd');
         const el = textarea(w);
@@ -494,28 +513,101 @@ describe('MarkdownEditor image upload, edge cases', () => {
         expect(w.text()).toContain('Error: Too big.');
     });
 
-    it.each([
-        ['deleted', 'changed my mind'],
+    it('says the image has nowhere to go when its mark was damaged', async () => {
+        const upload = slowUpload();
+        const w = mountEditor('ab');
+        select(w, 1);
+        await paste(w, png('late.png'));
+
         // One Backspace right after pasting.
-        ['damaged', 'a![Uploading late.png…](b'],
-    ])(
-        'says the image has nowhere to go when its mark was %s',
-        async (_how, text) => {
-            const upload = slowUpload();
-            const w = mountEditor('ab');
-            select(w, 1);
-            await paste(w, png('late.png'));
+        await w.find('textarea').setValue('a![Uploading late.png…](b');
+        await upload.succeed('/storage/late.png');
 
-            await w.find('textarea').setValue(text);
-            await upload.succeed('/storage/late.png');
+        expect(lastEmitted(w)).toBe('a![Uploading late.png…](b');
+        expect(w.text()).not.toContain('Image uploaded successfully!');
+        expect(w.text()).toContain(
+            'Error: late.png was uploaded, but its mark was changed. Paste it again.',
+        );
+    });
 
-            expect(lastEmitted(w)).toBe(text);
-            expect(w.text()).not.toContain('Image uploaded successfully!');
-            expect(w.text()).toContain(
-                'Error: late.png was uploaded, but its mark is gone from the text. Paste it again.',
-            );
-        },
-    );
+    it('takes a deleted mark as the image called off, and says nothing', async () => {
+        const upload = slowUpload();
+        const w = mountEditor('ab');
+        select(w, 1);
+        await paste(w, png('late.png'));
+
+        await w.find('textarea').setValue('changed my mind');
+        await upload.succeed('/storage/late.png');
+
+        expect(lastEmitted(w)).toBe('changed my mind');
+        expect(w.text()).not.toContain('Image uploaded successfully!');
+        expect(w.text()).not.toContain('Error');
+        expect(w.text()).not.toContain('Uploading');
+    });
+
+    it('puts back the mark of an upload still on its way, which then arrives', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const responders: ((value: unknown) => void)[] = [];
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => new Promise((resolve) => responders.push(resolve))),
+        );
+        const w = mountEditor('hello');
+        select(w, 5);
+        await paste(w, png('image.png'));
+        select(w, 0, textarea(w).value.length);
+        await paste(w, png('image.png'));
+
+        // The second is refused while the first is still uploading.
+        responders[1]({
+            ok: false,
+            statusText: 'Unprocessable',
+            headers: { get: () => 'application/json' },
+            json: async () => ({ errors: { image: ['Too big.'] } }),
+        });
+        await flushPromises();
+        expect(lastEmitted(w)).toBe('hello![Uploading image.png…]()');
+
+        responders[0]({
+            ok: true,
+            headers: { get: () => 'application/json' },
+            json: async () => ({ url: '/storage/first.png' }),
+        });
+        await flushPromises();
+        expect(lastEmitted(w)).toBe('hello![image](/storage/first.png)');
+    });
+
+    it('does not put back the mark of an upload that is over', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const responders: ((value: unknown) => void)[] = [];
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => new Promise((resolve) => responders.push(resolve))),
+        );
+        const w = mountEditor('hello');
+        select(w, 5);
+        await paste(w, png('image.png'));
+        // Select everything, the first image's mark with it, and paste over it.
+        select(w, 0, textarea(w).value.length);
+        await paste(w, png('image.png'));
+        expect(lastEmitted(w)).toBe('![Uploading image.png (2)…]()');
+
+        responders[0]({
+            ok: true,
+            headers: { get: () => 'application/json' },
+            json: async () => ({ url: '/storage/first.png' }),
+        });
+        await flushPromises();
+        responders[1]({
+            ok: false,
+            statusText: 'Unprocessable',
+            headers: { get: () => 'application/json' },
+            json: async () => ({ errors: { image: ['Too big.'] } }),
+        });
+        await flushPromises();
+
+        expect(lastEmitted(w)).toBe('hello');
+    });
 
     it('puts back the text the mark replaced when the upload is refused', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -554,6 +646,9 @@ describe('MarkdownEditor image upload, edge cases', () => {
 
         await answer(0, '/storage/wrong.png');
         expect(lastEmitted(w)).not.toContain('/storage/wrong.png');
+        // The right one is still on its way, and its line stays up.
+        expect(w.text()).toContain('Uploading image.png...');
+        expect(w.text()).not.toContain('Error');
 
         await answer(1, '/storage/right.png');
         expect(lastEmitted(w)).toBe('![image](/storage/right.png)');

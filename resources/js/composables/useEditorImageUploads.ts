@@ -2,7 +2,9 @@ import {
     imageMarkdown,
     uploadEditorImage,
     uploadMarker,
+    uploadMarkerLabel,
     validateEditorImage,
+    withoutDeadMarkers,
 } from '@/lib/editorImageUpload';
 import {
     computed,
@@ -81,15 +83,21 @@ export const useEditorImageUploads = (
             await inserting;
             if (replaceMarker(marker, imageMarkdown(file.name, url))) {
                 showStatus('Image uploaded successfully!', 2000);
-            } else {
+            } else if (text.value.includes(uploadMarkerLabel(marker))) {
                 showStatus(
-                    `Error: ${file.name} was uploaded, but its mark is gone from the text. Paste it again.`,
+                    `Error: ${file.name} was uploaded, but its mark was changed. Paste it again.`,
                     5000,
                 );
+            } else if (pending.size === 1) {
+                // The author deleted the mark, which calls the image off. Another
+                // upload's line stays up.
+                showStatus('', 0);
             }
         } catch (error) {
             console.error('Image upload error:', error);
-            replaceMarker(marker, await inserting.catch(() => ''));
+            // The text may hold the mark of an upload that has been answered since.
+            const replaced = await inserting.catch(() => '');
+            replaceMarker(marker, withoutDeadMarkers(replaced, pending));
             showStatus(
                 `Error: ${error instanceof Error ? error.message : 'Upload failed'}`,
                 3000,
