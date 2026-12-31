@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import SplitMarkdownView from '@/components/markdown-editor/SplitMarkdownView.vue';
 import { MAX_BLOG_POST_CHARACTERS } from '@/constants/editor';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import {
+    editorImageUploadsKey,
+    useEditorImageUploads,
+} from '@/composables/useEditorImageUploads';
+import { computed, onMounted, onUnmounted, provide, ref } from 'vue';
 import MarkdownEditor from './MarkdownEditor.vue';
 
 interface Props {
@@ -31,6 +35,10 @@ const localValue = computed({
     get: () => props.modelValue,
     set: (value) => emit('update:modelValue', value),
 });
+
+// An image still uploading when the view changes arrives all the same: the views
+// replace the editor it was pasted into, and this component outlives them.
+provide(editorImageUploadsKey, useEditorImageUploads(localValue));
 
 // Icons for the view-mode button: columns for split view, lines for tab view
 const SPLIT_ICON =

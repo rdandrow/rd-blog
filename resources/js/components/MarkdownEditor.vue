@@ -5,20 +5,28 @@ import MarkdownToolbar from '@/components/markdown-editor/MarkdownToolbar.vue';
 import UploadStatus from '@/components/markdown-editor/UploadStatus.vue';
 import { MAX_BLOG_POST_CHARACTERS } from '@/constants/editor';
 import {
-    imageMarkdown,
-    uploadEditorImage,
-    validateEditorImage,
-} from '@/lib/editorImageUpload';
+    editorImageUploadsKey,
+    useEditorImageUploads,
+} from '@/composables/useEditorImageUploads';
 import {
     continueList,
     countWords,
     editFor,
     insertText,
+    shiftSelection,
     type TextEdit,
 } from '@/lib/markdownEditing';
 import { lintMarkdown } from '@/lib/markdownLint';
 import { shortcutAction, type EditorAction } from '@/lib/markdownShortcuts';
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import {
+    computed,
+    inject,
+    nextTick,
+    onMounted,
+    onUnmounted,
+    ref,
+    watch,
+} from 'vue';
 
 interface Props {
     modelValue: string;
@@ -107,53 +115,39 @@ const onTextareaKeydown = (event: KeyboardEvent) => {
     }
 };
 
-// Image upload, from a paste or a drop
-const isUploadingImage = ref(false);
-const uploadStatus = ref('');
-let statusTimer: ReturnType<typeof setTimeout> | undefined;
+// Image upload, from a paste or a drop. The uploads belong to the wrapper that
+// outlives this editor, when there is one.
+const uploads =
+    inject(editorImageUploadsKey, null) ?? useEditorImageUploads(value);
+const { status: uploadStatus, uploading: isUploadingImage } = uploads;
 
-const showStatus = (message: string, clearAfter: number) => {
-    uploadStatus.value = message;
-    clearTimeout(statusTimer);
-    statusTimer = setTimeout(() => (uploadStatus.value = ''), clearAfter);
-};
-
-const uploadImage = async (file: File) => {
-    try {
-        validateEditorImage(file);
-    } catch (error) {
-        showStatus(`Error: ${(error as Error).message}`, 3000);
-        return;
-    }
-
-    isUploadingImage.value = true;
-    uploadStatus.value = `Uploading ${file.name}...`;
-    clearTimeout(statusTimer);
-    try {
-        const url = await uploadEditorImage(file);
-        if (!textareaRef.value) {
-            // The preview is showing, so there's no caret to insert at.
-            showStatus(
-                'Error: The image was uploaded while the preview was showing; paste it again in Write to insert it',
-                5000,
-            );
-            return;
-        }
+const uploadImage = (file: File) =>
+    uploads.upload(file, (marker) => {
         const { start, end } = selection();
-        await apply(
-            insertText(value.value, start, end, imageMarkdown(file.name, url)),
+        return apply(insertText(value.value, start, end, marker));
+    });
+
+// Text changed from outside (the image taking its mark's place) would leave the caret
+// at the end of the textarea. Typing isn't that: the textarea has the text already.
+watch(
+    value,
+    (next, previous) => {
+        const el = textareaRef.value;
+        if (!el || el.value === next) return;
+        const kept = shiftSelection(
+            previous,
+            next,
+            el.selectionStart,
+            el.selectionEnd,
         );
-        showStatus('Image uploaded successfully!', 2000);
-    } catch (error) {
-        console.error('Image upload error:', error);
-        showStatus(
-            `Error: ${error instanceof Error ? error.message : 'Upload failed'}`,
-            3000,
-        );
-    } finally {
-        isUploadingImage.value = false;
-    }
-};
+        nextTick(() => {
+            if (textareaRef.value === el) {
+                el.setSelectionRange(kept.start, kept.end);
+            }
+        });
+    },
+    { flush: 'sync' },
+);
 
 const onPaste = (event: ClipboardEvent) => {
     const item = Array.from(event.clipboardData?.items ?? []).find((i) =>
@@ -177,10 +171,7 @@ const onDrop = (event: DragEvent) => {
 };
 
 onMounted(() => document.addEventListener('keydown', onDocumentKeydown));
-onUnmounted(() => {
-    document.removeEventListener('keydown', onDocumentKeydown);
-    clearTimeout(statusTimer);
-});
+onUnmounted(() => document.removeEventListener('keydown', onDocumentKeydown));
 </script>
 
 <template>

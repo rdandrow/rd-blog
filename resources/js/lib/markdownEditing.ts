@@ -159,6 +159,38 @@ export const continueList = (
     return null;
 };
 
+/**
+ * Where a selection belongs after the text changed under it (an uploaded image took
+ * its mark's place): one before the change stays, one after it moves with the text,
+ * and one inside it goes to the end of what replaced it.
+ */
+export const shiftSelection = (
+    previous: string,
+    next: string,
+    start: number,
+    end: number,
+): { start: number; end: number } => {
+    const shortest = Math.min(previous.length, next.length);
+    let same = 0;
+    while (same < shortest && previous[same] === next[same]) same++;
+    let sameAtEnd = 0;
+    while (
+        sameAtEnd < shortest - same &&
+        previous[previous.length - 1 - sameAtEnd] ===
+            next[next.length - 1 - sameAtEnd]
+    ) {
+        sameAtEnd++;
+    }
+
+    const changeEnd = previous.length - sameAtEnd;
+    const shift = (position: number) =>
+        position <= same
+            ? position
+            : Math.max(position, changeEnd) + next.length - previous.length;
+
+    return { start: shift(start), end: shift(end) };
+};
+
 /** The edit a toolbar button or shortcut makes to the selection. */
 export const editFor = (
     action: EditorAction,

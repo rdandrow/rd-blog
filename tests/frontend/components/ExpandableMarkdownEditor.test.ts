@@ -1,5 +1,5 @@
 import ExpandableMarkdownEditor from '@/components/ExpandableMarkdownEditor.vue';
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
@@ -43,6 +43,7 @@ const overlay = () => document.body.querySelector('.fixed.inset-0');
 afterEach(() => {
     wrapper?.unmount();
     wrapper = undefined;
+    vi.unstubAllGlobals();
 });
 
 describe('ExpandableMarkdownEditor', () => {
@@ -130,5 +131,81 @@ describe('ExpandableMarkdownEditor', () => {
         wrapper = undefined;
 
         expect(document.body.style.overflow).toBe('');
+    });
+});
+
+// Each of these toggles replaces the editor the image was pasted into.
+describe('ExpandableMarkdownEditor: an image still uploading when the view changes', () => {
+    const pasteImage = async (w: VueWrapper) => {
+        let respond!: (value: unknown) => void;
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => new Promise((resolve) => (respond = resolve))),
+        );
+        const el = w.find('textarea').element as HTMLTextAreaElement;
+        el.focus();
+        el.setSelectionRange(1, 1);
+        const file = new File(['x'], 'late.png', { type: 'image/png' });
+        const event = new Event('paste', { cancelable: true });
+        Object.defineProperty(event, 'clipboardData', {
+            value: { items: [{ type: file.type, getAsFile: () => file }] },
+        });
+        el.dispatchEvent(event);
+        await nextTick();
+
+        return {
+            succeed: async () => {
+                respond({
+                    ok: true,
+                    headers: { get: () => 'application/json' },
+                    json: async () => ({ url: '/storage/late.png' }),
+                });
+                await flushPromises();
+            },
+            fail: async () => {
+                respond({
+                    ok: false,
+                    statusText: 'Unprocessable',
+                    headers: { get: () => 'application/json' },
+                    json: async () => ({ errors: { image: ['Too big.'] } }),
+                });
+                await flushPromises();
+            },
+        };
+    };
+
+    const lastEmitted = (w: VueWrapper) =>
+        (w.emitted('update:modelValue') ?? []).at(-1)?.[0];
+
+    it.each([
+        [
+            'split view',
+            (w: VueWrapper) => button(w, 'Split View').trigger('click'),
+        ],
+        ['full screen', () => press('E', 'KeyE')],
+    ])(
+        'puts the image in place after a switch to %s',
+        async (_view, toggle) => {
+            const w = mountEditor('ab');
+            const upload = await pasteImage(w);
+            expect(lastEmitted(w)).toBe('a![Uploading late.png…]()b');
+
+            await toggle(w);
+            await upload.succeed();
+
+            expect(lastEmitted(w)).toBe('a![late](/storage/late.png)b');
+        },
+    );
+
+    it('takes the mark away and says why, in the view the author is now in', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const w = mountEditor('ab');
+        const upload = await pasteImage(w);
+
+        await button(w, 'Split View').trigger('click');
+        await upload.fail();
+
+        expect(lastEmitted(w)).toBe('ab');
+        expect(w.text()).toContain('Error: Too big.');
     });
 });

@@ -379,30 +379,161 @@ describe('MarkdownEditor image upload, edge cases', () => {
         await nextTick();
     };
 
-    it('says so when an upload finishes after switching to Preview, and changes nothing', async () => {
+    /** An upload that is answered when the test says so. */
+    const slowUpload = () => {
         let respond!: (value: unknown) => void;
         vi.stubGlobal(
             'fetch',
             vi.fn(() => new Promise((resolve) => (respond = resolve))),
         );
+
+        return {
+            succeed: async (url: string) => {
+                respond({
+                    ok: true,
+                    headers: { get: () => 'application/json' },
+                    json: async () => ({ url }),
+                });
+                await flushPromises();
+            },
+            fail: async (message: string) => {
+                respond({
+                    ok: false,
+                    statusText: 'Unprocessable',
+                    headers: { get: () => 'application/json' },
+                    json: async () => ({ errors: { image: [message] } }),
+                });
+                await flushPromises();
+            },
+        };
+    };
+
+    const png = (name: string) => new File(['x'], name, { type: 'image/png' });
+
+    it('marks the place while the image uploads, then puts the image there', async () => {
+        const upload = slowUpload();
         const w = mountEditor('ab');
         select(w, 1);
-        await paste(w, new File(['x'], 'late.png', { type: 'image/png' }));
+
+        await paste(w, png('late.png'));
+
+        expect(lastEmitted(w)).toBe('a![Uploading late.png…]()b');
+        expect(textarea(w).selectionStart).toBe(25);
+        expect(w.text()).toContain('Uploading late.png...');
+        expect(w.find('.animate-spin').exists()).toBe(true);
+
+        await upload.succeed('/storage/late.png');
+
+        expect(lastEmitted(w)).toBe('a![late](/storage/late.png)b');
+        expect(w.text()).toContain('Image uploaded successfully!');
+        expect(w.find('.animate-spin').exists()).toBe(false);
+    });
+
+    it('keeps the caret where the author was typing when the image arrives', async () => {
+        const upload = slowUpload();
+        const w = mountEditor('ab');
+        select(w, 1);
+        await paste(w, png('late.png'));
+
+        // The author goes on typing after it, and is now between "and" and "more".
+        await w
+            .find('textarea')
+            .setValue('a![Uploading late.png…]()b and more');
+        select(w, 30, 31);
+        await upload.succeed('/storage/late.png');
+
+        // The image's markdown is two characters longer than its mark.
+        expect(textarea(w).value).toBe('a![late](/storage/late.png)b and more');
+        expect(textarea(w).selectionStart).toBe(32);
+        expect(textarea(w).selectionEnd).toBe(33);
+    });
+
+    it('leaves the caret alone while the author types', async () => {
+        const w = mountEditor('abcd');
+        const el = textarea(w);
+        el.focus();
+
+        // As the browser does it: the text and the caret change, then the event.
+        el.value = 'abcxd';
+        el.setSelectionRange(4, 4);
+        await w.find('textarea').trigger('input');
+        await nextTick();
+
+        expect(el.selectionStart).toBe(4);
+
+        await w.unmount();
+        wrapper = undefined;
+    });
+
+    it('puts the image in place when the upload finishes in Preview', async () => {
+        const upload = slowUpload();
+        const w = mountEditor('ab');
+        select(w, 1);
+        await paste(w, png('late.png'));
 
         await w
             .findAll('button')
             .find((b) => b.text() === 'Preview')!
             .trigger('click');
-        respond({
-            ok: true,
-            headers: { get: () => 'application/json' },
-            json: async () => ({ url: '/storage/late.png' }),
-        });
-        await flushPromises();
+        await upload.succeed('/storage/late.png');
 
-        expect(w.emitted('update:modelValue')).toBeUndefined();
+        expect(lastEmitted(w)).toBe('a![late](/storage/late.png)b');
+        expect(w.text()).not.toContain('paste it again');
+    });
+
+    it('takes the mark away again when the upload is refused', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const upload = slowUpload();
+        const w = mountEditor('ab');
+        select(w, 1);
+        await paste(w, png('big.png'));
+
+        await upload.fail('Too big.');
+
+        expect(lastEmitted(w)).toBe('ab');
+        expect(w.text()).toContain('Error: Too big.');
+    });
+
+    it('adds nothing when the author deleted the mark meanwhile', async () => {
+        const upload = slowUpload();
+        const w = mountEditor('ab');
+        select(w, 1);
+        await paste(w, png('late.png'));
+
+        await w.find('textarea').setValue('changed my mind');
+        await upload.succeed('/storage/late.png');
+
+        expect(lastEmitted(w)).toBe('changed my mind');
         expect(w.text()).not.toContain('Image uploaded successfully!');
-        expect(w.text()).toContain('paste it again in Write');
+        expect(w.text()).not.toContain('Uploading');
+    });
+
+    it('tells two uploads of the same file name apart', async () => {
+        const responders: ((value: unknown) => void)[] = [];
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() => new Promise((resolve) => responders.push(resolve))),
+        );
+        const answer = async (index: number, url: string) => {
+            responders[index]({
+                ok: true,
+                headers: { get: () => 'application/json' },
+                json: async () => ({ url }),
+            });
+            await flushPromises();
+        };
+        const w = mountEditor('');
+        select(w, 0);
+        await paste(w, png('image.png'));
+        await paste(w, png('image.png'));
+
+        // The second one pasted is answered first.
+        await answer(1, '/storage/second.png');
+        await answer(0, '/storage/first.png');
+
+        expect(lastEmitted(w)).toBe(
+            '![image](/storage/first.png)![image](/storage/second.png)',
+        );
     });
 
     it('shows a failure that is not an Error as an error', async () => {

@@ -276,11 +276,14 @@ Each finding lists the phase that fixes it.
       Older than the editor split. Making each edit with
       `document.execCommand('insertText')` would keep the history. Found by
       `/code-review` of the editor fixes. → Phase 4
-- [ ] **An image still uploading when the view is toggled is lost.** From the item
+- [x] **An image still uploading when the view is toggled is lost.** From the item
       above: the full-screen or split toggle replaces the editor, so the upload is
       stored but never inserted, with no message. Decided (2026-12-14): insert a
       `![Uploading <name>…]()` marker at paste or drop time, replace it when the upload
-      finishes, and remove it on an error shown above the editor. → Phase 4
+      finishes, and remove it on an error shown above the editor. → done as decided. The
+      wrapper that outlives the views owns the uploads, a second file of the same name
+      gets a numbered mark, the caret stays where the author is typing when the image
+      arrives, and deleting the mark calls the image off.
 - [ ] **Dashboard details found in review** (`/code-review` of the dashboard split;
       all older than it). "Updated:" shows when the page was requested, not when the
       numbers were computed: `DashboardController` sends `now()` while the metrics
