@@ -150,6 +150,13 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     page test's mocked `useForm` must return a `reactive` object, as the real one
     does, and a test that sets a form field and then fires the next event must
     `await flushPromises()` between them, as a browser renders between events.
+  - **Two sessions testing at once share `rd_blog_test` and its worker databases**, and
+    each run migrates them: both fail with "relation already exists" or "does not
+    exist". When another session's worktree is listed (`git worktree list`) or Postgres
+    was already running, give this session its own database:
+    `createdb -O rd_blog_user rd_blog_<name>_test`, then `DB_DATABASE=rd_blog_<name>_test`
+    before every Pest command (`phpunit.xml` doesn't force its own). Drop it and its
+    `_test_N` workers at the end.
   - `pest --parallel` (paratest) accepts one path only. To run several files in
     parallel, run `composer test`; repeat a few files without `--parallel`.
   - **`composer test` exits 1 but every test passed:** a PHPUnit warning, which the
