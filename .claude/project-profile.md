@@ -437,6 +437,10 @@ Pest 5 + Vitest 5. Composer and npm. Server app, not a SPA.
     separator"), build two inputs the mutant would confuse and run them. Found: without the
     `|` in the two-factor limit's key, user 9001 at 13.0.0.1 and user 90011 at 3.0.0.1 shared
     a count (#171).
+  - **Text a library passes on with its markup.** A rule about how a text ends may be given
+    more than the text: `markdown-it` hands a bare link over with the `**` that closes bold.
+    Try the rule inside bold, italic, and a list. Found: a quoted link in bold kept the
+    closing quote (#177).
 - **Probes:**
   - **A function in `resources/js/lib`, in plain Node:** a scratch `.mts` outside the repo that
     imports the file by its absolute path runs with `node <file>`. A file that imports through

@@ -354,8 +354,8 @@ Each finding lists the phase that fixes it.
       a wrong address. Trim it in `lib/markdownLinks.ts`. Also there: thousands of URLs with
       an unclosed bracket and no spaces take about a second to render. Only someone who can
       write posts could cause that. → done for the punctuation: sentence marks
-      (`…`, the CJK ones, and an ASCII one before a closing quote) are left out of the
-      link, and so is a closing quote or bracket that closes nothing in the address. An
+      (`…`, `:`, the CJK ones, and an ASCII one before a closing quote) are left out of the
+      link, inside bold and italic text too, and so is a closing quote or bracket that closes nothing in the address. An
       address that really ends in such a mark has to be written in angle brackets.
 - [ ] **A post of bare links with an unclosed bracket renders slowly.** From the item
       above. About 2,000 copies of `https://example.com/[a,` (the 50,000-character limit)
