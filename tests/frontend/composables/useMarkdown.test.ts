@@ -60,6 +60,35 @@ describe('useMarkdown', () => {
             );
         });
 
+        // Closing punctuation after a path belongs to the sentence, not the address.
+        it.each([
+            ['“https://example.com/a”', '“', '”'],
+            ['‘https://example.com/a’', '‘', '’'],
+            ['See https://example.com/a…', 'See ', '…'],
+            ['见 https://example.com/a。', '见 ', '。'],
+            ['「https://example.com/a」。', '「', '」。'],
+        ])(
+            'should leave closing punctuation out of the link in %s',
+            (text, before, after) => {
+                expect(markdown.render(text)).toBe(
+                    `<p>${before}<a href="https://example.com/a">https://example.com/a</a>${after}</p>\n`,
+                );
+            },
+        );
+
+        // An address with no scheme goes through markdown-it's other link rule.
+        it('should leave closing punctuation out of a link with no scheme', () => {
+            expect(markdown.render('“example.com/a”')).toBe(
+                '<p>“<a href="http://example.com/a">example.com/a</a>”</p>\n',
+            );
+        });
+
+        it('should keep such a character inside an address', () => {
+            expect(markdown.render('https://example.com/a’s-b')).toContain(
+                '>https://example.com/a’s-b</a>',
+            );
+        });
+
         it.each(['https://example.com', 'example.com', 'me@example.com'])(
             'should auto-linkify %s inside underscore emphasis',
             (text) => {
