@@ -323,18 +323,20 @@ Each finding lists the phase that fixes it.
       sent); the peak-day count has separators; an invitation expires at exactly 48
       hours everywhere; Global without global numbers shows as Personal; chart labels
       are cut between characters.
-- [ ] **A post card whose image fails to load shows a blank box.** In `PostCard.vue`
+- [x] **A post card whose image fails to load shows a blank box.** In `PostCard.vue`
       (on `/blog` and the home page), the `<img>`'s `@error` handler hides the image, but the
       placeholder is `v-if="!post.featured_image"`, so it only shows when the post
       has no image at all. The seeded Unsplash image that no longer loads shows
       this on `/blog` today. Show the placeholder when the image errors too. Found
-      by the code review of the prune-leftovers PR. → Phase 4
-- [ ] **The home page and `/blog` show the same post card two ways.** Found when the
+      by the code review of the prune-leftovers PR. → done: the placeholder shows, and
+      a post given a new image tries again.
+- [x] **The home page and `/blog` show the same post card two ways.** Found when the
       two copies became one `PostCard`, which keeps both as props (`plainLink`,
       `darkBadge`) so the split changed nothing. `/blog` links each card with a
       plain `<a>`, a full page load, where the home page uses an Inertia link. And
       the home page's "Featured" badge has no dark-mode colors. Pick one of each and
-      delete the props. → Phase 4
+      delete the props. → done: an Inertia link and a dark-mode badge on both; the
+      props are gone.
 - [x] **Deleting a comment is authorized in the controller, not a policy.**
       `CommentController::destroy` compares the user to the comment's author and
       checks `isAdmin()` inline, against the rule that authorization belongs in
@@ -370,12 +372,26 @@ Each finding lists the phase that fixes it.
       with the square of the count. Only someone who can write posts could cause it.
       Fixing it means changing or replacing the library's pattern: decide whether it is
       worth it. → Phase 4
-- [ ] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
+- [ ] **A link to a page that fails opens Inertia's error dialog, not an error page.**
+      The app handles no Inertia error: `withExceptions` in `bootstrap/app.php` is empty
+      and nothing listens for `httpException`, so a 404, 500, or 503 answer to an
+      Inertia visit shows Laravel's HTML in a dialog over the page the reader was on.
+      A post card clicked after its post was unpublished does this, on `/blog` too now
+      that its cards are Inertia links. Decide what an error should look like (an
+      Inertia error page, or a full page load), then build it. Found by `/code-review`
+      of the post card changes. → Phase 4
+- [ ] **A post opened from a list scrolls up into place.** `app.css` sets
+      `scroll-behavior: smooth` on `html`, and Inertia's scroll to the top of a new page
+      follows it: a post opened from far down the list shows its middle first, then
+      scrolls up for up to a second (seen in Chromium). The home page did this before; `/blog` does since
+      its cards are Inertia links. Decide whether to drop smooth scrolling or keep it for
+      links within a page. Found by the audit of #175. → Phase 4
+- [x] **Post cards can show stale text.** The cards on `Blog.vue` and `Welcome.vue`
       have `v-memo="[post.id, post.title, post.featured_image]"`, so a card doesn't
       re-render when only its excerpt, tags, date, or reading time change while the
       page stays mounted (a partial reload, for example). Drop the `v-memo` (a page
       has a few dozen cards at most), or list every field the card shows. Found by
-      `/code-review` of the public-page split. → Phase 4
+      `/code-review` of the public-page split. → done: the `v-memo` is dropped.
 - [x] **The invitation cleanup reports negative hours.** `CleanupExpiredInvitations` calls
       `$now->diffInHours($sentAt)`, which is signed in Carbon 3, so its dry run prints a
       time like "Expired -48.0h ago" and its log's `expired_hours_ago` is negative. Swap
@@ -473,12 +489,18 @@ Each finding lists the phase that fixes it.
       whether `BlogSimple` should take the name. → done: deleted, with the four
       components only they used (`BlogHero`, `BlogFeatured`, `BlogGrid`,
       `BlogCard`), and `BlogSimple` is now `Blog`.
-- [ ] **Starter-kit leftovers in the admin UI** (found with `browser-check`):
+- [x] **Starter-kit leftovers in the admin UI** (found with `browser-check`):
       `AppLogo.vue` says "Laravel Starter Kit", and the sidebar footer links go to
       the laravel/vue-starter-kit repo and its docs (`AppSidebar.vue`
-      `footerNavItems`). `Welcome.vue` hardcodes "© 2025". → Phase 4
-- [ ] **The guest header is cramped at phone width** (390 px): "All Posts" and
-      "Log in" wrap onto two lines (`browser-check` phone screenshots of `/`). → Phase 4
+      `footerNavItems`). `Welcome.vue` hardcodes "© 2025". → done: the logo shows `APP_NAME`
+      (still "Laravel" in `.env.example`: set it), the two footer links and `NavFooter`
+      are removed, and the year is the current one. The kit's other layout, which nothing
+      used and which had the same links, is deleted (`AppHeaderLayout`, `AppHeader`, and
+      `ui/navigation-menu`).
+- [x] **The guest header is cramped at phone width** (390 px): "All Posts" and
+      "Log in" wrap onto two lines (`browser-check` phone screenshots of `/`). → done:
+      smaller gaps and padding below `sm`, no label wraps, and an admin's buttons take a
+      second row when they don't fit (measured at 390, 375, 360, and 320 px).
 - [x] **The CSS build depends on local cache.** `resources/css/app.css` has
       `@source '../../storage/framework/views/*.php'`, so Tailwind scans whatever
       compiled Blade views happen to exist, including Laravel's exception pages

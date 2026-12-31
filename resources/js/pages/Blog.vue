@@ -81,11 +81,8 @@ const { isSearchOpen, openSearch, closeSearch } = useSearchState();
                     <PostCard
                         v-for="post in featured_posts"
                         :key="post.id"
-                        v-memo="[post.id, post.title, post.featured_image]"
                         :post="post"
                         featured
-                        plain-link
-                        dark-badge
                     />
                 </div>
             </div>
@@ -103,9 +100,7 @@ const { isSearchOpen, openSearch, closeSearch } = useSearchState();
                     <PostCard
                         v-for="post in posts.data"
                         :key="post.id"
-                        v-memo="[post.id, post.title, post.featured_image]"
                         :post="post"
-                        plain-link
                     />
                 </div>
 
