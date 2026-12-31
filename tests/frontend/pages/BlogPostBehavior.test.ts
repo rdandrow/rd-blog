@@ -183,6 +183,25 @@ describe('BlogPost: likes and follows', () => {
         expect(inertia.routerPost).toHaveBeenCalledTimes(2);
     });
 
+    it('ignores Enter held down, which would like and unlike in turn', () => {
+        const like = mountPage(member).find('button.rounded-lg').element;
+        const press = (repeat: boolean) => {
+            const event = new KeyboardEvent('keydown', {
+                key: 'Enter',
+                repeat,
+                cancelable: true,
+                bubbles: true,
+            });
+            like.dispatchEvent(event);
+
+            return event.defaultPrevented;
+        };
+
+        // The first press goes on to click the button; the browser's repeats don't.
+        expect(press(false)).toBe(false);
+        expect(press(true)).toBe(true);
+    });
+
     it('fills the heart once liked, and outlines it before', () => {
         expect(
             mountPage(member).find('button.rounded-lg svg').attributes('fill'),
