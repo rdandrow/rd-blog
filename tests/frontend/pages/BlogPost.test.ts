@@ -498,6 +498,7 @@ describe('BlogPost Page', () => {
                         content: 'Test comment',
                         created_at: '2024-01-15T11:00:00Z',
                         user: { id: 2, name: 'Commenter' },
+                        can: { delete: false },
                     },
                 ],
             };
@@ -544,6 +545,7 @@ describe('BlogPost Page', () => {
                                     content: 'Test comment',
                                     created_at: '2024-01-15T11:00:00Z',
                                     user: { id: 2, name: 'Commenter' },
+                                    can: { delete: false },
                                 },
                             ],
                         },
@@ -607,6 +609,7 @@ describe('BlogPost Page', () => {
                         content: 'Great article!',
                         created_at: '2024-01-15T11:00:00Z',
                         user: { id: 2, name: 'Jane Smith' },
+                        can: { delete: false },
                     },
                 ],
             };
@@ -638,6 +641,7 @@ describe('BlogPost Page', () => {
                         content: 'Test comment',
                         created_at: '2024-01-15T11:00:00Z',
                         user: { id: 2, name: 'Alice' },
+                        can: { delete: false },
                     },
                 ],
             };
@@ -662,6 +666,7 @@ describe('BlogPost Page', () => {
                         content: 'Test comment',
                         created_at: '2024-01-15T11:00:00Z',
                         user: { id: 2, name: 'Commenter' },
+                        can: { delete: false },
                     },
                 ],
             };
@@ -686,12 +691,14 @@ describe('BlogPost Page', () => {
                         content: 'Parent comment',
                         created_at: '2024-01-15T11:00:00Z',
                         user: { id: 2, name: 'Commenter' },
+                        can: { delete: false },
                         replies: [
                             {
                                 id: 2,
                                 content: 'Reply to comment',
                                 created_at: '2024-01-15T12:00:00Z',
                                 user: { id: 3, name: 'Replier' },
+                                can: { delete: false },
                             },
                         ],
                     },
@@ -716,6 +723,7 @@ describe('BlogPost Page', () => {
                         content: 'Test comment',
                         created_at: '2024-01-15T11:00:00Z',
                         user: { id: 2, name: 'Commenter' },
+                        can: { delete: false },
                     },
                 ],
             };

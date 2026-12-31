@@ -1,10 +1,5 @@
 <script setup lang="ts">
-import {
-    canDeleteComment,
-    formatCommentDate,
-    type Comment,
-} from '@/lib/comments';
-import { usePage } from '@inertiajs/vue3';
+import { formatCommentDate, type Comment } from '@/lib/comments';
 
 // One top-level comment with its replies. The post has a single reply form, which
 // PostComments owns and shows under whichever comment is being replied to.
@@ -23,11 +18,6 @@ const emit = defineEmits<{
     cancelReply: [];
     delete: [commentId: number];
 }>();
-
-const page = usePage();
-
-const canDelete = (comment: Comment) =>
-    canDeleteComment(page.props.auth.user, comment);
 </script>
 
 <template>
@@ -50,7 +40,7 @@ const canDelete = (comment: Comment) =>
                 </div>
             </div>
             <button
-                v-if="canDelete(comment)"
+                v-if="comment.can.delete"
                 @click="emit('delete', comment.id)"
                 class="text-sm text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
             >
@@ -136,7 +126,7 @@ const canDelete = (comment: Comment) =>
                         </div>
                     </div>
                     <button
-                        v-if="canDelete(reply)"
+                        v-if="reply.can.delete"
                         @click="emit('delete', reply.id)"
                         class="text-xs text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
                     >
