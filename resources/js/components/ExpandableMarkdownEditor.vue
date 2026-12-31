@@ -32,20 +32,10 @@ const emit = defineEmits<{
 const isExpanded = ref(false);
 const viewMode = ref<'tab' | 'split'>('tab');
 
-// Local value for v-model. The prop only follows an emit at the next render, and a
-// second upload answered before then would write over the first one's image.
-const latest = ref(props.modelValue);
-watch(
-    () => props.modelValue,
-    (value) => (latest.value = value),
-    { flush: 'sync' },
-);
+// Local value for v-model
 const localValue = computed({
-    get: () => latest.value,
-    set: (value) => {
-        latest.value = value;
-        emit('update:modelValue', value);
-    },
+    get: () => props.modelValue,
+    set: (value) => emit('update:modelValue', value),
 });
 
 // An image still uploading when the view changes arrives all the same: the views

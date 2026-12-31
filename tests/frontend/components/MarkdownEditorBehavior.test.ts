@@ -545,7 +545,7 @@ describe('MarkdownEditor image upload, edge cases', () => {
         expect(w.text()).not.toContain('Uploading');
     });
 
-    it('puts back the mark of an upload still on its way, which then arrives', async () => {
+    it('keeps the mark of an upload still on its way when a later one is refused', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const responders: ((value: unknown) => void)[] = [];
         vi.stubGlobal(
@@ -577,7 +577,7 @@ describe('MarkdownEditor image upload, edge cases', () => {
         expect(lastEmitted(w)).toBe('hello![image](/storage/first.png)');
     });
 
-    it('does not put back the mark of an upload that is over', async () => {
+    it('keeps an image that arrived while a later one, pasted over it, was refused', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const responders: ((value: unknown) => void)[] = [];
         vi.stubGlobal(
@@ -590,7 +590,9 @@ describe('MarkdownEditor image upload, edge cases', () => {
         // Select everything, the first image's mark with it, and paste over it.
         select(w, 0, textarea(w).value.length);
         await paste(w, png('image.png'));
-        expect(lastEmitted(w)).toBe('![Uploading image.png (2)…]()');
+        expect(lastEmitted(w)).toBe(
+            'hello![Uploading image.png…]()![Uploading image.png (2)…]()',
+        );
 
         responders[0]({
             ok: true,
@@ -606,20 +608,196 @@ describe('MarkdownEditor image upload, edge cases', () => {
         });
         await flushPromises();
 
-        expect(lastEmitted(w)).toBe('hello');
+        expect(lastEmitted(w)).toBe('hello![image](/storage/first.png)');
     });
 
-    it('puts back the text the mark replaced when the upload is refused', async () => {
+    it('keeps the selected text when the upload is refused', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const upload = slowUpload();
         const w = mountEditor('keep this text');
         select(w, 5, 9);
         await paste(w, png('big.png'));
-        expect(lastEmitted(w)).toBe('keep ![Uploading big.png…]() text');
+        expect(lastEmitted(w)).toBe('keep this![Uploading big.png…]() text');
 
         await upload.fail('Too big.');
 
         expect(lastEmitted(w)).toBe('keep this text');
+    });
+
+    it('replaces the selected text once the image arrives', async () => {
+        const upload = slowUpload();
+        const w = mountEditor('keep this text');
+        select(w, 5, 9);
+        await paste(w, png('late.png'));
+
+        await upload.succeed('/storage/late.png');
+
+        expect(lastEmitted(w)).toBe('keep ![late](/storage/late.png) text');
+    });
+
+    it('keeps the selected text when the author deletes the mark', async () => {
+        const upload = slowUpload();
+        const w = mountEditor('keep this text');
+        select(w, 5, 9);
+        await paste(w, png('late.png'));
+
+        await w.find('textarea').setValue('keep this text');
+        await upload.succeed('/storage/late.png');
+
+        expect(lastEmitted(w)).toBe('keep this text');
+    });
+
+    it('puts the image where a mark cut before the answer is pasted after it', async () => {
+        const upload = slowUpload();
+        const w = mountEditor('ab');
+        select(w, 1);
+        await paste(w, png('late.png'));
+
+        await w.find('textarea').setValue('ab');
+        await upload.succeed('/storage/late.png');
+        await w.find('textarea').setValue('ab![Uploading late.png…]()');
+        await flushPromises();
+
+        expect(textarea(w).value).toBe('ab![late](/storage/late.png)');
+        expect(lastEmitted(w)).toBe('ab![late](/storage/late.png)');
+    });
+
+    it('takes away the mark of a refused image when it is pasted again', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const upload = slowUpload();
+        const w = mountEditor('ab');
+        select(w, 1);
+        await paste(w, png('a[1].png'));
+
+        await upload.fail('Too big.');
+        await w.find('textarea').setValue('ab![Uploading a[1].png…]()');
+        await flushPromises();
+
+        expect(textarea(w).value).toBe('ab');
+        expect(lastEmitted(w)).toBe('ab');
+    });
+
+    it('puts the image in place when it arrives during an IME composition', async () => {
+        const upload = slowUpload();
+        const w = mountEditor('ab');
+        select(w, 1);
+        await paste(w, png('late.png'));
+        const el = textarea(w);
+
+        // The browser owns the textarea while composing, and Vue leaves it alone.
+        el.dispatchEvent(new Event('compositionstart'));
+        const setSelection = vi.spyOn(el, 'setSelectionRange');
+        await upload.succeed('/storage/late.png');
+        expect(setSelection).not.toHaveBeenCalled();
+        expect(el.value).toBe('a![Uploading late.png…]()b');
+        el.value = 'a![Uploading late.png…]()bに';
+        el.dispatchEvent(new Event('compositionend'));
+        await flushPromises();
+
+        expect(el.value).toBe('a![late](/storage/late.png)bに');
+        expect(lastEmitted(w)).toBe('a![late](/storage/late.png)bに');
+    });
+
+    it('says so when the wording of a mark was changed', async () => {
+        const upload = slowUpload();
+        const w = mountEditor('ab');
+        select(w, 1);
+        await paste(w, png('late.png'));
+
+        await w.find('textarea').setValue('a![Uploading lat.png…]()b');
+        await upload.succeed('/storage/late.png');
+
+        expect(w.text()).toContain('but its mark was changed. Paste it again.');
+    });
+
+    it('says to delete what is left of a refused image', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const upload = slowUpload();
+        const w = mountEditor('ab');
+        select(w, 1);
+        await paste(w, png('big.png'));
+
+        await w.find('textarea').setValue('a![Uploading big.png…](b');
+        await upload.fail('Too big.');
+
+        expect(w.text()).toContain(
+            'Error: Too big. Part of its mark is still in the text: delete it.',
+        );
+    });
+
+    it('keeps the selection for a toolbar button when the image arrives meanwhile', async () => {
+        const upload = slowUpload();
+        const w = mountEditor(' say hello');
+        select(w, 0);
+        await paste(w, png('late.png'));
+        const at = textarea(w).value.indexOf('hello');
+        select(w, at, at + 5);
+        const bold = toolbarButton(w, 'Bold');
+        (bold.element as HTMLElement).focus();
+
+        await upload.succeed('/storage/late.png');
+        await bold.trigger('click');
+
+        expect(lastEmitted(w)).toBe('![late](/storage/late.png) say **hello**');
+    });
+
+    it('gives the selection back when the focus returns to the text', async () => {
+        const upload = slowUpload();
+        const w = mountEditor(' say hello');
+        select(w, 0);
+        await paste(w, png('late.png'));
+        const at = textarea(w).value.indexOf('hello');
+        select(w, at, at + 5);
+        (toolbarButton(w, 'Bold').element as HTMLElement).focus();
+        await upload.succeed('/storage/late.png');
+
+        const el = textarea(w);
+        el.focus();
+
+        expect(el.value.slice(el.selectionStart, el.selectionEnd)).toBe(
+            'hello',
+        );
+    });
+
+    it('uses a selection made after the image arrived', async () => {
+        const upload = slowUpload();
+        const w = mountEditor(' say hello');
+        select(w, 0);
+        await paste(w, png('late.png'));
+        await upload.succeed('/storage/late.png');
+
+        const at = textarea(w).value.indexOf('hello');
+        select(w, at, at + 5);
+        await toolbarButton(w, 'Bold').trigger('click');
+
+        expect(lastEmitted(w)).toBe('![late](/storage/late.png) say **hello**');
+    });
+
+    it('does not ask for a mark to be deleted that already was', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        const upload = slowUpload();
+        const w = mountEditor('ab');
+        select(w, 1);
+        await paste(w, png('big.png'));
+
+        await w.find('textarea').setValue('ab');
+        await upload.fail('Too big.');
+
+        expect(w.text()).toContain('Error: Too big.');
+        expect(w.text()).not.toContain('still in the text');
+    });
+
+    it('never uses a mark twice', async () => {
+        const upload = slowUpload();
+        const w = mountEditor('');
+        select(w, 0);
+        await paste(w, png('image.png'));
+        await upload.succeed('/storage/first.png');
+        await w.find('textarea').setValue('');
+
+        await paste(w, png('image.png'));
+
+        expect(lastEmitted(w)).toBe('![Uploading image.png (2)…]()');
     });
 
     it('gives a later paste its own mark when an earlier one was deleted', async () => {

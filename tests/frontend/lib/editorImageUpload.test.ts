@@ -86,6 +86,23 @@ describe('uploadEditorImage', () => {
         if (!csrfMeta()) document.head.appendChild(savedMeta);
     });
 
+    it('gives up on an upload that is never answered', async () => {
+        const timeout = vi
+            .spyOn(AbortSignal, 'timeout')
+            .mockReturnValue(
+                AbortSignal.abort(new DOMException('', 'TimeoutError')),
+            );
+        fetchMock.mockImplementationOnce((_url, { signal }) =>
+            Promise.reject(signal.reason),
+        );
+
+        await expect(uploadEditorImage(image())).rejects.toThrow(
+            'The upload took too long. Please try again.',
+        );
+        expect(timeout).toHaveBeenCalledExactlyOnceWith(120000);
+        timeout.mockRestore();
+    });
+
     it('posts the image with the CSRF token and returns its address', async () => {
         fetchMock.mockResolvedValueOnce(
             response(200, { url: '/storage/a.png' }),

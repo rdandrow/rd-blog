@@ -258,15 +258,22 @@ describe('ExpandableMarkdownEditor: an image still uploading when the view chang
         expect(w.emitted('update:uploading')!.at(-1)).toEqual([false]);
     });
 
-    it('keeps the form from saving while a damaged mark may still be put right', async () => {
-        const w = mountEditor('ab');
-        await pasteImage(w);
+    it.each([
+        'a![Uploading late.png…](b',
+        'a![Uploading lat.png…]()b',
+        'a[Uploading late.png…]()b',
+    ])(
+        'keeps the form from saving while part of the mark is in %s',
+        async (text) => {
+            const w = mountEditor('ab');
+            await pasteImage(w);
 
-        await w.find('textarea').setValue('a![Uploading late.png…](b');
-        await flushPromises();
+            await w.find('textarea').setValue(text);
+            await flushPromises();
 
-        expect(w.emitted('update:uploading')).toEqual([[true]]);
-    });
+            expect(w.emitted('update:uploading')).toEqual([[true]]);
+        },
+    );
 
     it('puts both images in place when two uploads are answered together', async () => {
         const w = mountEditor('ab');
@@ -307,17 +314,41 @@ describe('ExpandableMarkdownEditor: an image still uploading when the view chang
         expect(lastEmitted(w)).toBe('ab\nc');
     });
 
-    it('puts the replaced text back once, not at each copy of the mark', async () => {
+    it('keeps the selected text once when a copied mark is refused', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         const w = mountEditor('a-selected-b');
         const upload = await pasteImage(w, 11);
         const mark = '![Uploading late.png…]()';
-        expect(lastEmitted(w)).toBe(`a${mark}b`);
-        await w.find('textarea').setValue(`a${mark}b\n${mark}c`);
+        expect(lastEmitted(w)).toBe(`a-selected-${mark}b`);
+        await w.find('textarea').setValue(`a-selected-${mark}b\n${mark}c`);
 
         await upload.fail();
 
         expect(lastEmitted(w)).toBe('a-selected-b\nc');
+    });
+
+    it('puts the image in place when it arrives during an IME composition', async () => {
+        const w = mountEditor('ab');
+        const upload = await pasteImage(w);
+        const el = w.find('textarea').element as HTMLTextAreaElement;
+
+        el.dispatchEvent(new Event('compositionstart'));
+        await upload.succeed();
+        // Canceled: the browser leaves the text as it was, with the mark.
+        el.dispatchEvent(new Event('compositionend'));
+        await flushPromises();
+
+        expect(el.value).toBe('a![late](/storage/late.png)b');
+        expect(lastEmitted(w)).toBe('a![late](/storage/late.png)b');
+    });
+
+    it('does not hold the save for text like a mark when nothing is uploading', async () => {
+        const w = mountEditor('ab ![Uploading old.png…]()');
+        const upload = await pasteImage(w);
+
+        await upload.succeed();
+
+        expect(w.emitted('update:uploading')).toEqual([[true], [false]]);
     });
 
     it('shows text the form sets itself, such as a restored draft', async () => {

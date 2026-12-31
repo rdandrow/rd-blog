@@ -75,10 +75,7 @@ const apply = async (edit: TextEdit) => {
     el.setSelectionRange(edit.selectionStart, edit.selectionEnd);
 };
 
-const selection = () => ({
-    start: textareaRef.value?.selectionStart ?? 0,
-    end: textareaRef.value?.selectionEnd ?? 0,
-});
+const selection = useKeptCaret(textareaRef, value);
 
 const runAction = (action: EditorAction) => {
     const { start, end } = selection();
@@ -124,13 +121,11 @@ const { status: uploadStatus, uploading: isUploadingImage } = uploads;
 const uploadImage = (file: File) =>
     uploads.upload(file, async (marker) => {
         const { start, end } = selection();
-        const replaced = value.value.slice(start, end);
-        await apply(insertText(value.value, start, end, marker));
+        const replaces = value.value.slice(start, end);
+        await apply(insertText(value.value, end, end, marker));
 
-        return replaced;
+        return replaces;
     });
-
-useKeptCaret(textareaRef, value);
 
 const onPaste = (event: ClipboardEvent) => {
     const item = Array.from(event.clipboardData?.items ?? []).find((i) =>

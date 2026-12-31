@@ -19,22 +19,24 @@ export const validateEditorImage = (file: File): void => {
 export const imageMarkdown = (fileName: string, url: string): string =>
     `![${fileName.replace(/\.[^/.]+$/, '')}](${url})`;
 
+/** How every mark starts, so that a damaged one can still be told from other text. */
+export const UPLOAD_MARKER_START = '![Uploading ';
+
 /**
  * The mark that holds an image's place in the text while it uploads. It is an image
- * with no address, so a preview shows its text. A second upload of the same name
- * gets a number, so each is told apart from the marks in `text` and from those of
- * uploads still `pending` (whose mark the author may have deleted).
+ * with no address, so a preview shows its text. Names repeat (screenshots are often all
+ * "image.png"), so a mark in `text` or `used` before gets a number: none is used twice.
  */
 export const uploadMarker = (
     fileName: string,
     text: string,
-    pending: ReadonlySet<string>,
+    used: ReadonlyMap<string, unknown>,
 ): string => {
     const marker = (count: number) =>
-        `![Uploading ${fileName}${count > 1 ? ` (${count})` : ''}…]()`;
+        `${UPLOAD_MARKER_START}${fileName}${count > 1 ? ` (${count})` : ''}…]()`;
 
     let count = 1;
-    while (text.includes(marker(count)) || pending.has(marker(count))) count++;
+    while (text.includes(marker(count)) || used.has(marker(count))) count++;
 
     return marker(count);
 };
@@ -42,15 +44,6 @@ export const uploadMarker = (
 /** What a mark says, which is still in the text when the mark was only damaged. */
 export const uploadMarkerLabel = (marker: string): string =>
     marker.slice('!['.length, -']()'.length);
-
-/** The text without the marks of uploads that are over: nothing will replace them. */
-export const withoutDeadMarkers = (
-    text: string,
-    pending: ReadonlySet<string>,
-): string =>
-    text.replace(/!\[Uploading [^\]\n]*…\]\(\)/g, (marker) =>
-        pending.has(marker) ? marker : '',
-    );
 
 /** The most useful message in a failed upload's response. */
 const errorMessage = async (response: Response): Promise<string> => {
@@ -76,6 +69,9 @@ const errorMessage = async (response: Response): Promise<string> => {
     return message;
 };
 
+/** While an upload is on its way the post can't be saved, so it can't wait for good. */
+const UPLOAD_TIMEOUT_MS = 2 * 60 * 1000;
+
 /** Uploads the image and returns its address. */
 export const uploadEditorImage = async (file: File): Promise<string> => {
     const csrfToken = document
@@ -96,6 +92,11 @@ export const uploadEditorImage = async (file: File): Promise<string> => {
             'X-Requested-With': 'XMLHttpRequest',
         },
         credentials: 'same-origin',
+        signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+    }).catch((error) => {
+        throw error?.name === 'TimeoutError'
+            ? new Error('The upload took too long. Please try again.')
+            : error;
     });
 
     // An HTML page here is the login page after a redirect.

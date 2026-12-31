@@ -306,8 +306,10 @@ Each finding lists the phase that fixes it.
       finishes, and remove it on an error shown above the editor. → done as decided. The
       wrapper that outlives the views owns the uploads, a second file of the same name
       gets a numbered mark, the caret stays where the author is typing when the image
-      arrives, a refused upload puts back the text its mark replaced, an image whose
-      mark was changed is reported, and deleting the mark calls the image off.
+      arrives, selected text stays until the image takes its place, an image whose
+      mark was changed is reported, and deleting the mark calls the image off. Answers are
+      remembered, so a mark cut and pasted, or brought back by an undo, still gets its
+      image; an upload gives up after two minutes.
 - [x] **A post can be saved with an upload's mark still in it.** The mark is in the
       post's own text, and neither Create or Edit's submit nor the 30-second auto-save
       knows an upload is pending: a post saved mid-upload keeps
@@ -315,13 +317,18 @@ Each finding lists the phase that fixes it.
       while an image uploads, or take marks out of what is saved. Found by
       `/code-review` of the upload mark. → done: decided to block. While an image
       uploads, Create and Edit disable their save button with a note, refuse a submit
-      by Enter, and the auto-save waits. Deleting the mark ends the wait, since an upload may
-      never be answered.
-- [ ] **An image that arrives during IME composition leaves its mark behind.** Vue's
+      by Enter, and the auto-save waits. Deleting the mark ends the wait.
+- [x] **An image that arrives during IME composition leaves its mark behind.** Vue's
       `v-model` doesn't update a textarea while the author is composing (CJK input,
       macOS accent keys), and writes the old text back when composition ends, so the
-      mark returns and the status still says the image was uploaded. Not run: reasoned
-      from Vue's `v-model` by `/code-review` of the upload mark. → Phase 4
+      mark returns and the status still says the image was uploaded. Found by
+      `/code-review` of the upload mark. → done: a mark that comes back after its answer is
+      replaced again. Tested with composition events in jsdom, not with a real input method.
+- [ ] **The caret can move when an image arrives in a copied mark's place.**
+      `shiftSelection` works out one changed region from the two texts, so with a mark
+      copied to two places a caret between them goes to the end of the last one. So does a
+      caret between a refused mark and an image right after it, by two characters. Found by
+      `/code-review` of the upload mark. → Phase 4
 - [x] **Dashboard details found in review** (`/code-review` of the dashboard split;
       all older than it). "Updated:" shows when the page was requested, not when the
       numbers were computed: `DashboardController` sends `now()` while the metrics
