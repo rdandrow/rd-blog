@@ -323,7 +323,7 @@ Each finding lists the phase that fixes it.
       macOS accent keys), and writes the old text back when composition ends, so the
       mark returns and the status still says the image was uploaded. Found by
       `/code-review` of the upload mark. → done: a mark that comes back after its answer is
-      replaced again. Tested with composition events in jsdom, not with a real input method.
+      replaced again. Checked in Chromium with a composition too.
 - [ ] **The caret can move when an image arrives in a copied mark's place.**
       `shiftSelection` works out one changed region from the two texts, so with a mark
       copied to two places a caret between them goes to the end of the last one. So does a
